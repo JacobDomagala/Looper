@@ -1,15 +1,1 @@
-{
-  "GROUPS": [
-    "Create New",
-    "Default",
-    "Ground",
-    "Streets",
-    "Footpaths",
-    "Buildings",
-    "Street furniture",
-    "Courier service",
-    "Residents",
-    "Trees",
-    "Light strips"
-  ]
-}
+{"GROUPS":["Create New","Default","Ground","Streets","Footpaths","Buildings","Street furniture","Courier service","Residents","Trees","Light strips","Enemies"]}
