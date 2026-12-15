@@ -139,7 +139,7 @@ class Profiler
    class ScopedCpuZone
    {
     public:
-      ScopedCpuZone(const char* name, ProfileCategory category = ProfileCategory::General);
+      explicit ScopedCpuZone(const char* name, ProfileCategory category = ProfileCategory::General);
       ~ScopedCpuZone();
 
       ScopedCpuZone(const ScopedCpuZone&) = delete;
@@ -174,7 +174,14 @@ class Profiler
       std::shared_ptr< ThreadBuffer > buffer;
       uint16_t depth = 0;
 
+      ThreadSlotGuard() = default;
       ~ThreadSlotGuard();
+      ThreadSlotGuard(const ThreadSlotGuard&) = delete;
+      ThreadSlotGuard&
+      operator=(const ThreadSlotGuard&) = delete;
+      ThreadSlotGuard(ThreadSlotGuard&&) = delete;
+      ThreadSlotGuard&
+      operator=(ThreadSlotGuard&&) = delete;
    };
 
    static ThreadSlotGuard&

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <nlohmann/json.hpp>
 #include <thread>
 #include <unordered_map>
@@ -101,7 +102,7 @@ Profiler::ThreadSlotGuard::~ThreadSlotGuard()
 Profiler::ThreadSlotGuard&
 Profiler::GetThreadSlot()
 {
-   thread_local ThreadSlotGuard slot;
+   static thread_local ThreadSlotGuard slot;
    if (slot.buffer == nullptr)
    {
       auto& state = GetProfilerState();
@@ -197,7 +198,7 @@ Profiler::RecordCpuEvent(const char* name, uint64_t startNs, uint64_t durationNs
       return;
    }
 
-   auto& slot = GetThreadSlot();
+   const auto& slot = GetThreadSlot();
    auto& buffer = *slot.buffer;
    const std::scoped_lock lock(buffer.mutex);
    if (buffer.count < MAX_EVENTS_PER_THREAD)
@@ -249,10 +250,10 @@ Profiler::EndFrame()
    {
       const std::scoped_lock regLock(state.registryMutex);
       buffers.reserve(state.threadBuffers.size());
-      for (const auto& erased : state.threadBuffers)
-      {
-         buffers.push_back(std::static_pointer_cast< ThreadBuffer >(erased));
-      }
+      std::ranges::transform(state.threadBuffers, std::back_inserter(buffers),
+                             [](const std::shared_ptr< void >& erased) {
+                                return std::static_pointer_cast< ThreadBuffer >(erased);
+                             });
    }
 
    std::vector< ThreadProfileTrack > tracks;
@@ -349,7 +350,9 @@ Profiler::EndFrame()
    for (auto& [key, stat] : cpuPerFrame)
    {
       auto& agg = state.cpuAggregates[key];
-      agg.avgMs = agg.avgMs == 0.0 ? stat.lastMs : ((1.0 - EMA_ALPHA) * agg.avgMs + EMA_ALPHA * stat.lastMs);
+      agg.avgMs = agg.avgMs == 0.0
+                     ? stat.lastMs
+                     : (((1.0 - EMA_ALPHA) * agg.avgMs) + (EMA_ALPHA * stat.lastMs));
       agg.maxMs = std::max(agg.maxMs, stat.lastMs);
       stat.avgMs = agg.avgMs;
       stat.maxMs = agg.maxMs;
@@ -406,7 +409,9 @@ Profiler::EndFrame()
    for (auto& [key, stat] : gpuPerFrame)
    {
       auto& agg = state.gpuAggregates[key];
-      agg.avgMs = agg.avgMs == 0.0 ? stat.lastMs : ((1.0 - EMA_ALPHA) * agg.avgMs + EMA_ALPHA * stat.lastMs);
+      agg.avgMs = agg.avgMs == 0.0
+                     ? stat.lastMs
+                     : (((1.0 - EMA_ALPHA) * agg.avgMs) + (EMA_ALPHA * stat.lastMs));
       agg.maxMs = std::max(agg.maxMs, stat.lastMs);
       stat.avgMs = agg.avgMs;
       stat.maxMs = agg.maxMs;

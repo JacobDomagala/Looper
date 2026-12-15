@@ -105,13 +105,13 @@ DrawFrameHistoryGraph(const std::vector< ProfileFrameMetrics >& history)
    {
       const float stepX = graphSize.x / static_cast< float >(Profiler::HISTORY_FRAMES - 1U);
       const float startX =
-         bottomRight.x - stepX * static_cast< float >(history.size() - 1U);
+         bottomRight.x - (stepX * static_cast< float >(history.size() - 1U));
 
       auto const drawSeries = [&](auto getter, ImU32 color, float thickness) {
          for (size_t i = 1; i < history.size(); ++i)
          {
-            const float x0 = startX + stepX * static_cast< float >(i - 1U);
-            const float x1 = startX + stepX * static_cast< float >(i);
+            const float x0 = startX + (stepX * static_cast< float >(i - 1U));
+            const float x1 = startX + (stepX * static_cast< float >(i));
             const float y0 = msToY(static_cast< double >(getter(history.at(i - 1U))) * PROFILER_NS_TO_MS);
             const float y1 = msToY(static_cast< double >(getter(history.at(i))) * PROFILER_NS_TO_MS);
             drawList->AddLine(ImVec2(x0, y0), ImVec2(x1, y1), color, thickness);
@@ -157,7 +157,7 @@ DrawGpuTimeline(const std::vector< GpuProfileEvent >& gpuEvents, uint64_t gpuTot
    constexpr float rowHeight = 20.0f;
    constexpr float rowGap = 2.0f;
    constexpr float labelWidth = 100.0f;
-   const float totalHeight = static_cast< float >(maxDepth + 1U) * (rowHeight + rowGap) + 6.0f;
+   const float totalHeight = (static_cast< float >(maxDepth + 1U) * (rowHeight + rowGap)) + 6.0f;
    const float availWidth = std::max(ImGui::GetContentRegionAvail().x, labelWidth + 120.0f);
    const float timelineWidth = availWidth - labelWidth;
 
@@ -187,7 +187,7 @@ DrawGpuTimeline(const std::vector< GpuProfileEvent >& gpuEvents, uint64_t gpuTot
       const float x0 = origin.x + labelWidth + static_cast< float >(startFrac * timelineWidthD);
       const float x1 =
          std::max(x0 + 2.0f, x0 + static_cast< float >(durFrac * timelineWidthD));
-      const float y0 = origin.y + 3.0f + static_cast< float >(evt.depth) * (rowHeight + rowGap);
+      const float y0 = origin.y + 3.0f + (static_cast< float >(evt.depth) * (rowHeight + rowGap));
       const float y1 = y0 + rowHeight;
 
       const ImU32 fill = CategoryColor(ProfileCategory::GPU, evt.depth);
@@ -273,7 +273,7 @@ DrawCpuTracksTimeline(const ProfileFrameSnapshot& snapshot, bool hideSyncWaits)
          continue;
       }
 
-      const float laneHeight = static_cast< float >(maxDepth + 1U) * (rowHeight + rowGap) + 6.0f;
+      const float laneHeight = (static_cast< float >(maxDepth + 1U) * (rowHeight + rowGap)) + 6.0f;
       const ImVec2 origin = ImGui::GetCursorScreenPos();
       const auto btnId = fmt::format("##CpuTrack_{}", track.threadId);
       ImGui::InvisibleButton(btnId.c_str(), ImVec2(availWidth, laneHeight));
@@ -308,7 +308,7 @@ DrawCpuTracksTimeline(const ProfileFrameSnapshot& snapshot, bool hideSyncWaits)
          const float x0 = origin.x + labelWidth + static_cast< float >(startFrac * timelineWidthD);
          const float x1 =
             std::max(x0 + 2.0f, x0 + static_cast< float >(durFrac * timelineWidthD));
-         const float y0 = origin.y + 3.0f + static_cast< float >(evt.depth) * (rowHeight + rowGap);
+         const float y0 = origin.y + 3.0f + (static_cast< float >(evt.depth) * (rowHeight + rowGap));
          const float y1 = y0 + rowHeight;
 
          const ImU32 fill = CategoryColor(evt.category, evt.depth);
