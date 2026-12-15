@@ -50,6 +50,13 @@ Editor::KeyCallback(KeyEvent& event)
 {
    if (event.action_ == GLFW_PRESS)
    {
+      if (event.key_ == GLFW_KEY_F3)
+      {
+         gui_.ToggleProfilerWindow();
+         event.handled_ = true;
+         return;
+      }
+
       if (gizmoActive_)
       {
          if (event.key_ == GLFW_KEY_T)

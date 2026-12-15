@@ -315,6 +315,8 @@ EditorGUI::UpdateUI()
       RenderExitWindow();
    }
 
+   RenderProfilerWindow();
+
    ImGui::Render();
 
    setScrollTo_ = {};

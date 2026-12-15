@@ -12,6 +12,7 @@
 #include "renderer/vulkan_common.hpp"
 #include "types.hpp"
 #include "utils/file_manager.hpp"
+#include "utils/profiler.hpp"
 
 #include <GLFW/glfw3.h>
 #include <fmt/format.h>
@@ -523,14 +524,29 @@ EditorGUI::RenderLevelMenu() // NOLINT
    if (ImGui::CollapsingHeader("Debug") && ImGui::BeginTable("DebugTable", 2))
 
    {
+      const auto profileSnap = Profiler::GetLatestSnapshot();
+      const auto& pm = profileSnap.metrics;
       CreateRow("FPS", fmt::format("{}", parent_.GetFramesLastSecond()));
+      CreateRow("GPU Time", fmt::format("{:.2f}ms", static_cast< double >(pm.gpuTotalNs) * 1e-6));
+      CreateRow("CPU Active",
+                fmt::format("{:.2f}ms", static_cast< double >(pm.cpuActiveNs) * 1e-6));
+      CreateRow("Sync / VSync",
+                fmt::format("{:.2f}ms", static_cast< double >(pm.syncWaitNs) * 1e-6));
+      CreateRow("Present Mode", Profiler::GetPresentModeName());
       CreateRow("Frame time",
                 fmt::format("{:.2f}ms", parent_.GetFrameTime().GetMilliseconds().count()));
       CreateRow("UI update",
                 fmt::format("{:.2f}ms", parent_.GetUpdateUITime().GetMilliseconds().count()));
-      CreateRow("Render",
+      CreateRow("Render (total)",
                 fmt::format("{:.2f}ms", parent_.GetRenderTime().GetMilliseconds().count()));
       CreateRow("UI Render", fmt::format("{:.2f}ms", uiRenderTime.GetMilliseconds().count()));
+      CreateActionRowLabel("Profiler", [this] {
+         if (ImGui::Button(profilerWindowOpen_ ? "Hide (F3)##ToggleProf"
+                                               : "Open (F3)##ToggleProf"))
+         {
+            ToggleProfilerWindow();
+         }
+      });
       CreateRow("Number of objects", fmt::format("{}", parent_.GetLevel().GetNumOfObjects()));
       const auto cameraPos = parent_.GetCamera().GetPosition();
       CreateRow("Camera Position", fmt::format("{}", static_cast< glm::vec2 >(cameraPos)));
