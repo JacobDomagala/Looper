@@ -71,6 +71,9 @@ struct CascadeLayout
 };
 
 constexpr uint32_t MAX_LIGHTING_EXTENT = 1280u;
+// Exceeds the max cascade-0-to-1 probe offset (0.75 * sqrt(2) * 4 = 4.243) so
+// every Bilinear Fix segment from cascade c to cascade c+1 is strictly forward.
+constexpr float CASCADE_BASE_INTERVAL = 4.5f;
 
 // Up to 2/3 viewport resolution, capped at 1280 pixels on the longest axis. Every
 // cascade doubles probe spacing and quadruples both ray count and interval length.
@@ -89,10 +92,10 @@ GetCascadeLayout(uint32_t viewportWidth, uint32_t viewportHeight)
       MAX_LIGHTING_EXTENT);
    const float diagonal =
       std::hypot(static_cast< float >(layout.width), static_cast< float >(layout.height));
-   float range = 4.0f;
+   float range = CASCADE_BASE_INTERVAL;
    while (range < diagonal && layout.count < 6u)
    {
-      range = range * 4.0f + 4.0f;
+      range = range * 4.0f + CASCADE_BASE_INTERVAL;
       ++layout.count;
    }
    for (uint32_t cascade = 0; cascade < layout.count; ++cascade)

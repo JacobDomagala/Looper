@@ -94,7 +94,7 @@ try
                  && layout.height <= MAX_LIGHTING_EXTENT,
               "Lighting extent must be nonzero and bounded");
       float end = 0.0f;
-      float length = 4.0f;
+      float length = CASCADE_BASE_INTERVAL;
       for (uint32_t cascade = 0; cascade < layout.count; ++cascade)
       {
          const auto spacing = 2u << cascade;

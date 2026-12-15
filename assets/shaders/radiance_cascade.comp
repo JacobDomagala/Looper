@@ -126,24 +126,69 @@ void main()
     ivec2 probes = probeCount(params.cascade);
     if (any(greaterThanEqual(pixel, probes * tiles)))
         return;
+
     ivec2 tile = pixel / probes;
     int ray = tile.y * tiles + tile.x;
     vec2 origin = probeOffset(params.cascade) + vec2(pixel % probes) * float(tiles);
-    float scale = exp2(2.0 * float(params.cascade));
-    float intervalStart = 4.0 * (scale - 1.0) / 3.0;
-    float intervalEnd = intervalStart + 4.0 * scale;
-    float angle = 6.28318530718 * (float(ray) + 0.5) / float(tiles * tiles);
-    vec2 dir = vec2(cos(angle), sin(angle));
-    vec4 nearInterval = traceSegment(origin + dir * intervalStart, origin + dir * intervalEnd);
-    if (params.cascade + 1 < params.cascadeCount && nearInterval.a > 0.001)
+    vec2 dir = cascadeDirection(ray, params.cascade);
+    float startDist = cascadeIntervalStart(params.cascade);
+    vec2 startPos = origin + dir * startDist;
+
+    if (params.cascade + 1 >= params.cascadeCount)
     {
-        vec4 farInterval = vec4(0.0);
-        for (int child = 0; child < 4; ++child)
-            farInterval += sampleCascade(upperCascade, origin, ray * 4 + child,
-                                          params.cascade + 1) * 0.25;
-        // Front-to-back interval composition: L = Ln + Tn * Lf, T = Tn * Tf.
-        nearInterval.rgb += nearInterval.a * farInterval.rgb;
-        nearInterval.a *= farInterval.a;
+        float segLen = cascadeIntervalLength(params.cascade);
+        vec4 topResult = traceSegment(startPos, startPos + dir * segLen);
+        imageStore(currentCascade, pixel, topResult);
+        return;
     }
-    imageStore(currentCascade, pixel, nearInterval);
+
+    // Bilinear Fix: trace continuous segments from startPos directly to the exact
+    // start points of the 4 bilinearly-neighboring upper probes for each child angle,
+    // compositing before spatial blending to eliminate wall light-leaking and ringing.
+    int nextCascade = params.cascade + 1;
+    int nextTiles = 2 << nextCascade;
+    ivec2 nextProbes = probeCount(nextCascade);
+    vec2 nextOffset = probeOffset(nextCascade);
+    float nextStart = cascadeIntervalStart(nextCascade);
+
+    vec2 grid = (origin - nextOffset) / float(nextTiles);
+    ivec2 lower = ivec2(floor(grid));
+    vec2 weight = fract(grid);
+
+    ivec2 q[4] = ivec2[4](
+        clamp(lower, ivec2(0), nextProbes - 1),
+        clamp(lower + ivec2(1, 0), ivec2(0), nextProbes - 1),
+        clamp(lower + ivec2(0, 1), ivec2(0), nextProbes - 1),
+        clamp(lower + ivec2(1, 1), ivec2(0), nextProbes - 1)
+    );
+    float w[4] = float[4](
+        (1.0 - weight.x) * (1.0 - weight.y),
+        weight.x * (1.0 - weight.y),
+        (1.0 - weight.x) * weight.y,
+        weight.x * weight.y
+    );
+
+    vec4 total = vec4(0.0);
+    for (int child = 0; child < 4; ++child)
+    {
+        int childRay = ray * 4 + child;
+        vec2 childDir = cascadeDirection(childRay, nextCascade);
+        ivec2 childTile = ivec2(childRay % nextTiles, childRay / nextTiles) * nextProbes;
+        vec2 childOffset = childDir * nextStart;
+
+        for (int i = 0; i < 4; ++i)
+        {
+            vec2 upperPos = nextOffset + vec2(q[i]) * float(nextTiles);
+            vec4 nearSeg = traceSegment(startPos, upperPos + childOffset);
+            if (nearSeg.a > 0.001)
+            {
+                vec4 farSeg = texelFetch(upperCascade, childTile + q[i], 0);
+                nearSeg.rgb += nearSeg.a * farSeg.rgb;
+                nearSeg.a *= farSeg.a;
+            }
+            total += (0.25 * w[i]) * nearSeg;
+        }
+    }
+
+    imageStore(currentCascade, pixel, total);
 }

@@ -728,6 +728,23 @@ RunScene(uint32_t width, uint32_t height)
       Require(throughNonBlocking.at(sample) > redOnly.at(sample) * 0.85f
                  && throughNonBlocking.at(sample + 2) > 0.05f,
               "A non-blocking emitter must emit light without blocking light behind it");
+
+      // Bilinear Fix thin-wall anti-leaking: a thin (~2-texel) opaque wall must block bright light.
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.35f, 0.0f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
+      instances.at(0).emissionOpacity = {20.0f, 5.0f, 0.0f, 1.0f};
+      const float thinWallNDC = 4.5f / static_cast< float >(layout.width);
+      instances.at(1).model = glm::scale(glm::mat4(1.0f), {thinWallNDC, 2.0f, 1.0f});
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      data.numMeshes.at(2) = 1;
+      const auto thinUnblocked = render(0);
+      data.numMeshes.at(2) = 2;
+      const auto thinBlocked = render(1);
+      const auto behindThinWall =
+         ((static_cast< size_t >(layout.height / 2) * layout.width) + (layout.width * 3 / 5)) * 4;
+      Require(thinBlocked.at(behindThinWall) < thinUnblocked.at(behindThinWall) * 0.05f,
+              "Bilinear Fix must prevent light leaking through a thin opaque wall");
    }
 
    readback.Destroy();
