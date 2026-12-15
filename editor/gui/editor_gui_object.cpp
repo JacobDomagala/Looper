@@ -458,7 +458,7 @@ EditorGUI::RenderGameObjectContent()
          ImGui::TableSetupColumn("Button", ImGuiTableColumnFlags_WidthStretch, 0.10f * totalWidth);
 
 
-         auto& sprite = gameObject.GetSprite();
+         const auto& sprite = gameObject.GetSprite();
          CreateRow("Name", fmt::format("{}", sprite.GetTextureName()));
          BlankColumn();
 

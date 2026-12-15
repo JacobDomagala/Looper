@@ -6,6 +6,7 @@
 #include "utils/file_manager.hpp"
 #include "vulkan_common.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <glm/gtx/transform.hpp>
 
@@ -34,14 +35,10 @@ ResolveNormalMapPath(const std::string& diffuseName)
    candidates.push_back((parent / (stem + "_Normal" + extension)).generic_string());
    candidates.push_back((parent / (stem + "_normal" + extension)).generic_string());
 
-   for (const auto& candidate : candidates)
-   {
-      if (TextureLibrary::HasTexture(candidate) || std::filesystem::exists(IMAGES_DIR / candidate))
-      {
-         return candidate;
-      }
-   }
-   return {};
+   const auto found = std::ranges::find_if(candidates, [](const auto& candidate) {
+      return TextureLibrary::HasTexture(candidate) || std::filesystem::exists(IMAGES_DIR / candidate);
+   });
+   return found != candidates.end() ? *found : std::string{};
 }
 
 namespace {

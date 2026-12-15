@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstring>
 #include <future>
+#include <iterator>
 #include <ranges>
 #include <string_view>
 #include <thread>
@@ -571,15 +572,13 @@ TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& request
       {
          const auto name = pending.at(i).name;
          decodedFutures.push_back(
-            decodePool.enqueue([name]() { return FileManager::LoadImageData(name); }));
+            decodePool.enqueue([name] { return FileManager::LoadImageData(name); }));
       }
 
       std::vector< FileManager::ImageData > decodedImages;
       decodedImages.reserve(batchCount);
-      for (auto& future : decodedFutures)
-      {
-         decodedImages.push_back(future.get());
-      }
+      std::ranges::transform(decodedFutures, std::back_inserter(decodedImages),
+                             [](auto& future) { return future.get(); });
 
       // Upload decoded images in staging chunks <= MAX_STAGING_BYTES with one GPU submit per chunk.
       size_t chunkStart = 0;

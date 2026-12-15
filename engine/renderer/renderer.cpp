@@ -1078,7 +1078,7 @@ DestroyPipeline()
 void
 UpdateData()
 {
-   auto& renderData = Data::renderData_.at(boundApplication_);
+   const auto& renderData = Data::renderData_.at(boundApplication_);
    if (renderData.descriptorDirty.at(Data::currentFrame_))
    {
       QuadShader::UpdateDescriptorSet(Data::currentFrame_);

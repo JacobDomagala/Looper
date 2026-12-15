@@ -209,13 +209,11 @@ SpriteAnimationLibrary::LoadSheet(const std::string& sheetPath)
    const uint32_t rows = std::max(1U, ReadAnimUint(json, "rows", 1U));
    glm::ivec2 cellSize = {256, 256};
    if (const auto cellIt = json.find("cell");
-       cellIt != json.end() && cellIt->is_array() && cellIt->size() == 2)
+       cellIt != json.end() && cellIt->is_array() && cellIt->size() == 2
+       && cellIt->at(0).is_number_integer() && cellIt->at(1).is_number_integer())
    {
-      if (cellIt->at(0).is_number_integer() && cellIt->at(1).is_number_integer())
-      {
-         cellSize = {std::max(1, cellIt->at(0).get< int32_t >()),
-                     std::max(1, cellIt->at(1).get< int32_t >())};
-      }
+      cellSize = {std::max(1, cellIt->at(0).get< int32_t >()),
+                  std::max(1, cellIt->at(1).get< int32_t >())};
    }
 
    const auto sheetDir = std::filesystem::path(normalized).parent_path();
