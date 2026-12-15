@@ -84,8 +84,8 @@ class SpriteAnimationLibrary
    static std::vector< std::string >
    GetCharactersInSheet(const std::string& sheetPath);
 
-   static std::vector< std::string >
-   DiscoverAvailableSheets();
+   static const std::vector< std::string >&
+   DiscoverAvailableSheets(bool forceRefresh = false);
 
    static void
    Clear();
@@ -101,6 +101,7 @@ class SpriteAnimationLibrary
    LoadSheet(const std::string& sheetPath);
 
    static inline std::unordered_map< std::string, SheetData > sheets_ = {}; // NOLINT
+   static inline std::optional< std::vector< std::string > > discoveredSheets_; // NOLINT
 };
 
 class SpriteAnimator

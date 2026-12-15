@@ -650,7 +650,7 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
    }
 
    auto config = gameObject.GetSpriteAnimationConfig();
-   const auto availableSheets = SpriteAnimationLibrary::DiscoverAvailableSheets();
+   const auto& availableSheets = SpriteAnimationLibrary::DiscoverAvailableSheets();
 
    bool enabled = config.enabled;
    if (ImGui::Checkbox("Enable sprite animation", &enabled))
