@@ -28,6 +28,7 @@ ReadLightingSettings(const nlohmann::json& json)
    settings.intensity = ReadLightingNumber(json, "intensity", settings.intensity);
    settings.offscreenMargin =
       ReadLightingNumber(json, "offscreen_margin", settings.offscreenMargin);
+   settings.bounce = ReadLightingNumber(json, "bounce", settings.bounce);
    return SanitizeLighting(settings);
 }
 
@@ -37,7 +38,8 @@ WriteLightingSettings(const LightingSettings& settings)
    return {{"enabled", settings.enabled},
            {"ambient", settings.ambient},
            {"intensity", settings.intensity},
-           {"offscreen_margin", settings.offscreenMargin}};
+           {"offscreen_margin", settings.offscreenMargin},
+           {"bounce", settings.bounce}};
 }
 
 inline LightingMaterial

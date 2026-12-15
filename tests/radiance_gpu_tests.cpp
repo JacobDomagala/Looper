@@ -438,7 +438,7 @@ RunScene(uint32_t width, uint32_t height)
    uniform.viewport = {static_cast< float >(width), static_cast< float >(height), 0.0f, 0.0f};
    auto uniformBuffer = HostBuffer(sizeof(uniform), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
    Upload(uniformBuffer, &uniform, sizeof(uniform));
-   std::array< PerInstanceBuffer, 3 > instances = {};
+   std::array< PerInstanceBuffer, 4 > instances = {};
    instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.6f, 0.0f, 0.0f})
                            * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
    instances.at(0).color = glm::vec4(1.0f);
@@ -449,9 +449,12 @@ RunScene(uint32_t width, uint32_t height)
    instances.at(2).model = glm::scale(glm::mat4(1.0f), {2.0f, 2.0f, 1.0f});
    instances.at(2).color = glm::vec4(1.0f);
    instances.at(2).emissionOpacity = glm::vec4(0.0f); // Non-blocking white receiver.
+   instances.at(3).model = glm::scale(glm::mat4(1.0f), {0.125f, 0.8f, 1.0f});
+   instances.at(3).color = glm::vec4(1.0f);
+   instances.at(3).emissionOpacity = {0.0f, 0.0f, 0.0f, -1.0f};
    auto instanceBuffer = HostBuffer(sizeof(instances), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
    Upload(instanceBuffer, instances.data(), sizeof(instances));
-   std::array< Vertex, 12 > vertices = {};
+   std::array< Vertex, 16 > vertices = {};
    constexpr std::array< glm::vec2, 4 > corners = {
       {{-0.5f, -0.5f}, {0.5f, -0.5f}, {0.5f, 0.5f}, {-0.5f, 0.5f}},
    };
@@ -461,8 +464,8 @@ RunScene(uint32_t width, uint32_t height)
       const auto spriteIndex = i / 4;
       vertices.at(i).texCoordsDraw_ = {0.5f, 0.5f, static_cast< float >(spriteIndex)};
    }
-   constexpr std::array< uint32_t, 18 > indices = {
-      0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4, 8, 9, 10, 10, 11, 8,
+   constexpr std::array< uint32_t, 24 > indices = {
+      0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4, 8, 9, 10, 10, 11, 8, 12, 13, 14, 14, 15, 12,
    };
    data.vertexBuffer.at(2) = HostBuffer(sizeof(vertices), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
    data.indexBuffer.at(2) = HostBuffer(sizeof(indices), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
@@ -755,6 +758,7 @@ RunScene(uint32_t width, uint32_t height)
 
       // Non-blocking emitter (opacity == 0) must emit without casting shadows on other lights.
       data.lighting.offscreenMargin = 0.0f;
+      data.lighting.bounce = 0.0f;
       uniform.lighting.w = GetLightingCoverageScale(data.lighting);
       uniform.proj = glm::mat4(1.0f);
       uniform.view = glm::mat4(1.0f);
@@ -818,6 +822,43 @@ RunScene(uint32_t width, uint32_t height)
       const auto subTexelLit = render(0);
       Require(subTexelLit.at(center) > 0.005f,
               "Sub-texel emitters must remain visible with energy-conserving dilation");
+
+      // Single-frame diffuse bounce GI: a lit white wall bounces light into a shadowed nook.
+      data.lighting.offscreenMargin = 0.0f;
+      uniform.lighting.w = GetLightingCoverageScale(data.lighting);
+      Upload(uniformBuffer, &uniform, sizeof(uniform));
+      // Emitter at bottom-left, divider wall in center-bottom blocking direct path to bottom-right,
+      // and a white reflector wall across the top visible from both sides.
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.6f, 0.5f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.25f, 0.3f, 1.0f});
+      instances.at(0).color = glm::vec4(1.0f);
+      instances.at(0).emissionOpacity = {18.0f, 6.0f, 0.0f, 1.0f};
+      instances.at(1).model = glm::translate(glm::mat4(1.0f), {0.0f, 0.35f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.15f, 1.3f, 1.0f});
+      instances.at(1).color = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f}; // Dark opaque divider.
+      instances.at(2).model = glm::translate(glm::mat4(1.0f), {0.0f, -0.75f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {1.6f, 0.2f, 1.0f});
+      instances.at(2).color = glm::vec4(1.0f);
+      instances.at(2).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f}; // Lit white top reflector.
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      data.numMeshes.at(2) = 3;
+      const auto shadowNook =
+         ((static_cast< size_t >(layout.height * 4 / 5) * layout.width) + (layout.width * 4 / 5))
+         * 4;
+      data.lighting.bounce = 0.0f;
+      const auto noBounce = render(0);
+      data.lighting.bounce = 0.7f;
+      (void)render(1); // Prime history from frame 0's direct lighting.
+      const auto withBounce = render(0);
+      Require(withBounce.at(shadowNook) > noBounce.at(shadowNook) + 0.01f,
+              "Diffuse bounce GI must reflect light from lit surfaces into shadowed areas");
+      data.lighting.bounce = 0.0f;
+      const auto bounceDisabled = render(1);
+      Require(std::abs(bounceDisabled.at(shadowNook) - noBounce.at(shadowNook)) < 0.002f,
+              "Disabling bounce GI must immediately remove bounced light");
+      std::cout << "Non-blocking emitters, L1 directionality, thin-wall anti-leaking, sub-texel "
+                   "dilation, and bounce GI passed\n";
    }
 
    readback.Destroy();

@@ -3,6 +3,7 @@
 #include "lighting.hpp"
 
 #include <array>
+#include <glm/glm.hpp>
 #include <vk_mem_alloc.h>
 #include <vulkan/vulkan.h>
 
@@ -10,8 +11,8 @@ namespace looper::renderer {
 
 struct RenderData;
 
-// Owned by one application/swapchain. Each frame slot owns all of its images;
-// no pass reads lighting left over from a previous frame.
+// Owned by one application/swapchain. Each frame slot owns all of its working images;
+// optional single-frame bounce GI reprojects from a dedicated synchronized history image.
 class RadianceCascades
 {
  public:
@@ -73,12 +74,19 @@ class RadianceCascades
 
    // Kept in sync with MAX_FRAMES_IN_FLIGHT (asserted in the implementation).
    std::array< Frame, 2 > frames_ = {};
+   Image historyIrradiance_;
+   glm::mat4 prevViewProj_ = glm::mat4(1.0f);
+   float prevCoverageScale_ = 1.0f;
+   glm::vec2 prevUvOffset_ = {};
+   bool hasHistory_ = false;
    CascadeLayout layout_;
    uint32_t firstJump_ = 1;
    uint32_t finalSeed_ = 0;
    VkSampler sampler_ = VK_NULL_HANDLE;
    VkSampler linearSampler_ = VK_NULL_HANDLE;
    VkRenderPass scenePass_ = VK_NULL_HANDLE;
+   VkDescriptorSetLayout historySetLayout_ = VK_NULL_HANDLE;
+   VkDescriptorSet historySet_ = VK_NULL_HANDLE;
    VkPipelineLayout sceneLayout_ = VK_NULL_HANDLE;
    VkPipeline scenePipeline_ = VK_NULL_HANDLE;
    VkDescriptorSetLayout computeSetLayout_ = VK_NULL_HANDLE;

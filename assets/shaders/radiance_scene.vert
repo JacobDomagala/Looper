@@ -27,6 +27,8 @@ layout(std430, set = 0, binding = 1) readonly buffer Block
 
 layout(push_constant) uniform SceneCapturePush
 {
+    mat4 prevViewProj;
+    vec4 prevCapture;    // prevCoverageScale, prevUvOffset.xy, bounceStrength
     vec4 lightingExtent; // width, height, unused, unused
 } capture;
 
@@ -37,6 +39,7 @@ layout(location = 0) out VS_OUT
 {
     vec4 fColor;
     vec2 fTexCoord;
+    vec2 fPrevLightUV;
     flat int fDiffSampl;
     flat int fExtraSampl;
     flat vec4 fEmissionOpacity;
@@ -94,6 +97,11 @@ void main()
         }
         vs_out.fEmissionOpacity.rgb *= energyScale;
     }
+
+    vec4 prevClip = capture.prevViewProj * cur.modelMat * vec4(a_position, 1.0);
+    float prevW = max(abs(prevClip.w), 1e-6);
+    vs_out.fPrevLightUV = (prevClip.xy / prevW) / (2.0 * max(capture.prevCapture.x, 1.0))
+                          + 0.5 + capture.prevCapture.yz;
 
     gl_Position = mvp * vec4(localPos, 1.0);
     gl_Position.xy = gl_Position.xy / coverageScale + 2.0 * ubo.u_viewport.zw * gl_Position.w;

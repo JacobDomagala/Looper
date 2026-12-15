@@ -1,15 +1,26 @@
 #version 460
 
 layout(set = 0, binding = 2) uniform sampler2D textures[256];
+layout(set = 1, binding = 0) uniform sampler2D historyIrradiance;
+
+layout(push_constant) uniform SceneCapturePush
+{
+    mat4 prevViewProj;
+    vec4 prevCapture;    // prevCoverageScale, prevUvOffset.xy, bounceStrength
+    vec4 lightingExtent;
+} capture;
+
 layout(location = 0) in VS_OUT
 {
     vec4 fColor;
     vec2 fTexCoord;
+    vec2 fPrevLightUV;
     flat int fDiffSampl;
     flat int fExtraSampl;
     flat vec4 fEmissionOpacity;
     flat float fReceivesLight;
 } fs_in;
+
 layout(location = 0) out vec4 outScene;
 
 void main()
@@ -21,7 +32,19 @@ void main()
     bool hasEmission = any(greaterThan(emission, vec3(0.0)));
     if (surface.a <= 0.001 || (opacity <= 0.001 && !hasEmission))
         discard;
+
+    vec3 bounceRadiance = vec3(0.0);
+    if (capture.prevCapture.w > 0.001 && opacity > 0.001 && fs_in.fReceivesLight > 0.5)
+    {
+        vec2 prevUV = fs_in.fPrevLightUV;
+        if (all(greaterThanEqual(prevUV, vec2(0.0))) && all(lessThanEqual(prevUV, vec2(1.0))))
+        {
+            vec3 prevLight = max(texture(historyIrradiance, prevUV).rgb, vec3(0.0));
+            bounceRadiance = capture.prevCapture.w * prevLight * opacity;
+        }
+    }
+
     // Preserve authored opacity: non-blocking emitters (opacity == 0) add radiance
     // without casting shadows or overwriting underlying surfaces.
-    outScene = vec4(surface.rgb * emission * surface.a, opacity * surface.a);
+    outScene = vec4(surface.rgb * (emission + bounceRadiance) * surface.a, opacity * surface.a);
 }

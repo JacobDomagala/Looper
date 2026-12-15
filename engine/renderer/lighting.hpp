@@ -16,6 +16,8 @@ struct LightingSettings
    float intensity = 1.0f;
    // Extra camera width/height captured on each side, independent of zoom.
    float offscreenMargin = 0.5f;
+   // Optional single-frame-feedback diffuse bounce strength (0 disables bounce GI).
+   float bounce = 0.0f;
 };
 
 // Plain sprites (gizmos, pathfinder nodes, etc.) are unlit by default.
@@ -39,6 +41,7 @@ SanitizeLighting(LightingSettings settings)
    settings.ambient = FiniteClamp(settings.ambient, 0.0f, 1.0f, 0.15f);
    settings.intensity = FiniteClamp(settings.intensity, 0.0f, 10.0f, 1.0f);
    settings.offscreenMargin = FiniteClamp(settings.offscreenMargin, 0.0f, 2.0f, 0.5f);
+   settings.bounce = FiniteClamp(settings.bounce, 0.0f, 0.9f, 0.0f);
    return settings;
 }
 
