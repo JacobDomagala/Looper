@@ -1,0 +1,5452 @@
+{
+  "BACKGROUND": {
+    "texture": "Relay/Albedo/GroundAsphalt_Albedo.png",
+    "size": [
+      16384,
+      16384
+    ]
+  },
+  "PLAYER": {
+    "name": "Runner",
+    "position": [
+      8256,
+      8548
+    ],
+    "size": [
+      120,
+      120
+    ],
+    "texture": "Relay/Albedo/Runner_Albedo.png",
+    "rotation": 1.5707963267948966,
+    "render_layer": 1,
+    "editor_group": "Default",
+    "weapons": [],
+    "lighting": {
+      "emission_color": [
+        1,
+        1,
+        1
+      ],
+      "emission_strength": 0,
+      "opacity": 0.45,
+      "receives_light": true
+    }
+  },
+  "ENEMIES": [],
+  "OBJECTS": [
+    {
+      "name": "Ground Steel 1",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        6720,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 2",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        7104,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 1",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7488,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 1",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        7872,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 2",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        8256,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 3",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        8640,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 2",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9024,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 3",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9408,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 4",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9792,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 3",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        6720,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 4",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        7104,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 5",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7488,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 4",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        7872,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 5",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        8256,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 6",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        8640,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 6",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9024,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 7",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9408,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 8",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9792,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 5",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        6720,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 6",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        7104,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 9",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7488,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 10",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7872,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 11",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8256,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 12",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8640,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 13",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9024,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 14",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9408,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 15",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9792,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 16",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6720,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 17",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7104,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 18",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7488,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 19",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7872,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 20",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8256,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 21",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8640,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 22",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9024,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 23",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9408,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 24",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9792,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 7",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        6720,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 8",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        7104,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 25",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7488,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 26",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7872,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 27",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8256,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 28",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8640,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 29",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9024,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 7",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        9408,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 8",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        9792,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 9",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        6720,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 10",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        7104,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 30",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7488,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 31",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7872,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 32",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8256,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 33",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8640,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 34",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9024,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 9",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        9408,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 10",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        9792,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 11",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        6720,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Brick 12",
+      "texture": "Relay/Albedo/GroundBrick_Albedo.png",
+      "position": [
+        7104,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 35",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7488,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 36",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7872,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 37",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8256,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 38",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8640,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 39",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9024,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 11",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        9408,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Steel 12",
+      "texture": "Relay/Albedo/GroundSteel_Albedo.png",
+      "position": [
+        9792,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NS 1",
+      "texture": "Relay/Albedo/RoadNS_Albedo.png",
+      "position": [
+        7488,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NS 2",
+      "texture": "Relay/Albedo/RoadNS_Albedo.png",
+      "position": [
+        9024,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NS 3",
+      "texture": "Relay/Albedo/RoadNS_Albedo.png",
+      "position": [
+        7488,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NS 4",
+      "texture": "Relay/Albedo/RoadNS_Albedo.png",
+      "position": [
+        9024,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NSCrosswalk 1",
+      "texture": "Relay/Albedo/RoadNSCrosswalk_Albedo.png",
+      "position": [
+        7488,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NSCrosswalk 2",
+      "texture": "Relay/Albedo/RoadNSCrosswalk_Albedo.png",
+      "position": [
+        9024,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EW 1",
+      "texture": "Relay/Albedo/RoadEW_Albedo.png",
+      "position": [
+        6720,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EW 2",
+      "texture": "Relay/Albedo/RoadEW_Albedo.png",
+      "position": [
+        7104,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NESW 1",
+      "texture": "Relay/Albedo/RoadNESW_Albedo.png",
+      "position": [
+        7488,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EW 3",
+      "texture": "Relay/Albedo/RoadEW_Albedo.png",
+      "position": [
+        7872,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EWCrosswalk 1",
+      "texture": "Relay/Albedo/RoadEWCrosswalk_Albedo.png",
+      "position": [
+        8256,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EW 4",
+      "texture": "Relay/Albedo/RoadEW_Albedo.png",
+      "position": [
+        8640,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NESW 2",
+      "texture": "Relay/Albedo/RoadNESW_Albedo.png",
+      "position": [
+        9024,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EW 5",
+      "texture": "Relay/Albedo/RoadEW_Albedo.png",
+      "position": [
+        9408,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EW 6",
+      "texture": "Relay/Albedo/RoadEW_Albedo.png",
+      "position": [
+        9792,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NS 5",
+      "texture": "Relay/Albedo/RoadNS_Albedo.png",
+      "position": [
+        7488,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NS 6",
+      "texture": "Relay/Albedo/RoadNS_Albedo.png",
+      "position": [
+        9024,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NE 1",
+      "texture": "Relay/Albedo/RoadNE_Albedo.png",
+      "position": [
+        7488,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EW 7",
+      "texture": "Relay/Albedo/RoadEW_Albedo.png",
+      "position": [
+        7872,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EWCrosswalk 2",
+      "texture": "Relay/Albedo/RoadEWCrosswalk_Albedo.png",
+      "position": [
+        8256,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road EW 8",
+      "texture": "Relay/Albedo/RoadEW_Albedo.png",
+      "position": [
+        8640,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road NW 1",
+      "texture": "Relay/Albedo/RoadNW_Albedo.png",
+      "position": [
+        9024,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk EW 1",
+      "texture": "Relay/Albedo/WalkEW_Albedo.png",
+      "position": [
+        7872,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk NESW 1",
+      "texture": "Relay/Albedo/WalkNESW_Albedo.png",
+      "position": [
+        8256,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk EW 2",
+      "texture": "Relay/Albedo/WalkEW_Albedo.png",
+      "position": [
+        8640,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk NS 1",
+      "texture": "Relay/Albedo/WalkNS_Albedo.png",
+      "position": [
+        8256,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk NS 2",
+      "texture": "Relay/Albedo/WalkNS_Albedo.png",
+      "position": [
+        8256,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk NS 3",
+      "texture": "Relay/Albedo/WalkNS_Albedo.png",
+      "position": [
+        8256,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk E 1",
+      "texture": "Relay/Albedo/WalkE_Albedo.png",
+      "position": [
+        6720,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk EW 3",
+      "texture": "Relay/Albedo/WalkEW_Albedo.png",
+      "position": [
+        7104,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk EW 4",
+      "texture": "Relay/Albedo/WalkEW_Albedo.png",
+      "position": [
+        9408,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk W 1",
+      "texture": "Relay/Albedo/WalkW_Albedo.png",
+      "position": [
+        9792,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Garage 1",
+      "texture": "Relay/Albedo/Garage_Albedo.png",
+      "position": [
+        6912,
+        9216
+      ],
+      "rotation": 0,
+      "size": [
+        690,
+        690
+      ],
+      "render_layer": 4,
+      "has collision": true,
+      "editor_group": "Buildings",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 1,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Clinic 1",
+      "texture": "Relay/Albedo/Clinic_Albedo.png",
+      "position": [
+        9600,
+        9216
+      ],
+      "rotation": 0,
+      "size": [
+        690,
+        690
+      ],
+      "render_layer": 4,
+      "has collision": true,
+      "editor_group": "Buildings",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 1,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Garden House 1",
+      "texture": "Relay/Albedo/GardenHouse_Albedo.png",
+      "position": [
+        6912,
+        7660
+      ],
+      "rotation": 0,
+      "size": [
+        694,
+        694
+      ],
+      "render_layer": 4,
+      "has collision": true,
+      "editor_group": "Buildings",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 1,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Arcade 1",
+      "texture": "Relay/Albedo/Arcade_Albedo.png",
+      "position": [
+        9600,
+        7680
+      ],
+      "rotation": 0,
+      "size": [
+        690,
+        690
+      ],
+      "render_layer": 4,
+      "has collision": true,
+      "editor_group": "Buildings",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 1,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ramen Kiosk Ink 1",
+      "texture": "Relay/Albedo/RamenKiosk_Albedo.png",
+      "position": [
+        8256,
+        9344
+      ],
+      "rotation": 0,
+      "size": [
+        420,
+        420
+      ],
+      "render_layer": 4,
+      "has collision": true,
+      "editor_group": "Buildings",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 1,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Dumpster 1",
+      "texture": "Relay/Albedo/Dumpster_Albedo.png",
+      "position": [
+        6654,
+        8809
+      ],
+      "rotation": 0.06,
+      "size": [
+        148,
+        148
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Transformer 1",
+      "texture": "Relay/Albedo/Transformer_Albedo.png",
+      "position": [
+        7183,
+        8803
+      ],
+      "rotation": 0,
+      "size": [
+        110,
+        110
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Motorbike Ink 1",
+      "texture": "Relay/Albedo/Motorbike_Albedo.png",
+      "position": [
+        6893,
+        8793
+      ],
+      "rotation": 1.6907963267948967,
+      "size": [
+        232,
+        232
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Courier service",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Mechanic 1",
+      "texture": "Relay/Albedo/Mechanic_Albedo.png",
+      "position": [
+        7063,
+        8725
+      ],
+      "rotation": 0.55,
+      "size": [
+        120,
+        120
+      ],
+      "render_layer": 2,
+      "has collision": false,
+      "editor_group": "Residents",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Cargo Case 1",
+      "texture": "Relay/Albedo/CargoCase_Albedo.png",
+      "position": [
+        6661,
+        8502
+      ],
+      "rotation": 0,
+      "size": [
+        90,
+        90
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Courier service",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Cargo Case 2",
+      "texture": "Relay/Albedo/CargoCase_Albedo.png",
+      "position": [
+        6756,
+        8495
+      ],
+      "rotation": -0.1,
+      "size": [
+        82,
+        82
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Courier service",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Manhole 1",
+      "texture": "Relay/Albedo/Manhole_Albedo.png",
+      "position": [
+        7133,
+        8322
+      ],
+      "rotation": 0,
+      "size": [
+        100,
+        100
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 1",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        9472,
+        8795
+      ],
+      "rotation": 0,
+      "size": [
+        218,
+        218
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 2",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        9728,
+        8795
+      ],
+      "rotation": 0,
+      "size": [
+        218,
+        218
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Medic 1",
+      "texture": "Relay/Albedo/Medic_Albedo.png",
+      "position": [
+        9578,
+        8646
+      ],
+      "rotation": -0.43,
+      "size": [
+        108,
+        108
+      ],
+      "render_layer": 2,
+      "has collision": false,
+      "editor_group": "Residents",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 1",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        9868,
+        8510
+      ],
+      "rotation": 0,
+      "size": [
+        192,
+        192
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Bench 1",
+      "texture": "Relay/Albedo/Bench_Albedo.png",
+      "position": [
+        9398,
+        8506
+      ],
+      "rotation": 0,
+      "size": [
+        163,
+        163
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Manhole 2",
+      "texture": "Relay/Albedo/Manhole_Albedo.png",
+      "position": [
+        9024,
+        9088
+      ],
+      "rotation": 0,
+      "size": [
+        102,
+        102
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Manhole 3",
+      "texture": "Relay/Albedo/Manhole_Albedo.png",
+      "position": [
+        7848,
+        8308
+      ],
+      "rotation": 0,
+      "size": [
+        94,
+        94
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 2",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        7848,
+        9400
+      ],
+      "rotation": 0,
+      "size": [
+        322,
+        322
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 3",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        8668,
+        9410
+      ],
+      "rotation": 0,
+      "size": [
+        335,
+        335
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 3",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        7868,
+        9133
+      ],
+      "rotation": 0,
+      "size": [
+        276,
+        276
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 4",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        8648,
+        9133
+      ],
+      "rotation": 0,
+      "size": [
+        276,
+        276
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Bench 2",
+      "texture": "Relay/Albedo/Bench_Albedo.png",
+      "position": [
+        7868,
+        8920
+      ],
+      "rotation": 0,
+      "size": [
+        222,
+        222
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Bench 3",
+      "texture": "Relay/Albedo/Bench_Albedo.png",
+      "position": [
+        8648,
+        8920
+      ],
+      "rotation": 0,
+      "size": [
+        222,
+        222
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Chef 1",
+      "texture": "Relay/Albedo/Chef_Albedo.png",
+      "position": [
+        8110,
+        9029
+      ],
+      "rotation": -1.37,
+      "size": [
+        108,
+        108
+      ],
+      "render_layer": 2,
+      "has collision": false,
+      "editor_group": "Residents",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Commuter 1",
+      "texture": "Relay/Albedo/Commuter_Albedo.png",
+      "position": [
+        8278,
+        9030
+      ],
+      "rotation": 0.68,
+      "size": [
+        108,
+        108
+      ],
+      "render_layer": 2,
+      "has collision": false,
+      "editor_group": "Residents",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Robot Hound Ink 1",
+      "texture": "Relay/Albedo/RobotHound_Albedo.png",
+      "position": [
+        8378,
+        8982
+      ],
+      "rotation": 0.4,
+      "size": [
+        144,
+        144
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Courier service",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Delivery Drone 1",
+      "texture": "Relay/Albedo/DeliveryDrone_Albedo.png",
+      "position": [
+        8713,
+        8745
+      ],
+      "rotation": -0.25,
+      "size": [
+        138,
+        138
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Courier service",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 5",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        7862,
+        8496
+      ],
+      "rotation": 0,
+      "size": [
+        266,
+        266
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 6",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        8643,
+        8496
+      ],
+      "rotation": 0,
+      "size": [
+        266,
+        266
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Cargo Case 3",
+      "texture": "Relay/Albedo/CargoCase_Albedo.png",
+      "position": [
+        7726,
+        8783
+      ],
+      "rotation": 0,
+      "size": [
+        97,
+        97
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Courier service",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Cargo Case 4",
+      "texture": "Relay/Albedo/CargoCase_Albedo.png",
+      "position": [
+        7825,
+        8781
+      ],
+      "rotation": -0.13,
+      "size": [
+        92,
+        92
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Courier service",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 4",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        6707,
+        8028
+      ],
+      "rotation": 0,
+      "size": [
+        185,
+        185
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 5",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        7165,
+        8028
+      ],
+      "rotation": 0,
+      "size": [
+        185,
+        185
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 7",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        6642,
+        7231
+      ],
+      "rotation": 0,
+      "size": [
+        196,
+        196
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Bench 4",
+      "texture": "Relay/Albedo/Bench_Albedo.png",
+      "position": [
+        6919,
+        7220
+      ],
+      "rotation": 0,
+      "size": [
+        227,
+        227
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 8",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        7193,
+        7231
+      ],
+      "rotation": 0,
+      "size": [
+        196,
+        196
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 6",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        6662,
+        7040
+      ],
+      "rotation": 0,
+      "size": [
+        232,
+        232
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 7",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        7157,
+        7042
+      ],
+      "rotation": 0,
+      "size": [
+        220,
+        220
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Motorbike Ink 2",
+      "texture": "Relay/Albedo/Motorbike_Albedo.png",
+      "position": [
+        9548,
+        7218
+      ],
+      "rotation": 1.4907963267948965,
+      "size": [
+        234,
+        234
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Courier service",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Hacker 1",
+      "texture": "Relay/Albedo/Hacker_Albedo.png",
+      "position": [
+        9726,
+        7210
+      ],
+      "rotation": 0.4,
+      "size": [
+        108,
+        108
+      ],
+      "render_layer": 2,
+      "has collision": false,
+      "editor_group": "Residents",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Transformer 2",
+      "texture": "Relay/Albedo/Transformer_Albedo.png",
+      "position": [
+        9888,
+        7184
+      ],
+      "rotation": 0,
+      "size": [
+        160,
+        160
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Dumpster 2",
+      "texture": "Relay/Albedo/Dumpster_Albedo.png",
+      "position": [
+        9348,
+        7079
+      ],
+      "rotation": 0,
+      "size": [
+        200,
+        200
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Manhole 4",
+      "texture": "Relay/Albedo/Manhole_Albedo.png",
+      "position": [
+        9015,
+        7821
+      ],
+      "rotation": 0,
+      "size": [
+        90,
+        90
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Manhole 5",
+      "texture": "Relay/Albedo/Manhole_Albedo.png",
+      "position": [
+        9763,
+        8194
+      ],
+      "rotation": 0,
+      "size": [
+        86,
+        86
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 8",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        7831,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        312,
+        312
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 9",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        8681,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        312,
+        312
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Bench 5",
+      "texture": "Relay/Albedo/Bench_Albedo.png",
+      "position": [
+        8046,
+        7872
+      ],
+      "rotation": 1.5707963267948966,
+      "size": [
+        202,
+        202
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Bench 6",
+      "texture": "Relay/Albedo/Bench_Albedo.png",
+      "position": [
+        8466,
+        7872
+      ],
+      "rotation": -1.5707963267948966,
+      "size": [
+        202,
+        202
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 9",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        9392,
+        8035
+      ],
+      "rotation": 0,
+      "size": [
+        185,
+        185
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Planter 10",
+      "texture": "Relay/Albedo/Planter_Albedo.png",
+      "position": [
+        9808,
+        8035
+      ],
+      "rotation": 0,
+      "size": [
+        185,
+        185
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 10",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        7501,
+        7100
+      ],
+      "rotation": 0,
+      "size": [
+        315,
+        315
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 11",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        7885,
+        7100
+      ],
+      "rotation": 0,
+      "size": [
+        315,
+        315
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 12",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        8628,
+        7100
+      ],
+      "rotation": 0,
+      "size": [
+        315,
+        315
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Tree 13",
+      "texture": "Relay/Albedo/Tree_Albedo.png",
+      "position": [
+        9012,
+        7100
+      ],
+      "rotation": 0,
+      "size": [
+        315,
+        315
+      ],
+      "render_layer": 3,
+      "has collision": false,
+      "editor_group": "Trees",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Bench 7",
+      "texture": "Relay/Albedo/Bench_Albedo.png",
+      "position": [
+        7658,
+        7250
+      ],
+      "rotation": 0,
+      "size": [
+        184,
+        184
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Bench 8",
+      "texture": "Relay/Albedo/Bench_Albedo.png",
+      "position": [
+        8855,
+        7250
+      ],
+      "rotation": 0,
+      "size": [
+        184,
+        184
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Manhole 6",
+      "texture": "Relay/Albedo/Manhole_Albedo.png",
+      "position": [
+        8273,
+        7118
+      ],
+      "rotation": 0,
+      "size": [
+        95,
+        95
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Transformer 3",
+      "texture": "Relay/Albedo/Transformer_Albedo.png",
+      "position": [
+        9876,
+        7020
+      ],
+      "rotation": 0,
+      "size": [
+        118,
+        118
+      ],
+      "render_layer": 5,
+      "has collision": false,
+      "editor_group": "Street furniture",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0.45,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk EW 5",
+      "texture": "Relay/Albedo/WalkEW_Albedo.png",
+      "position": [
+        7488,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk EW 6",
+      "texture": "Relay/Albedo/WalkEW_Albedo.png",
+      "position": [
+        9024,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk NS 4",
+      "texture": "Relay/Albedo/WalkNS_Albedo.png",
+      "position": [
+        8256,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk NS 5",
+      "texture": "Relay/Albedo/WalkNS_Albedo.png",
+      "position": [
+        8256,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 40",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6336,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 41",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6336,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 42",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6336,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 43",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6336,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 44",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6336,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 45",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6336,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 46",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6336,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 47",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6336,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 48",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6336,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 49",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6720,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 50",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        6720,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 51",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7104,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 52",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7104,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 53",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7488,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 54",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7488,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 55",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7872,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 56",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        7872,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 57",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8256,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 58",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8256,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 59",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8640,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 60",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        8640,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 61",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9024,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 62",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9024,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 63",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9408,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 64",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9408,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 65",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9792,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 66",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        9792,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 67",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        10176,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 68",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        10176,
+        9408
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 69",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        10176,
+        9024
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 70",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        10176,
+        8640
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 71",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        10176,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 72",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        10176,
+        7872
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 73",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        10176,
+        7488
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 74",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        10176,
+        7104
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Ground Concrete 75",
+      "texture": "Relay/Albedo/GroundConcrete_Albedo.png",
+      "position": [
+        10176,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 9,
+      "has collision": false,
+      "editor_group": "Ground",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road E 1",
+      "texture": "Relay/Albedo/RoadE_Albedo.png",
+      "position": [
+        6336,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road W 1",
+      "texture": "Relay/Albedo/RoadW_Albedo.png",
+      "position": [
+        10176,
+        8256
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road S 1",
+      "texture": "Relay/Albedo/RoadS_Albedo.png",
+      "position": [
+        7488,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Road S 2",
+      "texture": "Relay/Albedo/RoadS_Albedo.png",
+      "position": [
+        9024,
+        9792
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 6,
+      "has collision": false,
+      "editor_group": "Streets",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Walk N 1",
+      "texture": "Relay/Albedo/WalkN_Albedo.png",
+      "position": [
+        8256,
+        6720
+      ],
+      "rotation": 0,
+      "size": [
+        384,
+        384
+      ],
+      "render_layer": 7,
+      "has collision": false,
+      "editor_group": "Footpaths",
+      "lighting": {
+        "emission_color": [
+          1,
+          1,
+          1
+        ],
+        "emission_strength": 0,
+        "opacity": 0,
+        "receives_light": true
+      }
+    },
+    {
+      "name": "Garage light",
+      "position": [
+        6860,
+        8880
+      ],
+      "size": [
+        188,
+        7
+      ],
+      "texture": "white.png",
+      "render_layer": 2,
+      "editor_group": "Light strips",
+      "rotation": 0,
+      "has collision": false,
+      "lighting": {
+        "emission_color": [
+          1,
+          0.28,
+          0.045
+        ],
+        "emission_strength": 4.5,
+        "opacity": 0,
+        "receives_light": false
+      }
+    },
+    {
+      "name": "Clinic light",
+      "position": [
+        9584,
+        8903
+      ],
+      "size": [
+        188,
+        7
+      ],
+      "texture": "white.png",
+      "render_layer": 2,
+      "editor_group": "Light strips",
+      "rotation": 0,
+      "has collision": false,
+      "lighting": {
+        "emission_color": [
+          0.04,
+          0.8,
+          1
+        ],
+        "emission_strength": 4.5,
+        "opacity": 0,
+        "receives_light": false
+      }
+    },
+    {
+      "name": "Arcade light",
+      "position": [
+        9546,
+        7364
+      ],
+      "size": [
+        190,
+        8
+      ],
+      "texture": "white.png",
+      "render_layer": 2,
+      "editor_group": "Light strips",
+      "rotation": 0,
+      "has collision": false,
+      "lighting": {
+        "emission_color": [
+          1,
+          0.025,
+          0.28
+        ],
+        "emission_strength": 4.5,
+        "opacity": 0,
+        "receives_light": false
+      }
+    },
+    {
+      "name": "Kiosk light",
+      "position": [
+        8256,
+        9198
+      ],
+      "size": [
+        182,
+        6
+      ],
+      "texture": "white.png",
+      "render_layer": 2,
+      "editor_group": "Light strips",
+      "rotation": 0,
+      "has collision": false,
+      "lighting": {
+        "emission_color": [
+          1,
+          0.28,
+          0.045
+        ],
+        "emission_strength": 4.5,
+        "opacity": 0,
+        "receives_light": false
+      }
+    },
+    {
+      "name": "West crossing light",
+      "position": [
+        8119,
+        8415
+      ],
+      "size": [
+        44,
+        6
+      ],
+      "texture": "white.png",
+      "render_layer": 2,
+      "editor_group": "Light strips",
+      "rotation": 0,
+      "has collision": false,
+      "lighting": {
+        "emission_color": [
+          0.04,
+          0.8,
+          1
+        ],
+        "emission_strength": 4.5,
+        "opacity": 0,
+        "receives_light": false
+      }
+    },
+    {
+      "name": "East crossing light",
+      "position": [
+        8393,
+        8097
+      ],
+      "size": [
+        44,
+        6
+      ],
+      "texture": "white.png",
+      "render_layer": 2,
+      "editor_group": "Light strips",
+      "rotation": 0,
+      "has collision": false,
+      "lighting": {
+        "emission_color": [
+          1,
+          0.025,
+          0.28
+        ],
+        "emission_strength": 4.5,
+        "opacity": 0,
+        "receives_light": false
+      }
+    },
+    {
+      "name": "West walk light",
+      "position": [
+        7955,
+        8832
+      ],
+      "size": [
+        5,
+        80
+      ],
+      "texture": "white.png",
+      "render_layer": 2,
+      "editor_group": "Light strips",
+      "rotation": 0,
+      "has collision": false,
+      "lighting": {
+        "emission_color": [
+          0.04,
+          0.8,
+          1
+        ],
+        "emission_strength": 4.5,
+        "opacity": 0,
+        "receives_light": false
+      }
+    },
+    {
+      "name": "East walk light",
+      "position": [
+        8557,
+        8832
+      ],
+      "size": [
+        5,
+        80
+      ],
+      "texture": "white.png",
+      "render_layer": 2,
+      "editor_group": "Light strips",
+      "rotation": 0,
+      "has collision": false,
+      "lighting": {
+        "emission_color": [
+          1,
+          0.025,
+          0.28
+        ],
+        "emission_strength": 4.5,
+        "opacity": 0,
+        "receives_light": false
+      }
+    }
+  ],
+  "LIGHTING": {
+    "enabled": true,
+    "ambient": 0.55,
+    "intensity": 1,
+    "offscreen_margin": 2
+  }
+}

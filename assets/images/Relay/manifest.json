@@ -1,0 +1,420 @@
+{
+  "albedo": "sRGB, straight alpha",
+  "height": "linear R16, white is high",
+  "normal": "linear RGB8, tangent space +Y",
+  "assets": [
+    {
+      "name": "Arcade",
+      "px": 640,
+      "albedo": "Albedo/Arcade_Albedo.png",
+      "height": "Height/Arcade_Height.png",
+      "normal": "Normal/Arcade_Normal.png"
+    },
+    {
+      "name": "Bench",
+      "px": 512,
+      "albedo": "Albedo/Bench_Albedo.png",
+      "height": "Height/Bench_Height.png",
+      "normal": "Normal/Bench_Normal.png"
+    },
+    {
+      "name": "CargoCase",
+      "px": 512,
+      "albedo": "Albedo/CargoCase_Albedo.png",
+      "height": "Height/CargoCase_Height.png",
+      "normal": "Normal/CargoCase_Normal.png"
+    },
+    {
+      "name": "Chef",
+      "px": 512,
+      "albedo": "Albedo/Chef_Albedo.png",
+      "height": "Height/Chef_Height.png",
+      "normal": "Normal/Chef_Normal.png"
+    },
+    {
+      "name": "Clinic",
+      "px": 640,
+      "albedo": "Albedo/Clinic_Albedo.png",
+      "height": "Height/Clinic_Height.png",
+      "normal": "Normal/Clinic_Normal.png"
+    },
+    {
+      "name": "Commuter",
+      "px": 512,
+      "albedo": "Albedo/Commuter_Albedo.png",
+      "height": "Height/Commuter_Height.png",
+      "normal": "Normal/Commuter_Normal.png"
+    },
+    {
+      "name": "Courier",
+      "px": 512,
+      "albedo": "Albedo/Courier_Albedo.png",
+      "height": "Height/Courier_Height.png",
+      "normal": "Normal/Courier_Normal.png"
+    },
+    {
+      "name": "DeliveryDrone",
+      "px": 512,
+      "albedo": "Albedo/DeliveryDrone_Albedo.png",
+      "height": "Height/DeliveryDrone_Height.png",
+      "normal": "Normal/DeliveryDrone_Normal.png"
+    },
+    {
+      "name": "Dumpster",
+      "px": 512,
+      "albedo": "Albedo/Dumpster_Albedo.png",
+      "height": "Height/Dumpster_Height.png",
+      "normal": "Normal/Dumpster_Normal.png"
+    },
+    {
+      "name": "Garage",
+      "px": 640,
+      "albedo": "Albedo/Garage_Albedo.png",
+      "height": "Height/Garage_Height.png",
+      "normal": "Normal/Garage_Normal.png"
+    },
+    {
+      "name": "GardenHouse",
+      "px": 640,
+      "albedo": "Albedo/GardenHouse_Albedo.png",
+      "height": "Height/GardenHouse_Height.png",
+      "normal": "Normal/GardenHouse_Normal.png"
+    },
+    {
+      "name": "GroundAsphalt",
+      "px": 512,
+      "albedo": "Albedo/GroundAsphalt_Albedo.png",
+      "height": "Height/GroundAsphalt_Height.png",
+      "normal": "Normal/GroundAsphalt_Normal.png"
+    },
+    {
+      "name": "GroundBrick",
+      "px": 512,
+      "albedo": "Albedo/GroundBrick_Albedo.png",
+      "height": "Height/GroundBrick_Height.png",
+      "normal": "Normal/GroundBrick_Normal.png"
+    },
+    {
+      "name": "GroundConcrete",
+      "px": 512,
+      "albedo": "Albedo/GroundConcrete_Albedo.png",
+      "height": "Height/GroundConcrete_Height.png",
+      "normal": "Normal/GroundConcrete_Normal.png"
+    },
+    {
+      "name": "GroundSteel",
+      "px": 512,
+      "albedo": "Albedo/GroundSteel_Albedo.png",
+      "height": "Height/GroundSteel_Height.png",
+      "normal": "Normal/GroundSteel_Normal.png"
+    },
+    {
+      "name": "Hacker",
+      "px": 512,
+      "albedo": "Albedo/Hacker_Albedo.png",
+      "height": "Height/Hacker_Height.png",
+      "normal": "Normal/Hacker_Normal.png"
+    },
+    {
+      "name": "Manhole",
+      "px": 512,
+      "albedo": "Albedo/Manhole_Albedo.png",
+      "height": "Height/Manhole_Height.png",
+      "normal": "Normal/Manhole_Normal.png"
+    },
+    {
+      "name": "Mechanic",
+      "px": 512,
+      "albedo": "Albedo/Mechanic_Albedo.png",
+      "height": "Height/Mechanic_Height.png",
+      "normal": "Normal/Mechanic_Normal.png"
+    },
+    {
+      "name": "Medic",
+      "px": 512,
+      "albedo": "Albedo/Medic_Albedo.png",
+      "height": "Height/Medic_Height.png",
+      "normal": "Normal/Medic_Normal.png"
+    },
+    {
+      "name": "Motorbike",
+      "px": 640,
+      "albedo": "Albedo/Motorbike_Albedo.png",
+      "height": "Height/Motorbike_Height.png",
+      "normal": "Normal/Motorbike_Normal.png"
+    },
+    {
+      "name": "Planter",
+      "px": 512,
+      "albedo": "Albedo/Planter_Albedo.png",
+      "height": "Height/Planter_Height.png",
+      "normal": "Normal/Planter_Normal.png"
+    },
+    {
+      "name": "RamenKiosk",
+      "px": 640,
+      "albedo": "Albedo/RamenKiosk_Albedo.png",
+      "height": "Height/RamenKiosk_Height.png",
+      "normal": "Normal/RamenKiosk_Normal.png"
+    },
+    {
+      "name": "RoadESW",
+      "px": 512,
+      "albedo": "Albedo/RoadESW_Albedo.png",
+      "height": "Height/RoadESW_Height.png",
+      "normal": "Normal/RoadESW_Normal.png"
+    },
+    {
+      "name": "RoadES",
+      "px": 512,
+      "albedo": "Albedo/RoadES_Albedo.png",
+      "height": "Height/RoadES_Height.png",
+      "normal": "Normal/RoadES_Normal.png"
+    },
+    {
+      "name": "RoadEWCrosswalk",
+      "px": 512,
+      "albedo": "Albedo/RoadEWCrosswalk_Albedo.png",
+      "height": "Height/RoadEWCrosswalk_Height.png",
+      "normal": "Normal/RoadEWCrosswalk_Normal.png"
+    },
+    {
+      "name": "RoadEW",
+      "px": 512,
+      "albedo": "Albedo/RoadEW_Albedo.png",
+      "height": "Height/RoadEW_Height.png",
+      "normal": "Normal/RoadEW_Normal.png"
+    },
+    {
+      "name": "RoadE",
+      "px": 512,
+      "albedo": "Albedo/RoadE_Albedo.png",
+      "height": "Height/RoadE_Height.png",
+      "normal": "Normal/RoadE_Normal.png"
+    },
+    {
+      "name": "RoadNESW",
+      "px": 512,
+      "albedo": "Albedo/RoadNESW_Albedo.png",
+      "height": "Height/RoadNESW_Height.png",
+      "normal": "Normal/RoadNESW_Normal.png"
+    },
+    {
+      "name": "RoadNES",
+      "px": 512,
+      "albedo": "Albedo/RoadNES_Albedo.png",
+      "height": "Height/RoadNES_Height.png",
+      "normal": "Normal/RoadNES_Normal.png"
+    },
+    {
+      "name": "RoadNEW",
+      "px": 512,
+      "albedo": "Albedo/RoadNEW_Albedo.png",
+      "height": "Height/RoadNEW_Height.png",
+      "normal": "Normal/RoadNEW_Normal.png"
+    },
+    {
+      "name": "RoadNE",
+      "px": 512,
+      "albedo": "Albedo/RoadNE_Albedo.png",
+      "height": "Height/RoadNE_Height.png",
+      "normal": "Normal/RoadNE_Normal.png"
+    },
+    {
+      "name": "RoadNSCrosswalk",
+      "px": 512,
+      "albedo": "Albedo/RoadNSCrosswalk_Albedo.png",
+      "height": "Height/RoadNSCrosswalk_Height.png",
+      "normal": "Normal/RoadNSCrosswalk_Normal.png"
+    },
+    {
+      "name": "RoadNSW",
+      "px": 512,
+      "albedo": "Albedo/RoadNSW_Albedo.png",
+      "height": "Height/RoadNSW_Height.png",
+      "normal": "Normal/RoadNSW_Normal.png"
+    },
+    {
+      "name": "RoadNS",
+      "px": 512,
+      "albedo": "Albedo/RoadNS_Albedo.png",
+      "height": "Height/RoadNS_Height.png",
+      "normal": "Normal/RoadNS_Normal.png"
+    },
+    {
+      "name": "RoadNW",
+      "px": 512,
+      "albedo": "Albedo/RoadNW_Albedo.png",
+      "height": "Height/RoadNW_Height.png",
+      "normal": "Normal/RoadNW_Normal.png"
+    },
+    {
+      "name": "RoadN",
+      "px": 512,
+      "albedo": "Albedo/RoadN_Albedo.png",
+      "height": "Height/RoadN_Height.png",
+      "normal": "Normal/RoadN_Normal.png"
+    },
+    {
+      "name": "RoadSW",
+      "px": 512,
+      "albedo": "Albedo/RoadSW_Albedo.png",
+      "height": "Height/RoadSW_Height.png",
+      "normal": "Normal/RoadSW_Normal.png"
+    },
+    {
+      "name": "RoadS",
+      "px": 512,
+      "albedo": "Albedo/RoadS_Albedo.png",
+      "height": "Height/RoadS_Height.png",
+      "normal": "Normal/RoadS_Normal.png"
+    },
+    {
+      "name": "RoadW",
+      "px": 512,
+      "albedo": "Albedo/RoadW_Albedo.png",
+      "height": "Height/RoadW_Height.png",
+      "normal": "Normal/RoadW_Normal.png"
+    },
+    {
+      "name": "RobotHound",
+      "px": 640,
+      "albedo": "Albedo/RobotHound_Albedo.png",
+      "height": "Height/RobotHound_Height.png",
+      "normal": "Normal/RobotHound_Normal.png"
+    },
+    {
+      "name": "Runner",
+      "px": 512,
+      "albedo": "Albedo/Runner_Albedo.png",
+      "height": "Height/Runner_Height.png",
+      "normal": "Normal/Runner_Normal.png"
+    },
+    {
+      "name": "Transformer",
+      "px": 512,
+      "albedo": "Albedo/Transformer_Albedo.png",
+      "height": "Height/Transformer_Height.png",
+      "normal": "Normal/Transformer_Normal.png"
+    },
+    {
+      "name": "Tree",
+      "px": 512,
+      "albedo": "Albedo/Tree_Albedo.png",
+      "height": "Height/Tree_Height.png",
+      "normal": "Normal/Tree_Normal.png"
+    },
+    {
+      "name": "WalkESW",
+      "px": 512,
+      "albedo": "Albedo/WalkESW_Albedo.png",
+      "height": "Height/WalkESW_Height.png",
+      "normal": "Normal/WalkESW_Normal.png"
+    },
+    {
+      "name": "WalkES",
+      "px": 512,
+      "albedo": "Albedo/WalkES_Albedo.png",
+      "height": "Height/WalkES_Height.png",
+      "normal": "Normal/WalkES_Normal.png"
+    },
+    {
+      "name": "WalkEW",
+      "px": 512,
+      "albedo": "Albedo/WalkEW_Albedo.png",
+      "height": "Height/WalkEW_Height.png",
+      "normal": "Normal/WalkEW_Normal.png"
+    },
+    {
+      "name": "WalkE",
+      "px": 512,
+      "albedo": "Albedo/WalkE_Albedo.png",
+      "height": "Height/WalkE_Height.png",
+      "normal": "Normal/WalkE_Normal.png"
+    },
+    {
+      "name": "WalkNESW",
+      "px": 512,
+      "albedo": "Albedo/WalkNESW_Albedo.png",
+      "height": "Height/WalkNESW_Height.png",
+      "normal": "Normal/WalkNESW_Normal.png"
+    },
+    {
+      "name": "WalkNES",
+      "px": 512,
+      "albedo": "Albedo/WalkNES_Albedo.png",
+      "height": "Height/WalkNES_Height.png",
+      "normal": "Normal/WalkNES_Normal.png"
+    },
+    {
+      "name": "WalkNEW",
+      "px": 512,
+      "albedo": "Albedo/WalkNEW_Albedo.png",
+      "height": "Height/WalkNEW_Height.png",
+      "normal": "Normal/WalkNEW_Normal.png"
+    },
+    {
+      "name": "WalkNE",
+      "px": 512,
+      "albedo": "Albedo/WalkNE_Albedo.png",
+      "height": "Height/WalkNE_Height.png",
+      "normal": "Normal/WalkNE_Normal.png"
+    },
+    {
+      "name": "WalkNSPlaza",
+      "px": 512,
+      "albedo": "Albedo/WalkNSPlaza_Albedo.png",
+      "height": "Height/WalkNSPlaza_Height.png",
+      "normal": "Normal/WalkNSPlaza_Normal.png"
+    },
+    {
+      "name": "WalkNSW",
+      "px": 512,
+      "albedo": "Albedo/WalkNSW_Albedo.png",
+      "height": "Height/WalkNSW_Height.png",
+      "normal": "Normal/WalkNSW_Normal.png"
+    },
+    {
+      "name": "WalkNS",
+      "px": 512,
+      "albedo": "Albedo/WalkNS_Albedo.png",
+      "height": "Height/WalkNS_Height.png",
+      "normal": "Normal/WalkNS_Normal.png"
+    },
+    {
+      "name": "WalkNW",
+      "px": 512,
+      "albedo": "Albedo/WalkNW_Albedo.png",
+      "height": "Height/WalkNW_Height.png",
+      "normal": "Normal/WalkNW_Normal.png"
+    },
+    {
+      "name": "WalkN",
+      "px": 512,
+      "albedo": "Albedo/WalkN_Albedo.png",
+      "height": "Height/WalkN_Height.png",
+      "normal": "Normal/WalkN_Normal.png"
+    },
+    {
+      "name": "WalkSW",
+      "px": 512,
+      "albedo": "Albedo/WalkSW_Albedo.png",
+      "height": "Height/WalkSW_Height.png",
+      "normal": "Normal/WalkSW_Normal.png"
+    },
+    {
+      "name": "WalkS",
+      "px": 512,
+      "albedo": "Albedo/WalkS_Albedo.png",
+      "height": "Height/WalkS_Height.png",
+      "normal": "Normal/WalkS_Normal.png"
+    },
+    {
+      "name": "WalkW",
+      "px": 512,
+      "albedo": "Albedo/WalkW_Albedo.png",
+      "height": "Height/WalkW_Height.png",
+      "normal": "Normal/WalkW_Normal.png"
+    }
+  ]
+}
