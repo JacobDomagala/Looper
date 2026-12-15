@@ -454,10 +454,8 @@ EditorGUI::RenderLevelMenu() // NOLINT
 
    BlankLine();
    ImGui::SetNextItemOpen(true);
-   if (ImGui::CollapsingHeader("Groups"))
+   if (ImGui::CollapsingHeader("Groups") && ImGui::BeginTable("GroupsTable", 3))
    {
-      ImGui::BeginTable("GroupsTable", 3);
-
       const auto totalWidth = ImGui::GetContentRegionAvail().x;
       ImGui::TableSetupColumn("GroupName", ImGuiTableColumnFlags_WidthStretch, 0.80f * totalWidth);
       ImGui::TableSetupColumn("EditGroup", ImGuiTableColumnFlags_WidthStretch, 0.10f * totalWidth);
