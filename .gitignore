@@ -321,3 +321,4 @@ dependencies/glfw/glfw*
 *.cache/*
 compile_commands.json
 CMakeUserPresets.json
+assets/images/Relay/Animation/Frames/
