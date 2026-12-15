@@ -272,7 +272,7 @@ RadianceCascades::CreateComputePipeline(const char* shader) const
    VkShaderModule module = VK_NULL_HANDLE;
    vk_check_error(vkCreateShaderModule(Data::vk_device, &moduleInfo, nullptr, &module),
                   "Failed to load radiance cascades shader");
-   VkComputePipelineCreateInfo info = {
+   const VkComputePipelineCreateInfo info = {
       .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
       .pNext = {},
       .flags = {},
@@ -448,7 +448,7 @@ RadianceCascades::Create(const RenderData& renderData)
       {
          {
             .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            .descriptorCount = computeSetCount * 3 + 1,
+            .descriptorCount = (computeSetCount * 3) + 1,
          },
          {
             .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
@@ -752,7 +752,7 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
                .baseArrayLayer = 0,
                .layerCount = 1,
             },
-         .srcOffset = {0, 0, 0},
+         .srcOffset = {.x = 0, .y = 0, .z = 0},
          .dstSubresource =
             {
                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
@@ -760,7 +760,7 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
                .baseArrayLayer = 0,
                .layerCount = 1,
             },
-         .dstOffset = {0, 0, 0},
+         .dstOffset = {.x = 0, .y = 0, .z = 0},
          .extent = {.width = layout_.width, .height = layout_.height, .depth = 1},
       };
       vkCmdCopyImage(commandBuffer, frame.irradiance.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,

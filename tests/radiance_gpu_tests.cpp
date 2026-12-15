@@ -100,9 +100,9 @@ ToneMapFilmic(glm::vec3 color)
       return color;
    }
    constexpr float d = 1.0f - startCompression;
-   const float newPeak = 1.0f - (d * d) / (peak + d - startCompression);
+   const float newPeak = 1.0f - ((d * d) / (peak + d - startCompression));
    color *= newPeak / peak;
-   const float g = 1.0f - 1.0f / (desaturation * (peak - newPeak) + 1.0f);
+   const float g = 1.0f - (1.0f / ((desaturation * (peak - newPeak)) + 1.0f));
    return glm::mix(color, glm::vec3(newPeak), g);
 }
 
@@ -310,18 +310,22 @@ CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
          return irradiance.at((((static_cast< size_t >(py) * layout.width) + px) * 4) + component);
       };
       const auto index = ((static_cast< size_t >(y) * width) + x) * 4;
-      glm::vec3 expectedLinear = {};
+      const auto bilinear = [&](size_t component) {
+         return glm::mix(glm::mix(sample(0, 0, component), sample(1, 0, component), weight.x),
+                         glm::mix(sample(0, 1, component), sample(1, 1, component), weight.x),
+                         weight.y);
+      };
+      const auto expectedMapped = ToneMapFilmic({bilinear(0), bilinear(1), bilinear(2)});
+      const std::array< float, 3 > expectedChannels = {
+         expectedMapped.r,
+         expectedMapped.g,
+         expectedMapped.b,
+      };
       for (size_t component = 0; component < 3; ++component)
       {
-         expectedLinear[static_cast< glm::length_t >(component)] = glm::mix(
-            glm::mix(sample(0, 0, component), sample(1, 0, component), weight.x),
-            glm::mix(sample(0, 1, component), sample(1, 1, component), weight.x), weight.y);
-      }
-      const auto expectedMapped = ToneMapFilmic(expectedLinear);
-      for (size_t component = 0; component < 3; ++component)
-      {
-         const float expected = expectedMapped[static_cast< glm::length_t >(component)];
-         Require(std::abs(glm::unpackHalf1x16(pixels[index + component]) - expected) < 0.01f,
+         Require(std::abs(glm::unpackHalf1x16(pixels[index + component])
+                          - expectedChannels.at(component))
+                    < 0.01f,
                  "The sprite shader must sample the correct crop of expanded lighting");
       }
       Require(glm::unpackHalf1x16(pixels[index + 3]) == 1.0f,
