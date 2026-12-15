@@ -251,6 +251,13 @@ EditorGUI::RenderLevelMenu() // NOLINT
             "Extra view width/height on each side. 0.5 adds half a view beyond each edge.\n"
             "Larger margins reach farther but reduce lighting detail.");
       }
+      changed |= ImGui::SliderFloat("Bounce GI", &settings.bounce, 0.0f, 0.9f, "%.2f");
+      if (ImGui::IsItemHovered())
+      {
+         ImGui::SetTooltip(
+            "Diffuse bounce intensity from previous frame irradiance on lit occluders.\n"
+            "0 disables bounce GI for zero temporal lag.");
+      }
       if (changed)
       {
          currentLevel_->SetLightingSettings(settings);

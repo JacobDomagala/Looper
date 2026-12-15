@@ -1,0 +1,108 @@
+#version 460
+
+#extension GL_ARB_shader_storage_buffer_object : require
+#extension GL_ARB_gpu_shader_int64 : enable
+
+layout(set = 0, binding = 0) uniform UniformBufferObject
+{
+    mat4 u_projectionMat;
+    mat4 u_viewMat;
+    vec4 u_cameraPos;
+    vec4 u_lighting; // enabled, ambient, intensity, coverage scale
+    vec4 u_viewport; // viewport size, lighting capture UV offset
+} ubo;
+
+struct BufferData
+{
+    mat4 modelMat;
+    vec4 color;
+    vec4 texSamples;
+    vec4 emissionOpacity;
+};
+
+layout(std430, set = 0, binding = 1) readonly buffer Block
+{
+    BufferData Transforms[];
+};
+
+layout(push_constant) uniform SceneCapturePush
+{
+    mat4 prevViewProj;
+    vec4 prevCapture;    // prevCoverageScale, prevUvOffset.xy, bounceStrength
+    vec4 lightingExtent; // width, height, unused, unused
+} capture;
+
+layout(location = 0) in vec3 a_position;
+layout(location = 1) in vec3 a_texCoordDrawID;
+
+layout(location = 0) out VS_OUT
+{
+    vec4 fColor;
+    vec2 fTexCoord;
+    vec2 fPrevLightUV;
+    flat int fDiffSampl;
+    flat int fExtraSampl;
+    flat vec4 fEmissionOpacity;
+    flat float fReceivesLight;
+} vs_out;
+
+void main()
+{
+    int drawID = int(a_texCoordDrawID.z);
+    BufferData cur = Transforms[drawID];
+
+    vec4 emissionOpacity = cur.emissionOpacity;
+    float receivesLight = emissionOpacity.a >= 0.0 ? 1.0 : 0.0;
+    if (receivesLight < 0.5)
+        emissionOpacity.a = -emissionOpacity.a - 1.0;
+
+    bool hasEmission = any(greaterThan(emissionOpacity.rgb, vec3(0.0)));
+    // Cull non-emitting, non-blocking, or invisible sprites before rasterization.
+    if (cur.color.a <= 0.001 || (emissionOpacity.a <= 0.001 && !hasEmission))
+    {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        return;
+    }
+
+    vs_out.fTexCoord = a_texCoordDrawID.xy;
+    vs_out.fColor = cur.color;
+    vs_out.fEmissionOpacity = emissionOpacity;
+    vs_out.fReceivesLight = receivesLight;
+    vs_out.fDiffSampl = int(cur.texSamples.x);
+    vs_out.fExtraSampl = int(cur.texSamples.y);
+
+    mat4 mvp = ubo.u_projectionMat * ubo.u_viewMat * cur.modelMat;
+    float coverageScale = max(ubo.u_lighting.w, 1.0);
+    vec3 localPos = a_position;
+
+    // Guarantee sub-texel light strips rasterize reliably while conserving total flux.
+    if (hasEmission && capture.lightingExtent.x > 0.0 && capture.lightingExtent.y > 0.0)
+    {
+        vec4 clipCenter = mvp * vec4(0.0, 0.0, a_position.z, 1.0);
+        float w = max(abs(clipCenter.w), 1e-6);
+        float invScale = 0.5 / (w * coverageScale);
+        float lenX = length((mvp * vec4(1.0, 0.0, 0.0, 0.0)).xy * invScale * capture.lightingExtent.xy);
+        float lenY = length((mvp * vec4(0.0, 1.0, 0.0, 0.0)).xy * invScale * capture.lightingExtent.xy);
+        const float minTexels = 1.15;
+        float energyScale = 1.0;
+        if (lenX > 1e-4 && lenX < minTexels)
+        {
+            localPos.x *= minTexels / lenX;
+            energyScale *= lenX / minTexels;
+        }
+        if (lenY > 1e-4 && lenY < minTexels)
+        {
+            localPos.y *= minTexels / lenY;
+            energyScale *= lenY / minTexels;
+        }
+        vs_out.fEmissionOpacity.rgb *= energyScale;
+    }
+
+    vec4 prevClip = capture.prevViewProj * cur.modelMat * vec4(a_position, 1.0);
+    float prevW = max(abs(prevClip.w), 1e-6);
+    vs_out.fPrevLightUV = (prevClip.xy / prevW) / (2.0 * max(capture.prevCapture.x, 1.0))
+                          + 0.5 + capture.prevCapture.yz;
+
+    gl_Position = mvp * vec4(localPos, 1.0);
+    gl_Position.xy = gl_Position.xy / coverageScale + 2.0 * ubo.u_viewport.zw * gl_Position.w;
+}

@@ -5,14 +5,28 @@
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(set = 0, binding = 1) uniform sampler2D cascadeZero;
 layout(rgba16f, set = 0, binding = 2) writeonly uniform image2D irradiance;
+layout(rgba16f, set = 0, binding = 4) writeonly uniform image2D irradianceDirX;
+layout(rgba16f, set = 0, binding = 5) writeonly uniform image2D irradianceDirY;
 
 void main()
 {
     ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(pixel, params.extent)))
         return;
-    vec3 light = vec3(0.0);
-    for (int direction = 0; direction < 4; ++direction)
-        light += sampleCascade(cascadeZero, vec2(pixel) + 0.5, direction, 0).rgb * 0.25;
-    imageStore(irradiance, pixel, vec4(light, 1.0));
+
+    vec2 pos = vec2(pixel) + 0.5;
+    // Cascade 0 directions sit at 45, 135, 225, and 315 degrees (cos/sin = +/-sqrt(2)/2).
+    vec3 l0 = sampleCascade(cascadeZero, pos, 0, 0).rgb;
+    vec3 l1 = sampleCascade(cascadeZero, pos, 1, 0).rgb;
+    vec3 l2 = sampleCascade(cascadeZero, pos, 2, 0).rgb;
+    vec3 l3 = sampleCascade(cascadeZero, pos, 3, 0).rgb;
+
+    const float invSqrt2 = 0.70710678118;
+    vec3 e0 = 0.25 * (l0 + l1 + l2 + l3);
+    vec3 ex = (0.25 * invSqrt2) * (l0 - l1 - l2 + l3);
+    vec3 ey = (0.25 * invSqrt2) * (l0 + l1 - l2 - l3);
+
+    imageStore(irradiance, pixel, vec4(e0, 1.0));
+    imageStore(irradianceDirX, pixel, vec4(ex, 0.0));
+    imageStore(irradianceDirY, pixel, vec4(ey, 0.0));
 }

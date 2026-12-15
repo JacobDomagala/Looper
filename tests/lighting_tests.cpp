@@ -28,14 +28,25 @@ try
       .ambient = 0.2f,
       .intensity = 2.0f,
       .offscreenMargin = 0.75f,
+      .bounce = 0.45f,
    };
    const auto restored = ReadLightingSettings(WriteLightingSettings(settings));
    Require(restored.enabled && restored.ambient == settings.ambient
               && restored.intensity == settings.intensity
-              && restored.offscreenMargin == settings.offscreenMargin,
+              && restored.offscreenMargin == settings.offscreenMargin
+              && restored.bounce == settings.bounce,
            "Settings must round trip");
-   Require(ReadLightingSettings({}).offscreenMargin == 0.5f,
-           "Levels without an off-screen setting must receive the default margin");
+   Require(ReadLightingSettings({}).offscreenMargin == 0.5f
+              && ReadLightingSettings({}).bounce == 0.0f,
+           "Levels without optional lighting settings must receive defaults");
+   Require(ReadLightingSettings({{"bounce", -1.0f}}).bounce == 0.0f
+              && ReadLightingSettings({{"bounce", 5.0f}}).bounce == 0.9f
+              && ReadLightingSettings({{"bounce", "invalid"}}).bounce == 0.0f,
+           "Bounce GI must be bounded and handle malformed settings");
+   auto invalidBounce = settings;
+   invalidBounce.bounce = std::numeric_limits< float >::quiet_NaN();
+   Require(SanitizeLighting(invalidBounce).bounce == 0.0f,
+           "Non-finite bounce values must fall back to zero");
    Require(GetLightingCoverageScale(
               {.enabled = true, .ambient = 0.0f, .intensity = 1.0f, .offscreenMargin = 0.0f})
                  == 1.0f
@@ -90,11 +101,11 @@ try
         })
    {
       const auto layout = GetCascadeLayout(extent.x, extent.y);
-      Require(layout.width > 0 && layout.height > 0 && layout.width <= 1024
-                 && layout.height <= 1024,
+      Require(layout.width > 0 && layout.height > 0 && layout.width <= MAX_LIGHTING_EXTENT
+                 && layout.height <= MAX_LIGHTING_EXTENT,
               "Lighting extent must be nonzero and bounded");
       float end = 0.0f;
-      float length = 4.0f;
+      float length = CASCADE_BASE_INTERVAL;
       for (uint32_t cascade = 0; cascade < layout.count; ++cascade)
       {
          const auto spacing = 2u << cascade;

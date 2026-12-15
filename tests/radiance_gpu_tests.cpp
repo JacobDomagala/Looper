@@ -88,6 +88,24 @@ ImageBarrier(VkCommandBuffer command, VkImage image, VkImageLayout before, VkIma
                         &barrier);
 }
 
+glm::vec3
+ToneMapFilmic(glm::vec3 color)
+{
+   color = glm::max(color, glm::vec3(0.0f));
+   constexpr float startCompression = 0.8f;
+   constexpr float desaturation = 0.15f;
+   const float peak = std::max({color.r, color.g, color.b});
+   if (peak <= startCompression)
+   {
+      return color;
+   }
+   constexpr float d = 1.0f - startCompression;
+   const float newPeak = 1.0f - ((d * d) / (peak + d - startCompression));
+   color *= newPeak / peak;
+   const float g = 1.0f - (1.0f / ((desaturation * (peak - newPeak)) + 1.0f));
+   return glm::mix(color, glm::vec3(newPeak), g);
+}
+
 void
 CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
                      const std::vector< float >& irradiance, uint32_t frame)
@@ -292,12 +310,22 @@ CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
          return irradiance.at((((static_cast< size_t >(py) * layout.width) + px) * 4) + component);
       };
       const auto index = ((static_cast< size_t >(y) * width) + x) * 4;
+      const auto bilinear = [&](size_t component) {
+         return glm::mix(glm::mix(sample(0, 0, component), sample(1, 0, component), weight.x),
+                         glm::mix(sample(0, 1, component), sample(1, 1, component), weight.x),
+                         weight.y);
+      };
+      const auto expectedMapped = ToneMapFilmic({bilinear(0), bilinear(1), bilinear(2)});
+      const std::array< float, 3 > expectedChannels = {
+         expectedMapped.r,
+         expectedMapped.g,
+         expectedMapped.b,
+      };
       for (size_t component = 0; component < 3; ++component)
       {
-         const float expected = glm::mix(
-            glm::mix(sample(0, 0, component), sample(1, 0, component), weight.x),
-            glm::mix(sample(0, 1, component), sample(1, 1, component), weight.x), weight.y);
-         Require(std::abs(glm::unpackHalf1x16(pixels[index + component]) - expected) < 0.01f,
+         Require(std::abs(glm::unpackHalf1x16(pixels[index + component])
+                          - expectedChannels.at(component))
+                    < 0.01f,
                  "The sprite shader must sample the correct crop of expanded lighting");
       }
       Require(glm::unpackHalf1x16(pixels[index + 3]) == 1.0f,
@@ -321,7 +349,7 @@ RunScene(uint32_t width, uint32_t height)
    data.swapChainExtent = {.width = width, .height = height};
    data.lighting.enabled = true;
    data.lighting.offscreenMargin = 0.0f;
-   std::array< VkDescriptorSetLayoutBinding, 4 > bindings = {
+   std::array< VkDescriptorSetLayoutBinding, 6 > bindings = {
       {
          {
             .binding = 0,
@@ -346,6 +374,20 @@ RunScene(uint32_t width, uint32_t height)
          },
          {
             .binding = 3,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 4,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 5,
             .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
             .descriptorCount = 1,
             .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
@@ -400,7 +442,7 @@ RunScene(uint32_t width, uint32_t height)
    uniform.viewport = {static_cast< float >(width), static_cast< float >(height), 0.0f, 0.0f};
    auto uniformBuffer = HostBuffer(sizeof(uniform), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
    Upload(uniformBuffer, &uniform, sizeof(uniform));
-   std::array< PerInstanceBuffer, 3 > instances = {};
+   std::array< PerInstanceBuffer, 4 > instances = {};
    instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.6f, 0.0f, 0.0f})
                            * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
    instances.at(0).color = glm::vec4(1.0f);
@@ -411,9 +453,12 @@ RunScene(uint32_t width, uint32_t height)
    instances.at(2).model = glm::scale(glm::mat4(1.0f), {2.0f, 2.0f, 1.0f});
    instances.at(2).color = glm::vec4(1.0f);
    instances.at(2).emissionOpacity = glm::vec4(0.0f); // Non-blocking white receiver.
+   instances.at(3).model = glm::scale(glm::mat4(1.0f), {0.125f, 0.8f, 1.0f});
+   instances.at(3).color = glm::vec4(1.0f);
+   instances.at(3).emissionOpacity = {0.0f, 0.0f, 0.0f, -1.0f};
    auto instanceBuffer = HostBuffer(sizeof(instances), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
    Upload(instanceBuffer, instances.data(), sizeof(instances));
-   std::array< Vertex, 12 > vertices = {};
+   std::array< Vertex, 16 > vertices = {};
    constexpr std::array< glm::vec2, 4 > corners = {
       {{-0.5f, -0.5f}, {0.5f, -0.5f}, {0.5f, 0.5f}, {-0.5f, 0.5f}},
    };
@@ -423,8 +468,8 @@ RunScene(uint32_t width, uint32_t height)
       const auto spriteIndex = i / 4;
       vertices.at(i).texCoordsDraw_ = {0.5f, 0.5f, static_cast< float >(spriteIndex)};
    }
-   constexpr std::array< uint32_t, 18 > indices = {
-      0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4, 8, 9, 10, 10, 11, 8,
+   constexpr std::array< uint32_t, 24 > indices = {
+      0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4, 8, 9, 10, 10, 11, 8, 12, 13, 14, 14, 15, 12,
    };
    data.vertexBuffer.at(2) = HostBuffer(sizeof(vertices), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
    data.indexBuffer.at(2) = HostBuffer(sizeof(indices), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
@@ -437,7 +482,7 @@ RunScene(uint32_t width, uint32_t height)
          {.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 2},
          {
             .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            .descriptorCount = 2 * (MAX_NUM_TEXTURES + 1),
+            .descriptorCount = 2 * (MAX_NUM_TEXTURES + 3),
          },
       },
    };
@@ -479,7 +524,9 @@ RunScene(uint32_t width, uint32_t height)
    for (uint32_t frame = 0; frame < 2; ++frame)
    {
       const auto irradiance = data.radianceCascades.GetIrradiance(frame);
-      std::array< VkWriteDescriptorSet, 4 > writes = {};
+      const auto irradianceDirX = data.radianceCascades.GetIrradianceDirX(frame);
+      const auto irradianceDirY = data.radianceCascades.GetIrradianceDirY(frame);
+      std::array< VkWriteDescriptorSet, 6 > writes = {};
       for (uint32_t binding = 0; binding < writes.size(); ++binding)
       {
          writes.at(binding).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -492,6 +539,8 @@ RunScene(uint32_t width, uint32_t height)
       writes.at(1).pBufferInfo = &instanceInfo;
       writes.at(2).pImageInfo = textures.data();
       writes.at(3).pImageInfo = &irradiance;
+      writes.at(4).pImageInfo = &irradianceDirX;
+      writes.at(5).pImageInfo = &irradianceDirY;
       vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(writes.size()), writes.data(),
                              0, nullptr);
    }
@@ -500,19 +549,12 @@ RunScene(uint32_t width, uint32_t height)
    const auto readbackSize =
       static_cast< size_t >(layout.width) * layout.height * 4 * sizeof(uint16_t);
    auto readback = HostBuffer(readbackSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
-   const auto render = [&](uint32_t frame) {
-      data.projMat = uniform.proj;
-      data.viewMat = uniform.view;
-      const auto capture = GetLightingCapture(uniform.proj * uniform.view, layout, data.lighting);
-      uniform.viewport.z = capture.uvOffset.x;
-      uniform.viewport.w = capture.uvOffset.y;
-      Upload(uniformBuffer, &uniform, sizeof(uniform));
+   const auto readImage = [&](VkImage image, bool requireNonnegative) {
       auto* const cmd = Command::BeginSingleTimeCommands();
-      data.radianceCascades.Record(cmd, data, frame);
-      auto* const output = data.radianceCascades.GetIrradianceImage(frame);
-      ImageBarrier(cmd, output, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                   VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-                   VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+      ImageBarrier(cmd, image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                   VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
+                   VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                   VK_PIPELINE_STAGE_TRANSFER_BIT);
       VkBufferImageCopy copy = {};
       copy.imageSubresource = {
          .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
@@ -521,13 +563,12 @@ RunScene(uint32_t width, uint32_t height)
          .layerCount = 1,
       };
       copy.imageExtent = {.width = layout.width, .height = layout.height, .depth = 1};
-      vkCmdCopyImageToBuffer(cmd, output, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer_, 1,
+      vkCmdCopyImageToBuffer(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer_, 1,
                              &copy);
-      ImageBarrier(cmd, output, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL,
-                   VK_ACCESS_TRANSFER_READ_BIT,
-                   VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT,
-                   VK_PIPELINE_STAGE_TRANSFER_BIT,
-                   VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+      ImageBarrier(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT,
+                   VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
       Command::EndSingleTimeCommands(cmd);
       void* mapped = nullptr;
       vk_check_error(vmaMapMemory(Data::vk_hAllocator, readback.allocation_, &mapped),
@@ -539,10 +580,22 @@ RunScene(uint32_t width, uint32_t height)
       vmaUnmapMemory(Data::vk_hAllocator, readback.allocation_);
       for (const auto value : pixels)
       {
-         Require(std::isfinite(value) && value >= 0.0f,
+         Require(std::isfinite(value) && (!requireNonnegative || value >= 0.0f),
                  "Irradiance must be finite and nonnegative");
       }
       return pixels;
+   };
+   const auto render = [&](uint32_t frame) {
+      data.projMat = uniform.proj;
+      data.viewMat = uniform.view;
+      const auto capture = GetLightingCapture(uniform.proj * uniform.view, layout, data.lighting);
+      uniform.viewport.z = capture.uvOffset.x;
+      uniform.viewport.w = capture.uvOffset.y;
+      Upload(uniformBuffer, &uniform, sizeof(uniform));
+      auto* const cmd = Command::BeginSingleTimeCommands();
+      data.radianceCascades.Record(cmd, data, frame);
+      Command::EndSingleTimeCommands(cmd);
+      return readImage(data.radianceCascades.GetIrradianceImage(frame), true);
    };
 
    data.numMeshes.at(2) = 1;
@@ -706,6 +759,110 @@ RunScene(uint32_t width, uint32_t height)
       std::cout << "Camera pan brightness range: " << minimum << " - " << maximum << '\n';
       Require(maximum > 0.01f && maximum - minimum < maximum * 0.02f,
               "Camera panning must not make a stationary light pulse at a fixed world position");
+
+      // Non-blocking emitter (opacity == 0) must emit without casting shadows on other lights.
+      data.lighting.offscreenMargin = 0.0f;
+      data.lighting.bounce = 0.0f;
+      uniform.lighting.w = GetLightingCoverageScale(data.lighting);
+      uniform.proj = glm::mat4(1.0f);
+      uniform.view = glm::mat4(1.0f);
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.6f, 0.0f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
+      instances.at(0).color = glm::vec4(1.0f);
+      instances.at(0).emissionOpacity = {8.0f, 0.0f, 0.0f, 1.0f};
+      instances.at(1).model = glm::scale(glm::mat4(1.0f), {0.15f, 2.0f, 1.0f});
+      instances.at(1).color = glm::vec4(1.0f);
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 6.0f, 0.0f}; // Non-blocking blue emitter.
+      Upload(uniformBuffer, &uniform, sizeof(uniform));
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      data.numMeshes.at(2) = 1;
+      const auto redOnly = render(0);
+      data.numMeshes.at(2) = 2;
+      const auto throughNonBlocking = render(1);
+      Require(throughNonBlocking.at(sample) > redOnly.at(sample) * 0.85f
+                 && throughNonBlocking.at(sample + 2) > 0.05f,
+              "A non-blocking emitter must emit light without blocking light behind it");
+
+      // Directional L1 irradiance must point toward the light source (-X when light is on left,
+      // +X when light is on right).
+      data.numMeshes.at(2) = 1;
+      render(0);
+      const auto dirLeft = readImage(data.radianceCascades.GetIrradianceDirXImage(0), false);
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {0.6f, 0.0f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      render(1);
+      const auto dirRight = readImage(data.radianceCascades.GetIrradianceDirXImage(1), false);
+      Require(dirLeft.at(center) < -0.01f && dirRight.at(center) > 0.01f,
+              "Directional L1 irradiance must point toward the dominant light source");
+
+      // Bilinear Fix thin-wall anti-leaking: a thin (~2-texel) opaque wall must block bright light.
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.35f, 0.0f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
+      instances.at(0).emissionOpacity = {20.0f, 5.0f, 0.0f, 1.0f};
+      const float thinWallNDC = 4.5f / static_cast< float >(layout.width);
+      instances.at(1).model = glm::scale(glm::mat4(1.0f), {thinWallNDC, 2.0f, 1.0f});
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      data.numMeshes.at(2) = 1;
+      const auto thinUnblocked = render(0);
+      data.numMeshes.at(2) = 2;
+      const auto thinBlocked = render(1);
+      const auto behindThinWall =
+         ((static_cast< size_t >(layout.height / 2) * layout.width) + (layout.width * 3 / 5)) * 4;
+      Require(thinBlocked.at(behindThinWall) < thinUnblocked.at(behindThinWall) * 0.05f,
+              "Bilinear Fix must prevent light leaking through a thin opaque wall");
+
+      // Sub-texel light strip dilation at high off-screen margin (margin == 2.0).
+      data.lighting.offscreenMargin = 2.0f;
+      uniform.lighting.w = GetLightingCoverageScale(data.lighting);
+      const float subTexelNDC = 0.7f * uniform.lighting.w / static_cast< float >(layout.width);
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.5f, 0.0f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {subTexelNDC, 0.8f, 1.0f});
+      instances.at(0).emissionOpacity = {20.0f, 4.0f, 0.0f, 1.0f};
+      Upload(uniformBuffer, &uniform, sizeof(uniform));
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      data.numMeshes.at(2) = 1;
+      const auto subTexelLit = render(0);
+      Require(subTexelLit.at(center) > 0.005f,
+              "Sub-texel emitters must remain visible with energy-conserving dilation");
+
+      // Single-frame diffuse bounce GI: a lit white wall bounces light into a shadowed nook.
+      data.lighting.offscreenMargin = 0.0f;
+      uniform.lighting.w = GetLightingCoverageScale(data.lighting);
+      Upload(uniformBuffer, &uniform, sizeof(uniform));
+      // Emitter at bottom-left, divider wall in center-bottom blocking direct path to bottom-right,
+      // and a white reflector wall across the top visible from both sides.
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.6f, 0.5f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.25f, 0.3f, 1.0f});
+      instances.at(0).color = glm::vec4(1.0f);
+      instances.at(0).emissionOpacity = {18.0f, 6.0f, 0.0f, 1.0f};
+      instances.at(1).model = glm::translate(glm::mat4(1.0f), {0.0f, 0.35f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.15f, 1.3f, 1.0f});
+      instances.at(1).color = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f}; // Dark opaque divider.
+      instances.at(2).model = glm::translate(glm::mat4(1.0f), {0.0f, -0.75f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {1.6f, 0.2f, 1.0f});
+      instances.at(2).color = glm::vec4(1.0f);
+      instances.at(2).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f}; // Lit white top reflector.
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      data.numMeshes.at(2) = 3;
+      const auto shadowNook =
+         ((static_cast< size_t >(layout.height * 4 / 5) * layout.width) + (layout.width * 4 / 5))
+         * 4;
+      data.lighting.bounce = 0.0f;
+      const auto noBounce = render(0);
+      data.lighting.bounce = 0.7f;
+      (void)render(1); // Prime history from frame 0's direct lighting.
+      const auto withBounce = render(0);
+      Require(withBounce.at(shadowNook) > noBounce.at(shadowNook) + 0.01f,
+              "Diffuse bounce GI must reflect light from lit surfaces into shadowed areas");
+      data.lighting.bounce = 0.0f;
+      const auto bounceDisabled = render(1);
+      Require(std::abs(bounceDisabled.at(shadowNook) - noBounce.at(shadowNook)) < 0.002f,
+              "Disabling bounce GI must immediately remove bounced light");
+      std::cout << "Non-blocking emitters, L1 directionality, thin-wall anti-leaking, sub-texel "
+                   "dilation, and bounce GI passed\n";
    }
 
    readback.Destroy();

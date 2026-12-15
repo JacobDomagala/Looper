@@ -74,7 +74,7 @@ QuadShader::CreateDescriptorPool()
    poolSizes.at(0).type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
    poolSizes.at(0).descriptorCount = MAX_FRAMES_IN_FLIGHT;
    poolSizes.at(1).type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-   poolSizes.at(1).descriptorCount = MAX_FRAMES_IN_FLIGHT * (MAX_NUM_TEXTURES + 1);
+   poolSizes.at(1).descriptorCount = MAX_FRAMES_IN_FLIGHT * (MAX_NUM_TEXTURES + 3);
    poolSizes.at(2).type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
    poolSizes.at(2).descriptorCount = MAX_FRAMES_IN_FLIGHT;
 
@@ -119,8 +119,21 @@ QuadShader::CreateDescriptorSetLayout()
    irradianceBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
    irradianceBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
 
+   VkDescriptorSetLayoutBinding irradianceDirXBinding = {};
+   irradianceDirXBinding.binding = 4;
+   irradianceDirXBinding.descriptorCount = 1;
+   irradianceDirXBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   irradianceDirXBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+
+   VkDescriptorSetLayoutBinding irradianceDirYBinding = {};
+   irradianceDirYBinding.binding = 5;
+   irradianceDirYBinding.descriptorCount = 1;
+   irradianceDirYBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   irradianceDirYBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+
    auto bindings = std::to_array< VkDescriptorSetLayoutBinding >(
-      {uboLayoutBinding, perInstanceBinding, texturesLayoutBinding, irradianceBinding});
+      {uboLayoutBinding, perInstanceBinding, texturesLayoutBinding, irradianceBinding,
+       irradianceDirXBinding, irradianceDirYBinding});
 
    VkDescriptorSetLayoutCreateInfo layoutInfo = {};
    layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
@@ -196,7 +209,9 @@ QuadShader::UpdateDescriptorSets()
       instanceBufferInfo.range = renderData.ssbo.at(frame).bufferSize_;
 
       const auto irradianceInfo = renderData.radianceCascades.GetIrradiance(frame);
-      std::array< VkWriteDescriptorSet, 4 > descriptorWrites = {};
+      const auto irradianceDirXInfo = renderData.radianceCascades.GetIrradianceDirX(frame);
+      const auto irradianceDirYInfo = renderData.radianceCascades.GetIrradianceDirY(frame);
+      std::array< VkWriteDescriptorSet, 6 > descriptorWrites = {};
 
       descriptorWrites.at(0).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
       descriptorWrites.at(0).dstSet = renderData.descriptorSets.at(frame);
@@ -228,6 +243,20 @@ QuadShader::UpdateDescriptorSets()
       descriptorWrites.at(3).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
       descriptorWrites.at(3).descriptorCount = 1;
       descriptorWrites.at(3).pImageInfo = &irradianceInfo;
+
+      descriptorWrites.at(4).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+      descriptorWrites.at(4).dstSet = renderData.descriptorSets.at(frame);
+      descriptorWrites.at(4).dstBinding = 4;
+      descriptorWrites.at(4).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+      descriptorWrites.at(4).descriptorCount = 1;
+      descriptorWrites.at(4).pImageInfo = &irradianceDirXInfo;
+
+      descriptorWrites.at(5).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+      descriptorWrites.at(5).dstSet = renderData.descriptorSets.at(frame);
+      descriptorWrites.at(5).dstBinding = 5;
+      descriptorWrites.at(5).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+      descriptorWrites.at(5).descriptorCount = 1;
+      descriptorWrites.at(5).pImageInfo = &irradianceDirYInfo;
 
       vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(descriptorWrites.size()),
                              descriptorWrites.data(), 0, nullptr);
