@@ -90,8 +90,8 @@ try
         })
    {
       const auto layout = GetCascadeLayout(extent.x, extent.y);
-      Require(layout.width > 0 && layout.height > 0 && layout.width <= 1024
-                 && layout.height <= 1024,
+      Require(layout.width > 0 && layout.height > 0 && layout.width <= MAX_LIGHTING_EXTENT
+                 && layout.height <= MAX_LIGHTING_EXTENT,
               "Lighting extent must be nonzero and bounded");
       float end = 0.0f;
       float length = 4.0f;

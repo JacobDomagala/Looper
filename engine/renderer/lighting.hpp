@@ -70,16 +70,23 @@ struct CascadeLayout
    uint32_t atlasHeight = 2;
 };
 
-// Half-resolution lighting, capped at 1024 pixels on the longest axis. Every
+constexpr uint32_t MAX_LIGHTING_EXTENT = 1280u;
+
+// Up to 2/3 viewport resolution, capped at 1280 pixels on the longest axis. Every
 // cascade doubles probe spacing and quadruples both ray count and interval length.
 inline CascadeLayout
 GetCascadeLayout(uint32_t viewportWidth, uint32_t viewportHeight)
 {
    const auto longest = std::max({viewportWidth, viewportHeight, 1u});
-   const auto divisor = std::max(2u, (longest + 1023u) / 1024u);
+   const double scale =
+      std::min(2.0 / 3.0, static_cast< double >(MAX_LIGHTING_EXTENT) / static_cast< double >(longest));
    CascadeLayout layout;
-   layout.width = std::max(1u, (viewportWidth + divisor - 1u) / divisor);
-   layout.height = std::max(1u, (viewportHeight + divisor - 1u) / divisor);
+   layout.width = std::clamp(
+      static_cast< uint32_t >(std::ceil(static_cast< double >(viewportWidth) * scale)), 1u,
+      MAX_LIGHTING_EXTENT);
+   layout.height = std::clamp(
+      static_cast< uint32_t >(std::ceil(static_cast< double >(viewportHeight) * scale)), 1u,
+      MAX_LIGHTING_EXTENT);
    const float diagonal =
       std::hypot(static_cast< float >(layout.width), static_cast< float >(layout.height));
    float range = 4.0f;
