@@ -16,11 +16,13 @@
 #include <vulkan/vulkan.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <memory>
 #include <numbers>
 #include <set>
 #include <string>
+#include <thread>
 
 namespace looper {
 
@@ -1611,17 +1613,41 @@ Editor::MainLoop()
 {
    auto singleFrameTimer = time::microseconds(0);
    time::Stopwatch watch;
+   timer_.ToggleTimer();
+
    while (IsRunning())
    {
-      watch.Start();
       timer_.ToggleTimer();
       singleFrameTimer += timer_.GetMicroDeltaTime();
 
+      // Prevent spiral-of-death after heavy operations such as loading a level or dragging the window.
+      constexpr float maxAccumulatedMicro = TARGET_TIME_MICRO * 4.0f;
+      if (singleFrameTimer.count() > maxAccumulatedMicro)
+      {
+         singleFrameTimer = time::microseconds(TARGET_TIME_MICRO);
+      }
+
+      if (singleFrameTimer.count() < TARGET_TIME_MICRO)
+      {
+         const auto remainingMicro =
+            static_cast< int64_t >(TARGET_TIME_MICRO - singleFrameTimer.count());
+         if (remainingMicro > 1500)
+         {
+            std::this_thread::sleep_for(std::chrono::microseconds(remainingMicro - 1000));
+         }
+         else
+         {
+            std::this_thread::yield();
+         }
+         continue;
+      }
+
       while (IsRunning() and (singleFrameTimer.count() >= TARGET_TIME_MICRO))
       {
+         watch.Start();
          const time::ScopedTimer frameTimer(&timeLastFrame_);
 
-         deltaTime_ = timer_.GetMsDeltaTime();
+         deltaTime_ = time::milliseconds(TARGET_TIME_MS);
          InputManager::PollEvents();
 
          if (windowInFocus_)
@@ -1657,9 +1683,12 @@ Editor::MainLoop()
          if (playGame_)
          {
             LaunchGameLoop();
+            singleFrameTimer = time::microseconds(0);
+            timer_.ToggleTimer();
+            break;
          }
 
-         timer_.ToggleTimer();
+         singleFrameTimer -= time::microseconds(TARGET_TIME_MICRO);
       }
    }
 }

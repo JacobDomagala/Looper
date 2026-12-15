@@ -5,7 +5,9 @@
 #include "renderer/window/window.hpp"
 #include "utils/file_manager.hpp"
 
+#include <chrono>
 #include <string>
+#include <thread>
 
 namespace looper {
 
@@ -15,11 +17,33 @@ Game::MainLoop()
    if (currentLevel_)
    {
       auto singleFrameTimer = time::microseconds(0);
+      timer_.ToggleTimer();
 
       while (IsRunning())
       {
          timer_.ToggleTimer();
          singleFrameTimer += timer_.GetMicroDeltaTime();
+
+         constexpr float maxAccumulatedMicro = TARGET_TIME_MICRO * 4.0f;
+         if (singleFrameTimer.count() > maxAccumulatedMicro)
+         {
+            singleFrameTimer = time::microseconds(TARGET_TIME_MICRO);
+         }
+
+         if (singleFrameTimer.count() < TARGET_TIME_MICRO)
+         {
+            const auto remainingMicro =
+               static_cast< int64_t >(TARGET_TIME_MICRO - singleFrameTimer.count());
+            if (remainingMicro > 1500)
+            {
+               std::this_thread::sleep_for(std::chrono::microseconds(remainingMicro - 1000));
+            }
+            else
+            {
+               std::this_thread::yield();
+            }
+            continue;
+         }
 
          while (IsRunning() and (singleFrameTimer.count() >= TARGET_TIME_MICRO))
          {
