@@ -38,11 +38,13 @@ class RadianceCascades
    struct Frame
    {
       Image scene;
-      std::array< Image, 2 > distance;
+      std::array< Image, 2 > seeds;
+      Image sdf;
       std::array< Image, 2 > cascades;
       Image irradiance;
       VkFramebuffer framebuffer = VK_NULL_HANDLE;
       std::array< VkDescriptorSet, 2 > distanceSets = {};
+      VkDescriptorSet sdfSet = VK_NULL_HANDLE;
       std::array< VkDescriptorSet, 2 > cascadeSets = {};
       VkDescriptorSet resolveSet = VK_NULL_HANDLE;
    };
@@ -56,14 +58,13 @@ class RadianceCascades
    VkPipeline
    CreateComputePipeline(const char* shader) const;
    VkDescriptorSet
-   CreateSet(const Frame& frame, const Image& input, const Image& output,
-             uint32_t distanceIndex) const;
+   CreateSet(const Image& scene, const Image& input, const Image& output, const Image& sdf) const;
 
    // Kept in sync with MAX_FRAMES_IN_FLIGHT (asserted in the implementation).
    std::array< Frame, 2 > frames_ = {};
    CascadeLayout layout_;
    uint32_t firstJump_ = 1;
-   uint32_t finalDistance_ = 0;
+   uint32_t finalSeed_ = 0;
    VkSampler sampler_ = VK_NULL_HANDLE;
    VkSampler linearSampler_ = VK_NULL_HANDLE;
    VkRenderPass scenePass_ = VK_NULL_HANDLE;
@@ -73,6 +74,7 @@ class RadianceCascades
    VkDescriptorPool descriptorPool_ = VK_NULL_HANDLE;
    VkPipelineLayout computeLayout_ = VK_NULL_HANDLE;
    VkPipeline distancePipeline_ = VK_NULL_HANDLE;
+   VkPipeline sdfPipeline_ = VK_NULL_HANDLE;
    VkPipeline cascadePipeline_ = VK_NULL_HANDLE;
    VkPipeline resolvePipeline_ = VK_NULL_HANDLE;
 };

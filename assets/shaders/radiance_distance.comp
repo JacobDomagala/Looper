@@ -4,24 +4,28 @@
 
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(set = 0, binding = 0) uniform sampler2D scene;
-layout(set = 0, binding = 1) uniform sampler2D previousSeeds;
-layout(rgba32f, set = 0, binding = 2) writeonly uniform image2D nextSeeds;
+layout(set = 0, binding = 1) uniform usampler2D previousSeeds;
+layout(rg16ui, set = 0, binding = 2) writeonly uniform uimage2D nextSeeds;
+
+const uint NO_SEED = 0xFFFFu;
 
 void main()
 {
     ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(pixel, params.extent)))
         return;
-    vec2 center = vec2(pixel) + 0.5;
-    vec2 nearest = vec2(-1.0);
+
+    uvec2 nearest = uvec2(NO_SEED);
     if (params.jump == 0)
     {
-        if (texelFetch(scene, pixel, 0).a > 0.001)
-            nearest = center;
+        // Seed both occluders (a > 0) and non-blocking emitters (rgb > 0).
+        vec4 s = texelFetch(scene, pixel, 0);
+        if (s.a > 0.001 || any(greaterThan(s.rgb, vec3(0.0))))
+            nearest = uvec2(pixel);
     }
     else
     {
-        float bestDistance = 1e30;
+        int bestDistSq = 0x7FFFFFFF;
         for (int y = -1; y <= 1; ++y)
         for (int x = -1; x <= 1; ++x)
         {
@@ -29,17 +33,17 @@ void main()
             if (any(lessThan(candidate, ivec2(0))) ||
                 any(greaterThanEqual(candidate, params.extent)))
                 continue;
-            vec2 seed = texelFetch(previousSeeds, candidate, 0).xy;
-            if (seed.x < 0.0)
+            uvec2 seed = texelFetch(previousSeeds, candidate, 0).xy;
+            if (seed.x == NO_SEED)
                 continue;
-            vec2 delta = seed - center;
-            float distanceSquared = dot(delta, delta);
-            if (distanceSquared < bestDistance)
+            ivec2 delta = ivec2(seed) - pixel;
+            int distSq = delta.x * delta.x + delta.y * delta.y;
+            if (distSq < bestDistSq)
             {
-                bestDistance = distanceSquared;
+                bestDistSq = distSq;
                 nearest = seed;
             }
         }
     }
-    imageStore(nextSeeds, pixel, vec4(nearest, 0.0, 0.0));
+    imageStore(nextSeeds, pixel, uvec4(nearest, 0u, 0u));
 }

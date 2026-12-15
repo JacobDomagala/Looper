@@ -12,7 +12,8 @@
 namespace looper::renderer {
 namespace {
 constexpr VkFormat RADIANCE_FORMAT = VK_FORMAT_R16G16B16A16_SFLOAT;
-constexpr VkFormat DISTANCE_FORMAT = VK_FORMAT_R32G32B32A32_SFLOAT;
+constexpr VkFormat SEED_FORMAT = VK_FORMAT_R16G16_UINT;
+constexpr VkFormat SDF_FORMAT = VK_FORMAT_R16_SFLOAT;
 
 struct CascadePushConstants
 {
@@ -28,15 +29,27 @@ static_assert(offsetof(CascadePushConstants, gridOrigin) == 24);
 static_assert(MAX_FRAMES_IN_FLIGHT == 2);
 
 void
-ComputeBarrier(VkCommandBuffer commandBuffer,
-               VkPipelineStageFlags destination = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT)
+TransitionImage(VkCommandBuffer commandBuffer, VkImage image, VkImageLayout oldLayout,
+                VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess,
+                VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage)
 {
-   VkMemoryBarrier barrier = {};
-   barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-   barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-   barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-   vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, destination, 0, 1,
-                        &barrier, 0, nullptr, 0, nullptr);
+   VkImageMemoryBarrier barrier = {};
+   barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+   barrier.oldLayout = oldLayout;
+   barrier.newLayout = newLayout;
+   barrier.srcAccessMask = srcAccess;
+   barrier.dstAccessMask = dstAccess;
+   barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+   barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+   barrier.image = image;
+   barrier.subresourceRange = {
+      .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+      .baseMipLevel = 0,
+      .levelCount = 1,
+      .baseArrayLayer = 0,
+      .layerCount = 1,
+   };
+   vkCmdPipelineBarrier(commandBuffer, srcStage, dstStage, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 }
 } // namespace
 
@@ -269,8 +282,8 @@ RadianceCascades::CreateComputePipeline(const char* shader) const
 }
 
 VkDescriptorSet
-RadianceCascades::CreateSet(const Frame& frame, const Image& input, const Image& output,
-                            uint32_t distanceIndex) const
+RadianceCascades::CreateSet(const Image& scene, const Image& input, const Image& output,
+                            const Image& sdf) const
 {
    VkDescriptorSetAllocateInfo allocation = {};
    allocation.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
@@ -284,10 +297,14 @@ RadianceCascades::CreateSet(const Frame& frame, const Image& input, const Image&
       {
          {
             .sampler = sampler_,
-            .imageView = frame.scene.view,
+            .imageView = scene.view,
             .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
          },
-         {.sampler = sampler_, .imageView = input.view, .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+         {
+            .sampler = sampler_,
+            .imageView = input.view,
+            .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+         },
          {
             .sampler = VK_NULL_HANDLE,
             .imageView = output.view,
@@ -295,8 +312,8 @@ RadianceCascades::CreateSet(const Frame& frame, const Image& input, const Image&
          },
          {
             .sampler = sampler_,
-            .imageView = frame.distance.at(distanceIndex).view,
-            .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
+            .imageView = sdf.view,
+            .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
          },
       },
    };
@@ -320,7 +337,7 @@ void
 RadianceCascades::Create(const RenderData& renderData)
 {
    layout_ = GetCascadeLayout(renderData.swapChainExtent.width, renderData.swapChainExtent.height);
-   for (const auto format : {RADIANCE_FORMAT, DISTANCE_FORMAT})
+   for (const auto format : {RADIANCE_FORMAT, SEED_FORMAT, SDF_FORMAT})
    {
       VkFormatProperties properties = {};
       vkGetPhysicalDeviceFormatProperties(Data::vk_physicalDevice, format, &properties);
@@ -340,13 +357,13 @@ RadianceCascades::Create(const RenderData& renderData)
       firstJump_ *= 2;
    }
    firstJump_ /= 2;
-   finalDistance_ = 0;
+   finalSeed_ = 0;
    for (auto jump = firstJump_; jump > 0; jump /= 2)
    {
-      finalDistance_ = 1u - finalDistance_;
+      finalSeed_ = 1u - finalSeed_;
    }
    // An additional unit jump (JFA+1) reduces distance-field errors near corners.
-   finalDistance_ = 1u - finalDistance_;
+   finalSeed_ = 1u - finalSeed_;
 
    VkSamplerCreateInfo samplerInfo = {};
    samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -395,9 +412,10 @@ RadianceCascades::Create(const RenderData& renderData)
       vkCreatePipelineLayout(Data::vk_device, &pipelineLayoutInfo, nullptr, &computeLayout_),
       "Failed to create radiance cascades pipeline layout");
    distancePipeline_ = CreateComputePipeline("radiance_distance.comp.spv");
+   sdfPipeline_ = CreateComputePipeline("radiance_sdf.comp.spv");
    cascadePipeline_ = CreateComputePipeline("radiance_cascade.comp.spv");
    resolvePipeline_ = CreateComputePipeline("radiance_resolve.comp.spv");
-   constexpr uint32_t setCount = MAX_FRAMES_IN_FLIGHT * 5;
+   constexpr uint32_t setCount = MAX_FRAMES_IN_FLIGHT * 6;
    const std::array< VkDescriptorPoolSize, 2 > sizes = {
       {
          {.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = setCount * 3},
@@ -417,10 +435,12 @@ RadianceCascades::Create(const RenderData& renderData)
    {
       frame.scene = CreateImage(layout_.width, layout_.height, RADIANCE_FORMAT,
                                 VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT);
-      std::ranges::generate(frame.distance, [this] {
-         return CreateImage(layout_.width, layout_.height, DISTANCE_FORMAT,
+      std::ranges::generate(frame.seeds, [this] {
+         return CreateImage(layout_.width, layout_.height, SEED_FORMAT,
                             VK_IMAGE_USAGE_STORAGE_BIT);
       });
+      frame.sdf =
+         CreateImage(layout_.width, layout_.height, SDF_FORMAT, VK_IMAGE_USAGE_STORAGE_BIT);
       std::ranges::generate(frame.cascades, [this] {
          return CreateImage(layout_.atlasWidth, layout_.atlasHeight, RADIANCE_FORMAT,
                             VK_IMAGE_USAGE_STORAGE_BIT);
@@ -428,32 +448,20 @@ RadianceCascades::Create(const RenderData& renderData)
       frame.irradiance = CreateImage(layout_.width, layout_.height, RADIANCE_FORMAT,
                                      VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
       for (const auto* image : {
-              frame.distance.data(),
-              &frame.distance.at(1),
+              &frame.scene,
+              frame.seeds.data(),
+              &frame.seeds.at(1),
+              &frame.sdf,
               frame.cascades.data(),
               &frame.cascades.at(1),
               &frame.irradiance,
            })
       {
-         VkImageMemoryBarrier barrier = {};
-         barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-         barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-         barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL;
-         barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-         barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-         barrier.image = image->image;
-         barrier.subresourceRange = {
-            .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-            .baseMipLevel = 0,
-            .levelCount = 1,
-            .baseArrayLayer = 0,
-            .layerCount = 1,
-         };
-         barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-         vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                              VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT
-                                 | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                              0, 0, nullptr, 0, nullptr, 1, &barrier);
+         TransitionImage(commandBuffer, image->image, VK_IMAGE_LAYOUT_UNDEFINED,
+                         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 0, VK_ACCESS_SHADER_READ_BIT,
+                         VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT
+                            | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
       }
       VkFramebufferCreateInfo framebufferInfo = {};
       framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
@@ -469,12 +477,13 @@ RadianceCascades::Create(const RenderData& renderData)
       for (uint32_t i = 0; i < 2; ++i)
       {
          frame.distanceSets.at(i) =
-            CreateSet(frame, frame.distance.at(1u - i), frame.distance.at(i), finalDistance_);
+            CreateSet(frame.scene, frame.seeds.at(1u - i), frame.seeds.at(i), frame.sdf);
          frame.cascadeSets.at(i) =
-            CreateSet(frame, frame.cascades.at(1u - i), frame.cascades.at(i), finalDistance_);
+            CreateSet(frame.scene, frame.cascades.at(1u - i), frame.cascades.at(i), frame.sdf);
       }
+      frame.sdfSet = CreateSet(frame.scene, frame.seeds.at(finalSeed_), frame.sdf, frame.scene);
       // Cascade zero always writes atlas zero, independently of cascade count.
-      frame.resolveSet = CreateSet(frame, frame.cascades.at(0), frame.irradiance, finalDistance_);
+      frame.resolveSet = CreateSet(frame.scene, frame.cascades.at(0), frame.irradiance, frame.sdf);
    }
    Command::EndSingleTimeCommands(commandBuffer);
 }
@@ -539,36 +548,52 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
       .jump = 0,
       .gridOrigin = capture.gridOrigin,
    };
-   const auto dispatch = [&](VkPipeline pipeline, VkDescriptorSet set, uint32_t width,
-                             uint32_t height) {
+   const auto dispatchImage = [&](VkPipeline pipeline, VkDescriptorSet set, VkImage outputImage,
+                                  uint32_t width, uint32_t height,
+                                  VkPipelineStageFlags dstStage =
+                                     VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT) {
+      TransitionImage(commandBuffer, outputImage, VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_READ_BIT,
+                      VK_ACCESS_SHADER_WRITE_BIT,
+                      VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                      VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
       vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
       vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, computeLayout_, 0, 1,
                               &set, 0, nullptr);
       vkCmdPushConstants(commandBuffer, computeLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0,
                          sizeof(push), &push);
       vkCmdDispatch(commandBuffer, (width + 7u) / 8u, (height + 7u) / 8u, 1);
-      ComputeBarrier(commandBuffer);
+      TransitionImage(commandBuffer, outputImage, VK_IMAGE_LAYOUT_GENERAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
+                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, dstStage);
    };
-   dispatch(distancePipeline_, frame.distanceSets.at(0), layout_.width, layout_.height);
+   // Seed pass + JFA+1 in RG16UI, then convert to R16F Euclidean distance field.
+   dispatchImage(distancePipeline_, frame.distanceSets.at(0), frame.seeds.at(0).image,
+                 layout_.width, layout_.height);
    uint32_t output = 1;
    for (auto jump = firstJump_; jump > 0; jump /= 2)
    {
       push.jump = static_cast< int32_t >(jump);
-      dispatch(distancePipeline_, frame.distanceSets.at(output), layout_.width, layout_.height);
+      dispatchImage(distancePipeline_, frame.distanceSets.at(output), frame.seeds.at(output).image,
+                    layout_.width, layout_.height);
       output = 1u - output;
    }
    push.jump = 1;
-   dispatch(distancePipeline_, frame.distanceSets.at(output), layout_.width, layout_.height);
+   dispatchImage(distancePipeline_, frame.distanceSets.at(output), frame.seeds.at(output).image,
+                 layout_.width, layout_.height);
+   dispatchImage(sdfPipeline_, frame.sdfSet, frame.sdf.image, layout_.width, layout_.height);
    for (uint32_t cascade = layout_.count; cascade-- > 0;)
    {
       push.cascade = static_cast< int32_t >(cascade);
       const auto spacing = 2u << cascade;
       const auto width = (((layout_.width + spacing - 1u) / spacing) + 2u) * spacing;
       const auto height = (((layout_.height + spacing - 1u) / spacing) + 2u) * spacing;
-      dispatch(cascadePipeline_, frame.cascadeSets.at(cascade % 2u), width, height);
+      const auto target = cascade % 2u;
+      dispatchImage(cascadePipeline_, frame.cascadeSets.at(target), frame.cascades.at(target).image,
+                    width, height);
    }
-   dispatch(resolvePipeline_, frame.resolveSet, layout_.width, layout_.height);
-   ComputeBarrier(commandBuffer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+   dispatchImage(resolvePipeline_, frame.resolveSet, frame.irradiance.image, layout_.width,
+                 layout_.height, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
 }
 
 VkDescriptorImageInfo
@@ -577,7 +602,7 @@ RadianceCascades::GetIrradiance(uint32_t frame) const
    return {
       .sampler = linearSampler_,
       .imageView = frames_.at(frame).irradiance.view,
-      .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
+      .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
    };
 }
 
@@ -595,8 +620,9 @@ RadianceCascades::Destroy()
    {
       vkDestroyFramebuffer(Data::vk_device, frame.framebuffer, nullptr);
       DestroyImage(frame.scene);
+      DestroyImage(frame.sdf);
       DestroyImage(frame.irradiance);
-      for (auto& image : frame.distance)
+      for (auto& image : frame.seeds)
       {
          DestroyImage(image);
       }
@@ -606,7 +632,7 @@ RadianceCascades::Destroy()
       }
    }
    for (auto* const pipeline :
-        {scenePipeline_, distancePipeline_, cascadePipeline_, resolvePipeline_})
+        {scenePipeline_, distancePipeline_, sdfPipeline_, cascadePipeline_, resolvePipeline_})
    {
       vkDestroyPipeline(Data::vk_device, pipeline, nullptr);
    }

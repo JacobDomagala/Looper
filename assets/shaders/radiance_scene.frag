@@ -17,10 +17,11 @@ void main()
     vec4 surface = fs_in.fColor * texture(textures[fs_in.fDiffSampl], fs_in.fTexCoord)
                                * texture(textures[fs_in.fExtraSampl], fs_in.fTexCoord);
     vec3 emission = max(fs_in.fEmissionOpacity.rgb, vec3(0.0));
-    // Emitters are visible to rays even when their authored blocking opacity is zero.
-    float opacity = max(fs_in.fEmissionOpacity.a,
-                        any(greaterThan(emission, vec3(0.0))) ? 1.0 : 0.0);
-    if (surface.a <= 0.001 || opacity <= 0.001)
+    float opacity = clamp(fs_in.fEmissionOpacity.a, 0.0, 1.0);
+    bool hasEmission = any(greaterThan(emission, vec3(0.0)));
+    if (surface.a <= 0.001 || (opacity <= 0.001 && !hasEmission))
         discard;
+    // Preserve authored opacity: non-blocking emitters (opacity == 0) add radiance
+    // without casting shadows or overwriting underlying surfaces.
     outScene = vec4(surface.rgb * emission * surface.a, opacity * surface.a);
 }

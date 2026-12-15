@@ -510,9 +510,10 @@ RunScene(uint32_t width, uint32_t height)
       auto* const cmd = Command::BeginSingleTimeCommands();
       data.radianceCascades.Record(cmd, data, frame);
       auto* const output = data.radianceCascades.GetIrradianceImage(frame);
-      ImageBarrier(cmd, output, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                   VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-                   VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+      ImageBarrier(cmd, output, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                   VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
+                   VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                   VK_PIPELINE_STAGE_TRANSFER_BIT);
       VkBufferImageCopy copy = {};
       copy.imageSubresource = {
          .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
@@ -523,11 +524,10 @@ RunScene(uint32_t width, uint32_t height)
       copy.imageExtent = {.width = layout.width, .height = layout.height, .depth = 1};
       vkCmdCopyImageToBuffer(cmd, output, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer_, 1,
                              &copy);
-      ImageBarrier(cmd, output, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL,
-                   VK_ACCESS_TRANSFER_READ_BIT,
-                   VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT,
-                   VK_PIPELINE_STAGE_TRANSFER_BIT,
-                   VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+      ImageBarrier(cmd, output, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT,
+                   VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
       Command::EndSingleTimeCommands(cmd);
       void* mapped = nullptr;
       vk_check_error(vmaMapMemory(Data::vk_hAllocator, readback.allocation_, &mapped),
@@ -706,6 +706,28 @@ RunScene(uint32_t width, uint32_t height)
       std::cout << "Camera pan brightness range: " << minimum << " - " << maximum << '\n';
       Require(maximum > 0.01f && maximum - minimum < maximum * 0.02f,
               "Camera panning must not make a stationary light pulse at a fixed world position");
+
+      // Non-blocking emitter (opacity == 0) must emit without casting shadows on other lights.
+      data.lighting.offscreenMargin = 0.0f;
+      uniform.lighting.w = GetLightingCoverageScale(data.lighting);
+      uniform.proj = glm::mat4(1.0f);
+      uniform.view = glm::mat4(1.0f);
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.6f, 0.0f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
+      instances.at(0).color = glm::vec4(1.0f);
+      instances.at(0).emissionOpacity = {8.0f, 0.0f, 0.0f, 1.0f};
+      instances.at(1).model = glm::scale(glm::mat4(1.0f), {0.15f, 2.0f, 1.0f});
+      instances.at(1).color = glm::vec4(1.0f);
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 6.0f, 0.0f}; // Non-blocking blue emitter.
+      Upload(uniformBuffer, &uniform, sizeof(uniform));
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      data.numMeshes.at(2) = 1;
+      const auto redOnly = render(0);
+      data.numMeshes.at(2) = 2;
+      const auto throughNonBlocking = render(1);
+      Require(throughNonBlocking.at(sample) > redOnly.at(sample) * 0.85f
+                 && throughNonBlocking.at(sample + 2) > 0.05f,
+              "A non-blocking emitter must emit light without blocking light behind it");
    }
 
    readback.Destroy();
