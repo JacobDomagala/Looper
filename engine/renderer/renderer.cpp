@@ -38,7 +38,6 @@ VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo_ = {};
 VkQueue presentQueue_ = {};
 
 std::vector< VkSemaphore > imageAvailableSemaphores_ = {};
-std::vector< VkSemaphore > renderFinishedSemaphores_ = {};
 
 ApplicationType boundApplication_ = {};
 
@@ -313,9 +312,10 @@ CreateIndexBuffer(std::vector< IndexType >& indices, const size_t numObjects)
 void
 CreateInstance()
 {
-   if (ENABLE_VALIDATION && !CheckValidationLayerSupport())
+   const bool enableValidation = ENABLE_VALIDATION && CheckValidationLayerSupport();
+   if (ENABLE_VALIDATION && !enableValidation)
    {
-      utils::Assert(false, "validation layers asked but not supported!");
+      Logger::Warn("VK_LAYER_KHRONOS_validation unavailable. Continuing without Vulkan validation.");
    }
 
    VkApplicationInfo appInfo = {};
@@ -328,11 +328,11 @@ CreateInstance()
    createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
    createInfo.pApplicationInfo = &appInfo;
 
-   const auto extensions = GetRequiredExtensions();
+   const auto extensions = GetRequiredExtensions(enableValidation);
    createInfo.enabledExtensionCount = static_cast< uint32_t >(extensions.size());
    createInfo.ppEnabledExtensionNames = extensions.data();
 
-   if constexpr (ENABLE_VALIDATION)
+   if (enableValidation)
    {
       createInfo.enabledLayerCount = static_cast< uint32_t >(VALIDATION_LAYERS.size());
       createInfo.ppEnabledLayerNames = VALIDATION_LAYERS.data();
@@ -421,12 +421,6 @@ CreateDevice()
    createInfo.enabledExtensionCount = static_cast< uint32_t >(DEVICE_EXTENSIONS.size());
    createInfo.ppEnabledExtensionNames = DEVICE_EXTENSIONS.data();
 
-   if constexpr (ENABLE_VALIDATION)
-   {
-      createInfo.enabledLayerCount = static_cast< uint32_t >(VALIDATION_LAYERS.size());
-      createInfo.ppEnabledLayerNames = VALIDATION_LAYERS.data();
-   }
-
    vk_check_error(vkCreateDevice(Data::vk_physicalDevice, &createInfo, nullptr, &Data::vk_device),
                   "failed to create logical device!");
 
@@ -500,6 +494,16 @@ CreateSwapchain()
    renderData.swapChainImages.resize(imageCount);
    vkGetSwapchainImagesKHR(Data::vk_device, renderData.swapChain, &imageCount,
                            renderData.swapChainImages.data());
+
+   // Reacquiring an image guarantees its previous presentation has consumed the semaphore.
+   VkSemaphoreCreateInfo semaphoreInfo = {};
+   semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+   renderData.renderFinishedSemaphores.resize(imageCount);
+   for (auto& semaphore : renderData.renderFinishedSemaphores)
+   {
+      vk_check_error(vkCreateSemaphore(Data::vk_device, &semaphoreInfo, nullptr, &semaphore),
+                     "Failed to create presentation semaphore!");
+   }
 
    renderData.swapChainImageFormat = surfaceFormat.format;
    renderData.swapChainExtent = extent;
@@ -821,7 +825,6 @@ CreateSyncObjects()
       return;
    }
    imageAvailableSemaphores_.resize(MAX_FRAMES_IN_FLIGHT);
-   renderFinishedSemaphores_.resize(MAX_FRAMES_IN_FLIGHT);
    inFlightFences_.resize(MAX_FRAMES_IN_FLIGHT);
 
    VkSemaphoreCreateInfo semaphoreInfo = {};
@@ -836,9 +839,6 @@ CreateSyncObjects()
       vk_check_error(vkCreateSemaphore(Data::vk_device, &semaphoreInfo, nullptr,
                                        &imageAvailableSemaphores_.at(i)),
                      fmt::format("Failed to create m_imageAvailableSemaphores[{}]!", i));
-      vk_check_error(vkCreateSemaphore(Data::vk_device, &semaphoreInfo, nullptr,
-                                       &renderFinishedSemaphores_.at(i)),
-                     fmt::format("Failed to create m_renderFinishedSemaphores[{}]!", i));
       vk_check_error(vkCreateFence(Data::vk_device, &fenceInfo, nullptr, &inFlightFences_.at(i)),
                      fmt::format("Failed to create m_inFlightFences[{}]!", i));
    }
@@ -1004,6 +1004,7 @@ DestroyPipeline()
 
    for (size_t i = 0; i < renderData.swapChainImages.size(); ++i)
    {
+      vkDestroySemaphore(Data::vk_device, renderData.renderFinishedSemaphores.at(i), nullptr);
       vkDestroyFramebuffer(Data::vk_device, renderData.swapChainFramebuffers.at(i), nullptr);
       vkDestroyImageView(Data::vk_device, renderData.swapChainImageViews.at(i), nullptr);
    }
@@ -1020,6 +1021,7 @@ DestroyPipeline()
       renderData.descriptorPool = VK_NULL_HANDLE;
    }
 
+   renderData.renderFinishedSemaphores.clear();
    renderData.swapChainImages.clear();
    renderData.swapChainImageViews.clear();
    renderData.swapChainFramebuffers.clear();
@@ -1455,7 +1457,7 @@ Render(Application* app)
    submitInfo.pCommandBuffers = &Data::commandBuffers.at(Data::currentFrame_);
 
    submitInfo.signalSemaphoreCount = 1;
-   submitInfo.pSignalSemaphores = &renderFinishedSemaphores_.at(Data::currentFrame_);
+   submitInfo.pSignalSemaphores = &renderData.renderFinishedSemaphores.at(imageIndex);
 
    vkResetFences(Data::vk_device, 1, &inFlightFences_.at(Data::currentFrame_));
 
@@ -1467,7 +1469,7 @@ Render(Application* app)
    presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 
    presentInfo.waitSemaphoreCount = 1;
-   presentInfo.pWaitSemaphores = &renderFinishedSemaphores_.at(Data::currentFrame_);
+   presentInfo.pWaitSemaphores = &renderData.renderFinishedSemaphores.at(imageIndex);
 
    presentInfo.swapchainCount = 1;
    presentInfo.pSwapchains = &renderData.swapChain;

@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ -z "${VK_LAYER_PATH+x}" ] && [ -z "${VK_ADD_LAYER_PATH+x}" ]; then
+    export VK_ADD_LAYER_PATH='@vulkan_layers@'
+fi
+exec "$0.bin" "$@"

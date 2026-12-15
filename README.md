@@ -12,27 +12,41 @@ Looper is a game engine with an integrated editor and a 2D type game with a leve
 - C++20 compatible compiler (e.g. GCC, Clang, MSVC)
 - CMake version 3.22 or higher
 - Vulkan SDK
-- Conan package manager
+- Conan 2
 
 ## Build
-Looper is a CMake-based project working on both Linux (Ubuntu) and Windows. To build it, you will need at least a C++20 compiler and CMake version 3.22. Most of the dependencies will be handled by Conan/CMake, but it's required that you have Vulkan installed on your machine.
-
-The typical build process would look like this:
+Run the following command from the repository root in Bash. If the Vulkan SDK is already configured or `glslc` is on your system path with the Vulkan development libraries installed, no extra setup is needed.
 
 ```bash
-# Create build directory
-mkdir build && cd build
+./scripts/build.sh
+```
 
-conan install .. --output-folder=build --build=missing --settings=build_type=Release
+The script creates or reuses `build/` and runs Conan and CMake there. It builds Looper, the editor, and the tests in Release mode by default. For a debug build, run `BUILD_TYPE=Debug ./scripts/build.sh`.
 
-# Generate build system for Windows/Linux
-cmake -G "Ninja" ..
+On Linux, if you extracted the Vulkan SDK manually, you can link the directory containing `setup-env.sh` once per checkout. Replace the example path with your SDK directory.
 
-# Build
+```bash
+ln -s /path/to/VulkanSDK/1.4.363.0 .vulkan-sdk
+```
+
+When `VULKAN_SDK` is unset, the script sources `.vulkan-sdk/setup-env.sh` for the build. The link is ignored by Git. To set up the SDK for the current shell instead, run `source /path/to/VulkanSDK/1.4.363.0/setup-env.sh`.
+
+For a manual build with Ninja, use the following commands from the repository root.
+
+```bash
+mkdir -p build
+cd build
+conan profile detect --exist-ok
+conan install .. --output-folder=build --build=missing --settings=build_type=Release --settings=compiler.cppstd=20
+cmake -G Ninja -S .. -B . -DCMAKE_TOOLCHAIN_FILE=build/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build .
 ```
 
 ## Usage
+On Linux, run `./build/Editor` from the repository root. The editor and game use the SDK's validation layers when available. If the Khronos validation layer is missing, they log a warning and continue without validation.
+
+When CMake finds the Linux SDK validation layer, it generates launchers at `build/Editor` and `build/Looper`. These respect existing `VK_LAYER_PATH` and `VK_ADD_LAYER_PATH` settings. For native debugging, source the SDK environment and open `build/Editor.bin` or `build/Looper.bin`.
+
 1. Run the compiled binary to launch the Looper game engine and editor.
 2. Create custom levels in the level editor.
 3. Save and load levels.

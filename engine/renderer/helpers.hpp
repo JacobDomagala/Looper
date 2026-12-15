@@ -46,14 +46,14 @@ GetSupportedExtensions()
 }
 
 inline std::vector< const char* >
-GetRequiredExtensions()
+GetRequiredExtensions(bool enableValidation)
 {
    uint32_t glfwExtensionCount = 0;
    const auto** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
 
    std::vector< const char* > extensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
 
-   if constexpr (ENABLE_VALIDATION)
+   if (enableValidation)
    {
       extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
    }
