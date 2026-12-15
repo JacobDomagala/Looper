@@ -88,6 +88,9 @@ class Level
    Update(bool isReverse);
 
    void
+   UpdateSpriteAnimations(time::milliseconds deltaTime);
+
+   void
    Render();
 
    /**
@@ -160,8 +163,11 @@ class Level
    PathFinder&
    GetPathfinder();
 
-   const Player&
+   [[nodiscard]] const Player&
    GetPlayer() const;
+
+   [[nodiscard]] Player&
+   GetPlayer();
 
    void
    RenderPathfinder(bool render);

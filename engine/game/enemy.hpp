@@ -99,6 +99,8 @@ class Enemy : public GameObject, public Animatable
 
       bool combatStarted_ = false;
       float viewAngle_ = {};
+      bool hitClipActive_ = false;
+      bool movedThisFrame_ = false;
    };
 
    StateList< State > enemyStatesQueue_;

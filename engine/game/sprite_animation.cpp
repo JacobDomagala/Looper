@@ -627,7 +627,7 @@ SpriteAnimator::AdvanceTime(time::milliseconds deltaTime)
 }
 
 void
-SpriteAnimator::Update(time::milliseconds deltaTime, bool isReverse)
+SpriteAnimator::SaveState()
 {
    if (!IsActive())
    {
@@ -639,21 +639,25 @@ SpriteAnimator::Update(time::milliseconds deltaTime, bool isReverse)
       statesQueue_ = std::make_unique< StateList< State > >();
    }
 
-   if (isReverse)
-   {
-      if (statesQueue_->GetNumFrames() > 0)
-      {
-         currentState_ = statesQueue_->GetLastState();
-      }
-      return;
-   }
-
    statesQueue_->PushState(currentState_);
-   AdvanceTime(deltaTime);
 }
 
 void
-SpriteAnimator::UpdatePreview(time::milliseconds deltaTime)
+SpriteAnimator::RestoreState()
+{
+   if (!IsActive() || statesQueue_ == nullptr)
+   {
+      return;
+   }
+
+   if (statesQueue_->GetNumFrames() > 0)
+   {
+      currentState_ = statesQueue_->GetLastState();
+   }
+}
+
+void
+SpriteAnimator::Step(time::milliseconds deltaTime)
 {
    if (!IsActive())
    {
@@ -661,6 +665,25 @@ SpriteAnimator::UpdatePreview(time::milliseconds deltaTime)
    }
 
    AdvanceTime(deltaTime);
+}
+
+void
+SpriteAnimator::Update(time::milliseconds deltaTime, bool isReverse)
+{
+   if (isReverse)
+   {
+      RestoreState();
+      return;
+   }
+
+   SaveState();
+   Step(deltaTime);
+}
+
+void
+SpriteAnimator::UpdatePreview(time::milliseconds deltaTime)
+{
+   Step(deltaTime);
 }
 
 renderer::SpriteSheetFrame

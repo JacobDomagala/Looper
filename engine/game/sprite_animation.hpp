@@ -152,6 +152,15 @@ class SpriteAnimator
    RestartClip();
 
    void
+   SaveState();
+
+   void
+   RestoreState();
+
+   void
+   Step(time::milliseconds deltaTime);
+
+   void
    Update(time::milliseconds deltaTime, bool isReverse);
 
    void

@@ -3,6 +3,9 @@
 #include <player.hpp>
 #include <renderer/window/window.hpp>
 
+#include <cmath>
+#include <numbers>
+
 namespace looper {
 
 Player::Player(Application* game, const glm::vec3& position, const glm::ivec2& size,
@@ -58,7 +61,7 @@ Player::CheckCollision(const glm::vec2& bulletPosition, [[maybe_unused]] Enemy c
       if (enemyShooting)
       {
          // currentState_.currentHP_ -= enemy->GetDmg();
-         sprite_.SetColor({1.0f, 0.0f, 0.0f, 0.75f});
+         Hit(0);
       }
       return false;
    }
@@ -71,6 +74,32 @@ Player::GetScreenPosition() const
    const glm::vec4 screenPosition =
       appHandle_->GetProjection() * glm::vec4(sprite_.GetPosition(), 0.0f, 1.0f);
    return {screenPosition.x, screenPosition.y};
+}
+
+void
+Player::Hit([[maybe_unused]] int32_t dmg)
+{
+   sprite_.SetColor({1.0f, 0.0f, 0.0f, 0.75f});
+   if (spriteAnimator_.IsActive() && spriteAnimator_.SetClip("Hit", true))
+   {
+      currentState_.actionClipActive_ = true;
+   }
+}
+
+void
+Player::SetMovementState(bool moving, bool sprinting)
+{
+   currentState_.moving_ = moving;
+   currentState_.sprinting_ = moving && sprinting;
+}
+
+void
+Player::TriggerInteract()
+{
+   if (spriteAnimator_.IsActive() && spriteAnimator_.SetClip("Interact", true))
+   {
+      currentState_.actionClipActive_ = true;
+   }
 }
 
 void
@@ -88,8 +117,41 @@ Player::UpdateInternal(bool isReverse)
          const auto cursorPos = gameHandle->ScreenToGlobal(gameHandle->GetCursor());
          const auto spritePosition = sprite_.GetPosition();
 
+         const float rawAngle =
+            glm::atan(cursorPos.y - spritePosition.y, cursorPos.x - spritePosition.x)
+            - GetForwardAngleOffset();
          currentState_.viewAngle_ =
-            glm::atan(cursorPos.y - spritePosition.y, cursorPos.x - spritePosition.x);
+            std::remainder(rawAngle, 2.0f * std::numbers::pi_v< float >);
+
+         if (spriteAnimator_.IsActive())
+         {
+            if (currentState_.actionClipActive_ && spriteAnimator_.IsFinished())
+            {
+               currentState_.actionClipActive_ = false;
+            }
+
+            if (!currentState_.actionClipActive_)
+            {
+               if (currentState_.sprinting_)
+               {
+                  if (!spriteAnimator_.SetClip("Run"))
+                  {
+                     spriteAnimator_.SetClip("Walk");
+                  }
+               }
+               else if (currentState_.moving_)
+               {
+                  spriteAnimator_.SetClip("Walk");
+               }
+               else
+               {
+                  if (!spriteAnimator_.SetClip("Idle"))
+                  {
+                     spriteAnimator_.SetClip(spriteAnimator_.GetConfig().clip);
+                  }
+               }
+            }
+         }
       }
 
       sprite_.Rotate(currentState_.viewAngle_);

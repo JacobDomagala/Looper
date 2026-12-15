@@ -2,6 +2,7 @@
 
 #include "common.hpp"
 #include "object.hpp"
+#include "sprite_animation.hpp"
 #include "state_list.hpp"
 // #include "Shader.hpp"
 #include "renderer/sprite.hpp"
@@ -82,6 +83,39 @@ class GameObject : public Object
                         const glm::ivec2& size = glm::ivec2(16, 16),
                         const std::string& fileName = "Default.png");
 
+   void
+   SetBaseTexture(const std::string& fileName);
+
+   [[nodiscard]] std::string
+   GetBaseTextureName() const;
+
+   bool
+   SetSpriteAnimation(const SpriteAnimationConfig& config);
+
+   void
+   ClearSpriteAnimation();
+
+   [[nodiscard]] bool
+   HasSpriteAnimation() const;
+
+   [[nodiscard]] const SpriteAnimationConfig&
+   GetSpriteAnimationConfig() const;
+
+   [[nodiscard]] SpriteAnimator&
+   GetSpriteAnimator();
+
+   [[nodiscard]] const SpriteAnimator&
+   GetSpriteAnimator() const;
+
+   [[nodiscard]] float
+   GetForwardAngleOffset() const;
+
+   void
+   ApplySpriteAnimationFrame();
+
+   void
+   UpdateSpriteAnimationPreview(time::milliseconds deltaTime);
+
    // Move object by 'moveBy'
    virtual void
    Move(const glm::vec2& moveBy);
@@ -151,6 +185,8 @@ class GameObject : public Object
 
    // object's sprite
    renderer::Sprite sprite_ = {};
+   std::string baseTextureName_ = {};
+   SpriteAnimator spriteAnimator_ = {};
 
    std::string name_ = "DummyName";
    };

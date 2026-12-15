@@ -59,6 +59,15 @@ class Player : public GameObject
    void
    Shoot();
 
+   void
+   Hit(int32_t dmg) override;
+
+   void
+   SetMovementState(bool moving, bool sprinting);
+
+   void
+   TriggerInteract();
+
    /*void
    CreateSprite(const glm::vec2& position, const glm::ivec2& size, const std::string& fileName);*/
 
@@ -80,6 +89,10 @@ class Player : public GameObject
 
       // direction where player is looking
       float viewAngle_ = {};
+
+      bool moving_ = false;
+      bool sprinting_ = false;
+      bool actionClipActive_ = false;
    };
 
    StateList< State > statesQueue_;

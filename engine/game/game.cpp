@@ -106,9 +106,10 @@ void
 Game::KeyEvents() // NOLINT
 {
    const auto floatDeltaTime = static_cast< float >(deltaTime_.count());
+   const bool sprinting = InputManager::CheckKeyPressed(GLFW_KEY_LEFT_SHIFT);
    // Camera movement is disabled
    const auto cameraMovement = 0.05f * floatDeltaTime;
-   const auto playerMovement = 0.5f * floatDeltaTime;
+   const auto playerMovement = (sprinting ? 0.8f : 0.5f) * floatDeltaTime;
 
    auto playerMoveBy = glm::vec2();
    auto cameraMoveBy = glm::vec2();
@@ -175,7 +176,10 @@ Game::KeyEvents() // NOLINT
          CenterCameraOnPlayer();
       }
 
-      if (glm::length(playerMoveBy) > 0.0f)
+      const bool playerMoved = glm::length(playerMoveBy) > 0.0f;
+      currentLevel_->GetPlayer().SetMovementState(playerMoved, sprinting);
+
+      if (playerMoved)
       {
          camera_.Move(glm::vec3{cameraMoveBy, 0.0f});
          MoveGameObject(currentLevel_->GetPlayer().GetID(), playerMoveBy);
@@ -335,12 +339,20 @@ Game::ProcessInput(time::milliseconds deltaTime)
 void
 Game::KeyCallback(KeyEvent& event)
 {
-   if ((event.key_ == GLFW_KEY_ESCAPE) and (event.action_ == GLFW_PRESS))
+   if (event.action_ == GLFW_PRESS)
    {
-      currentLevel_->Quit();
-      window_.ShutDown();
+      if (event.key_ == GLFW_KEY_ESCAPE)
+      {
+         currentLevel_->Quit();
+         window_.ShutDown();
 
-      event.handled_ = true;
+         event.handled_ = true;
+      }
+      else if (event.key_ == GLFW_KEY_E && !m_reverse && currentLevel_)
+      {
+         currentLevel_->GetPlayer().TriggerInteract();
+         event.handled_ = true;
+      }
    }
 }
 

@@ -82,6 +82,10 @@ Level::Load(Application* context, const std::string& pathToLevel)
       player_.GetSprite().SetLightingMaterial(
          renderer::ReadLightingMaterial(player.value("lighting", nlohmann::json::object()),
                                         player_.GetSprite().GetLightingMaterial()));
+      if (const auto animIt = player.find("sprite_animation"); animIt != player.end())
+      {
+         player_.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
+      }
    }
 
    // ENEMIES
@@ -100,25 +104,30 @@ Level::Load(Application* context, const std::string& pathToLevel)
          const auto& texture = enemy.at("texture");
          const auto& name = enemy.at("name");
 
+         const auto animTypeStr = enemy.value("animation type", std::string("Reversable"));
+         const auto animType = animTypeStr == "Loop" ? Animatable::ANIMATION_TYPE::LOOP
+                                                     : Animatable::ANIMATION_TYPE::REVERSABLE;
+
          auto& object = enemies_.at(i);
          object.Setup(context, glm::vec2{position.at(0), position.at(1)},
-                      glm::ivec2(size.at(0), size.at(1)), texture, std::vector< AnimationPoint >{});
+                      glm::ivec2(size.at(0), size.at(1)), texture, std::vector< AnimationPoint >{},
+                      animType);
          object.SetName(name);
          object.Rotate(enemy.at("rotation"));
 
          std::vector< AnimationPoint > keypointsPositions = {};
-         glm::vec2 beginPoint = glm::vec2(position.at(0), position.at(1));
-
-         for (const auto& point : enemy.at("animate positions"))
+         if (const auto pointsIt = enemy.find("animate positions");
+             pointsIt != enemy.end() && pointsIt->is_array())
          {
-            AnimationPoint animationPoint(object.GetID());
-            animationPoint.m_end =
-               glm::vec2(point.at("end position").at(0), point.at("end position").at(1));
-            animationPoint.m_timeDuration = time::seconds(point.at("time duration"));
+            for (const auto& point : *pointsIt)
+            {
+               AnimationPoint animationPoint(object.GetID());
+               animationPoint.m_end =
+                  glm::vec2(point.at("end position").at(0), point.at("end position").at(1));
+               animationPoint.m_timeDuration = time::seconds(point.at("time duration"));
 
-            keypointsPositions.emplace_back(animationPoint);
-
-            beginPoint = animationPoint.m_end;
+               keypointsPositions.emplace_back(animationPoint);
+            }
          }
 
          object.SetAnimationKeypoints(std::move(keypointsPositions));
@@ -126,6 +135,10 @@ Level::Load(Application* context, const std::string& pathToLevel)
          object.GetSprite().SetLightingMaterial(
             renderer::ReadLightingMaterial(enemy.value("lighting", nlohmann::json::object()),
                                            object.GetSprite().GetLightingMaterial()));
+         if (const auto animIt = enemy.find("sprite_animation"); animIt != enemy.end())
+         {
+            object.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
+         }
       }
    }
 
@@ -156,6 +169,10 @@ Level::Load(Application* context, const std::string& pathToLevel)
          gameObject.GetSprite().SetLightingMaterial(
             renderer::ReadLightingMaterial(object.value("lighting", nlohmann::json::object()),
                                            gameObject.GetSprite().GetLightingMaterial()));
+         if (const auto animIt = object.find("sprite_animation"); animIt != object.end())
+         {
+            gameObject.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
+         }
       }
    }
 }
@@ -183,12 +200,17 @@ Level::Save(const std::string& pathToLevel)
                                         player_.GetSprite().GetOriginalSize().x,
                                         player_.GetSprite().GetOriginalSize().y,
                                      });
-   json.at("PLAYER").emplace("texture", player_.GetSprite().GetTextureName());
+   json.at("PLAYER").emplace("texture", player_.GetBaseTextureName());
    json.at("PLAYER").emplace("weapons", player_.GetWeapons());
    json.at("PLAYER").emplace("render_layer", player_.GetSprite().GetRenderInfo().layer);
    json.at("PLAYER").emplace("editor_group", player_.editorGroup_);
    json.at("PLAYER").emplace(
       "lighting", renderer::WriteLightingMaterial(player_.GetSprite().GetLightingMaterial()));
+   if (const auto& playerAnim = player_.GetSpriteAnimationConfig();
+       playerAnim.enabled || !playerAnim.sheetPath.empty())
+   {
+      json.at("PLAYER").emplace("sprite_animation", WriteSpriteAnimationConfig(playerAnim));
+   }
 
 
    // ENEMIES
@@ -207,11 +229,16 @@ Level::Save(const std::string& pathToLevel)
                                    enemy.GetSprite().GetOriginalSize().y,
                                 });
       enemyJson.emplace("rotation", enemy.GetSprite().GetRotation());
-      enemyJson.emplace("texture", enemy.GetSprite().GetTextureName());
+      enemyJson.emplace("texture", enemy.GetBaseTextureName());
       enemyJson.emplace("render_layer", enemy.GetSprite().GetRenderInfo().layer);
       enemyJson.emplace("editor_group", enemy.editorGroup_);
       enemyJson.emplace("lighting",
                         renderer::WriteLightingMaterial(enemy.GetSprite().GetLightingMaterial()));
+      if (const auto& enemyAnim = enemy.GetSpriteAnimationConfig();
+          enemyAnim.enabled || !enemyAnim.sheetPath.empty())
+      {
+         enemyJson.emplace("sprite_animation", WriteSpriteAnimationConfig(enemyAnim));
+      }
 
       enemyJson.emplace(
          "animation type",
@@ -253,11 +280,16 @@ Level::Save(const std::string& pathToLevel)
                                     object.GetSprite().GetOriginalSize().y,
                                  });
       objectJson.emplace("rotation", object.GetSprite().GetRotation());
-      objectJson.emplace("texture", object.GetSprite().GetTextureName());
+      objectJson.emplace("texture", object.GetBaseTextureName());
       objectJson.emplace("render_layer", object.GetSprite().GetRenderInfo().layer);
       objectJson.emplace("editor_group", object.editorGroup_);
       objectJson.emplace("lighting",
                          renderer::WriteLightingMaterial(object.GetSprite().GetLightingMaterial()));
+      if (const auto& objectAnim = object.GetSpriteAnimationConfig();
+          objectAnim.enabled || !objectAnim.sheetPath.empty())
+      {
+         objectJson.emplace("sprite_animation", WriteSpriteAnimationConfig(objectAnim));
+      }
 
       json.at("OBJECTS").emplace_back(objectJson);
    }
@@ -336,6 +368,12 @@ Level::GetPathfinder()
 
 const Player&
 Level::GetPlayer() const
+{
+   return player_;
+}
+
+Player&
+Level::GetPlayer()
 {
    return player_;
 }
@@ -830,24 +868,41 @@ Level::Update(bool isReverse)
 
    player_.Update(isReverse);
 
-   // TODO: Parallelize for larger groups of objects
-   // Player and Enemies should be handled by a single thread,
-   // since they're dependent of eachother
-   // for (auto& obj : objects_)
-   //{
-   //   // We probably should update only objects that are
-   //   // in some range of camera
-   //   if (obj.Visible())
-   //   {
-   //      obj.Update(isReverse);
-   //   }
-   //}
+   for (auto& obj : objects_)
+   {
+      if (obj.Visible() && obj.HasSpriteAnimation())
+      {
+         obj.Update(isReverse);
+      }
+   }
 
    for (auto& enemy : enemies_)
    {
       if (enemy.Visible())
       {
          enemy.Update(isReverse);
+      }
+   }
+}
+
+void
+Level::UpdateSpriteAnimations(time::milliseconds deltaTime)
+{
+   player_.UpdateSpriteAnimationPreview(deltaTime);
+
+   for (auto& enemy : enemies_)
+   {
+      if (enemy.Visible())
+      {
+         enemy.UpdateSpriteAnimationPreview(deltaTime);
+      }
+   }
+
+   for (auto& obj : objects_)
+   {
+      if (obj.Visible() && obj.HasSpriteAnimation())
+      {
+         obj.UpdateSpriteAnimationPreview(deltaTime);
       }
    }
 }

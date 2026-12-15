@@ -2,7 +2,11 @@
 #include "application.hpp"
 #include "game.hpp"
 #include "renderer/camera/collision_camera.hpp"
+#include "renderer/texture.hpp"
 #include "renderer/window/window.hpp"
+#include "utils/file_manager.hpp"
+
+#include <filesystem>
 
 namespace looper {
 
@@ -29,6 +33,7 @@ GameObject::GameObject(Application* application, const glm::vec2& position, cons
       .receivesLight = true,
    });
    sprite_.SetSpriteTextured(position, size, sprite, renderLayer);
+   baseTextureName_ = sprite;
    currentGameObjectState_.visible_ = true;
    currentGameObjectState_.previousPosition_ = glm::vec2(position);
 
@@ -69,6 +74,8 @@ GameObject::Setup(Application* application, const glm::vec2& position, const glm
       .receivesLight = true,
    });
    sprite_.SetSpriteTextured(position, size, sprite, renderLayer);
+   baseTextureName_ = sprite;
+   spriteAnimator_.Clear();
    currentGameObjectState_.visible_ = true;
    currentGameObjectState_.previousPosition_ = position;
 
@@ -153,7 +160,118 @@ void
 GameObject::CreateSpriteTextured(const glm::vec3& position, const glm::ivec2& size,
                                  const std::string& fileName)
 {
+   baseTextureName_ = fileName;
    sprite_.SetSpriteTextured(position, size, fileName);
+}
+
+void
+GameObject::SetBaseTexture(const std::string& fileName)
+{
+   baseTextureName_ = fileName;
+   if (!spriteAnimator_.IsActive())
+   {
+      sprite_.SetTextureFromFile(fileName);
+   }
+}
+
+std::string
+GameObject::GetBaseTextureName() const
+{
+   return baseTextureName_.empty() ? sprite_.GetTextureName() : baseTextureName_;
+}
+
+bool
+GameObject::SetSpriteAnimation(const SpriteAnimationConfig& config)
+{
+   if (baseTextureName_.empty())
+   {
+      baseTextureName_ = sprite_.GetTextureName();
+   }
+
+   const bool active = spriteAnimator_.Configure(config);
+   if (active)
+   {
+      const auto* animSet = spriteAnimator_.GetAnimationSet();
+      sprite_.SetTextureFromFile(animSet->albedoTexture);
+
+      if (!animSet->normalTexture.empty()
+          && std::filesystem::exists(IMAGES_DIR / animSet->normalTexture))
+      {
+         const auto* normalTex = renderer::TextureLibrary::GetTexture(
+            renderer::TextureType::NORMAL_MAP, animSet->normalTexture);
+         if (normalTex != nullptr)
+         {
+            sprite_.SetTextureID(renderer::TextureType::NORMAL_MAP, normalTex->GetID());
+         }
+      }
+
+      sprite_.SetModifiers({.scale = {animSet->sizeMultiplier, animSet->sizeMultiplier}});
+      sprite_.SetSheetFrame(spriteAnimator_.GetCurrentSheetFrame());
+      return true;
+   }
+
+   if (!baseTextureName_.empty())
+   {
+      sprite_.SetTextureFromFile(baseTextureName_);
+   }
+   sprite_.SetModifiers({.scale = {1.0f, 1.0f}});
+   sprite_.SetSheetFrame({});
+   return false;
+}
+
+void
+GameObject::ClearSpriteAnimation()
+{
+   SetSpriteAnimation({});
+}
+
+bool
+GameObject::HasSpriteAnimation() const
+{
+   return spriteAnimator_.IsActive();
+}
+
+const SpriteAnimationConfig&
+GameObject::GetSpriteAnimationConfig() const
+{
+   return spriteAnimator_.GetConfig();
+}
+
+SpriteAnimator&
+GameObject::GetSpriteAnimator()
+{
+   return spriteAnimator_;
+}
+
+const SpriteAnimator&
+GameObject::GetSpriteAnimator() const
+{
+   return spriteAnimator_;
+}
+
+float
+GameObject::GetForwardAngleOffset() const
+{
+   return spriteAnimator_.GetForwardAngleOffset();
+}
+
+void
+GameObject::ApplySpriteAnimationFrame()
+{
+   if (spriteAnimator_.IsActive())
+   {
+      sprite_.SetSheetFrame(spriteAnimator_.GetCurrentSheetFrame());
+   }
+}
+
+void
+GameObject::UpdateSpriteAnimationPreview(time::milliseconds deltaTime)
+{
+   if (spriteAnimator_.IsActive())
+   {
+      spriteAnimator_.UpdatePreview(deltaTime);
+      ApplySpriteAnimationFrame();
+   }
 }
 
 void
@@ -248,7 +366,21 @@ GameObject::Update(bool isReverse)
    }
 
    sprite_.Update(isReverse);
-   UpdateInternal(isReverse);
+
+   if (isReverse)
+   {
+      UpdateInternal(true);
+      spriteAnimator_.RestoreState();
+      ApplySpriteAnimationFrame();
+   }
+   else
+   {
+      spriteAnimator_.SaveState();
+      UpdateInternal(false);
+      const auto dt = appHandle_ != nullptr ? appHandle_->GetDeltaTime() : time::milliseconds(0);
+      spriteAnimator_.Step(dt);
+      ApplySpriteAnimationFrame();
+   }
 }
 
 void

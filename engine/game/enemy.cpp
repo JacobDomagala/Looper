@@ -5,6 +5,8 @@
 #include <utils/time/timer.hpp>
 #include <weapon.hpp>
 
+#include <cmath>
+#include <numbers>
 #include <random>
 
 namespace looper {
@@ -116,6 +118,10 @@ Enemy::Hit([[maybe_unused]] int32_t dmg)
 {
    // currentHP -= dmg;
    SetColor({1.0f, 0.0f, 0.0, 0.75f});
+   if (spriteAnimator_.IsActive() && spriteAnimator_.SetClip("Hit", true))
+   {
+      currentState_.hitClipActive_ = true;
+   }
 }
 
 glm::ivec2
@@ -170,25 +176,19 @@ Enemy::Shoot()
 void
 Enemy::EnemyMove(const glm::vec2& moveBy)
 {
-   if (appHandle_->IsGame())
+   const bool hasMovement = glm::length(moveBy) > 1e-4f;
+   if (appHandle_->IsGame() && hasMovement)
    {
-      auto prevPosition = initialPosition_;
-
-      if (GameObject::gameObjectStatesQueue_.GetNumFrames() > 1)
-      {
-         prevPosition = GetPreviousPosition();
-      }
-
-      const auto direction = sprite_.GetPosition() - prevPosition;
-
-      if (glm::length(direction) > 0.0f)
-      {
-         currentState_.viewAngle_ = glm::atan(direction.y, direction.x);
-         sprite_.Rotate(currentState_.viewAngle_);
-      }
+      const float rawAngle = glm::atan(moveBy.y, moveBy.x) - GetForwardAngleOffset();
+      currentState_.viewAngle_ = std::remainder(rawAngle, 2.0f * std::numbers::pi_v< float >);
+      sprite_.Rotate(currentState_.viewAngle_);
    }
 
-   Move(moveBy);
+   if (hasMovement)
+   {
+      currentState_.movedThisFrame_ = true;
+      Move(moveBy);
+   }
 }
 
 bool
@@ -263,11 +263,64 @@ Enemy::UpdateInternal(bool isReverse)
    }
    else
    {
+      currentState_.movedThisFrame_ = false;
       DealWithPlayer();
 
-      if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_)
+      if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_
+          && !animationPoints_.empty())
       {
          EnemyMove(Animate(appHandle_->GetDeltaTime()));
+      }
+
+      if (spriteAnimator_.IsActive())
+      {
+         if (currentState_.hitClipActive_ && spriteAnimator_.IsFinished())
+         {
+            currentState_.hitClipActive_ = false;
+         }
+
+         if (!currentState_.hitClipActive_)
+         {
+            switch (currentState_.action_)
+            {
+               case ACTION::CHASING_PLAYER: {
+                  if (!spriteAnimator_.SetClip("Run") && !spriteAnimator_.SetClip("Boost"))
+                  {
+                     spriteAnimator_.SetClip("Walk");
+                  }
+               }
+               break;
+               case ACTION::SHOOTING: {
+                  if (!spriteAnimator_.SetClip("Interact"))
+                  {
+                     spriteAnimator_.SetClip(spriteAnimator_.GetConfig().clip);
+                  }
+               }
+               break;
+               case ACTION::RETURNING: {
+                  if (!spriteAnimator_.SetClip("Walk"))
+                  {
+                     spriteAnimator_.SetClip("Cruise");
+                  }
+               }
+               break;
+               case ACTION::IDLE:
+               default: {
+                  if (currentState_.movedThisFrame_)
+                  {
+                     if (!spriteAnimator_.SetClip("Walk"))
+                     {
+                        spriteAnimator_.SetClip("Cruise");
+                     }
+                  }
+                  else if (!spriteAnimator_.SetClip("Idle") && !spriteAnimator_.SetClip("Hover"))
+                  {
+                     spriteAnimator_.SetClip(spriteAnimator_.GetConfig().clip);
+                  }
+               }
+               break;
+            }
+         }
       }
 
       enemyStatesQueue_.PushState(currentState_);
