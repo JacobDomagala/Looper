@@ -72,6 +72,15 @@ ReadSpriteAnimationConfig(const nlohmann::json& json);
 [[nodiscard]] nlohmann::json
 WriteSpriteAnimationConfig(const SpriteAnimationConfig& config);
 
+[[nodiscard]] renderer::SpriteSheetFrame
+SanitizeAtlasFrame(renderer::SpriteSheetFrame frame);
+
+[[nodiscard]] renderer::SpriteSheetFrame
+ReadAtlasFrame(const nlohmann::json& json);
+
+[[nodiscard]] nlohmann::json
+WriteAtlasFrame(const renderer::SpriteSheetFrame& frame);
+
 class SpriteAnimationLibrary
 {
  public:

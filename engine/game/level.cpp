@@ -170,6 +170,10 @@ Level::Load(Application* context, const std::string& pathToLevel)
       player_.GetSprite().SetLightingMaterial(
          renderer::ReadLightingMaterial(player.value("lighting", nlohmann::json::object()),
                                         player_.GetSprite().GetLightingMaterial()));
+      if (const auto atlasIt = player.find("atlas_frame"); atlasIt != player.end())
+      {
+         player_.SetAtlasFrame(ReadAtlasFrame(*atlasIt));
+      }
       if (const auto animIt = player.find("sprite_animation"); animIt != player.end())
       {
          player_.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
@@ -223,6 +227,10 @@ Level::Load(Application* context, const std::string& pathToLevel)
          object.GetSprite().SetLightingMaterial(
             renderer::ReadLightingMaterial(enemy.value("lighting", nlohmann::json::object()),
                                            object.GetSprite().GetLightingMaterial()));
+         if (const auto atlasIt = enemy.find("atlas_frame"); atlasIt != enemy.end())
+         {
+            object.SetAtlasFrame(ReadAtlasFrame(*atlasIt));
+         }
          if (const auto animIt = enemy.find("sprite_animation"); animIt != enemy.end())
          {
             object.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
@@ -260,6 +268,10 @@ Level::Load(Application* context, const std::string& pathToLevel)
          gameObject.GetSprite().SetLightingMaterial(
             renderer::ReadLightingMaterial(object.value("lighting", nlohmann::json::object()),
                                            gameObject.GetSprite().GetLightingMaterial()));
+         if (const auto atlasIt = object.find("atlas_frame"); atlasIt != object.end())
+         {
+            gameObject.SetAtlasFrame(ReadAtlasFrame(*atlasIt));
+         }
          if (const auto animIt = object.find("sprite_animation"); animIt != object.end())
          {
             gameObject.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
@@ -297,6 +309,10 @@ Level::Save(const std::string& pathToLevel)
    json.at("PLAYER").emplace("editor_group", player_.editorGroup_);
    json.at("PLAYER").emplace(
       "lighting", renderer::WriteLightingMaterial(player_.GetSprite().GetLightingMaterial()));
+   if (player_.HasAtlasFrame())
+   {
+      json.at("PLAYER").emplace("atlas_frame", WriteAtlasFrame(player_.GetAtlasFrame()));
+   }
    if (const auto& playerAnim = player_.GetSpriteAnimationConfig();
        playerAnim.enabled || !playerAnim.sheetPath.empty())
    {
@@ -325,6 +341,10 @@ Level::Save(const std::string& pathToLevel)
       enemyJson.emplace("editor_group", enemy.editorGroup_);
       enemyJson.emplace("lighting",
                         renderer::WriteLightingMaterial(enemy.GetSprite().GetLightingMaterial()));
+      if (enemy.HasAtlasFrame())
+      {
+         enemyJson.emplace("atlas_frame", WriteAtlasFrame(enemy.GetAtlasFrame()));
+      }
       if (const auto& enemyAnim = enemy.GetSpriteAnimationConfig();
           enemyAnim.enabled || !enemyAnim.sheetPath.empty())
       {
@@ -376,6 +396,10 @@ Level::Save(const std::string& pathToLevel)
       objectJson.emplace("editor_group", object.editorGroup_);
       objectJson.emplace("lighting",
                          renderer::WriteLightingMaterial(object.GetSprite().GetLightingMaterial()));
+      if (object.HasAtlasFrame())
+      {
+         objectJson.emplace("atlas_frame", WriteAtlasFrame(object.GetAtlasFrame()));
+      }
       if (const auto& objectAnim = object.GetSpriteAnimationConfig();
           objectAnim.enabled || !objectAnim.sheetPath.empty())
       {

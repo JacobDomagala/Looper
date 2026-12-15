@@ -89,6 +89,18 @@ class GameObject : public Object
    [[nodiscard]] std::string
    GetBaseTextureName() const;
 
+   void
+   SetAtlasFrame(const renderer::SpriteSheetFrame& frame);
+
+   void
+   ClearAtlasFrame();
+
+   [[nodiscard]] bool
+   HasAtlasFrame() const;
+
+   [[nodiscard]] const renderer::SpriteSheetFrame&
+   GetAtlasFrame() const;
+
    bool
    SetSpriteAnimation(const SpriteAnimationConfig& config);
 
@@ -186,6 +198,7 @@ class GameObject : public Object
    // object's sprite
    renderer::Sprite sprite_ = {};
    std::string baseTextureName_;
+   renderer::SpriteSheetFrame atlasFrame_;
    SpriteAnimator spriteAnimator_;
 
    std::string name_ = "DummyName";

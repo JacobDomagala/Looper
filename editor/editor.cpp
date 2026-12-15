@@ -1375,6 +1375,7 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       const auto& size = object.GetSize();
       const auto hasCollision = object.GetHasCollision();
       const auto textureName = object.GetBaseTextureName();
+      const auto atlasFrame = object.GetAtlasFrame();
       const auto rotation = object.GetSprite().GetRotation();
       const auto lighting = object.GetSprite().GetLightingMaterial();
       const auto spriteAnimation = object.GetSpriteAnimationConfig();
@@ -1392,6 +1393,10 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       newObject.SetSize(size);
       newObject.SetHasCollision(hasCollision);
       newObject.SetBaseTexture(textureName);
+      if (atlasFrame.IsAtlas())
+      {
+         newObject.SetAtlasFrame(atlasFrame);
+      }
       newObject.GetSprite().SetLightingMaterial(lighting);
       if (spriteAnimation.enabled || !spriteAnimation.sheetPath.empty())
       {

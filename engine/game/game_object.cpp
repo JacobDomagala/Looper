@@ -75,6 +75,8 @@ GameObject::Setup(Application* application, const glm::vec2& position, const glm
    });
    sprite_.SetSpriteTextured(position, size, sprite, renderLayer);
    baseTextureName_ = sprite;
+   atlasFrame_ = {};
+   sprite_.SetSheetFrame({});
    spriteAnimator_.Clear();
    currentGameObjectState_.visible_ = true;
    currentGameObjectState_.previousPosition_ = position;
@@ -180,6 +182,34 @@ GameObject::GetBaseTextureName() const
    return baseTextureName_.empty() ? sprite_.GetTextureName() : baseTextureName_;
 }
 
+void
+GameObject::SetAtlasFrame(const renderer::SpriteSheetFrame& frame)
+{
+   atlasFrame_ = SanitizeAtlasFrame(frame);
+   if (!spriteAnimator_.IsActive())
+   {
+      sprite_.SetSheetFrame(atlasFrame_);
+   }
+}
+
+void
+GameObject::ClearAtlasFrame()
+{
+   SetAtlasFrame({});
+}
+
+bool
+GameObject::HasAtlasFrame() const
+{
+   return atlasFrame_.IsAtlas();
+}
+
+const renderer::SpriteSheetFrame&
+GameObject::GetAtlasFrame() const
+{
+   return atlasFrame_;
+}
+
 bool
 GameObject::SetSpriteAnimation(const SpriteAnimationConfig& config)
 {
@@ -215,7 +245,7 @@ GameObject::SetSpriteAnimation(const SpriteAnimationConfig& config)
       sprite_.SetTextureFromFile(baseTextureName_);
    }
    sprite_.SetModifiers({.scale = {1.0f, 1.0f}});
-   sprite_.SetSheetFrame({});
+   sprite_.SetSheetFrame(atlasFrame_);
    return false;
 }
 
