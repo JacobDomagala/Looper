@@ -17,3 +17,8 @@ add_executable(file_manager_tests file_manager_tests.cpp)
 target_compile_features(file_manager_tests PRIVATE cxx_std_20)
 target_link_libraries(file_manager_tests PRIVATE Engine)
 add_test(NAME file_manager_string_view COMMAND file_manager_tests)
+
+add_executable(sprite_animation_tests sprite_animation_tests.cpp)
+target_compile_features(sprite_animation_tests PRIVATE cxx_std_20)
+target_link_libraries(sprite_animation_tests PRIVATE Engine)
+add_test(NAME sprite_animation_system COMMAND sprite_animation_tests)
