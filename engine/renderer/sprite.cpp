@@ -10,9 +10,9 @@
 #include <glm/gtx/transform.hpp>
 
 namespace looper::renderer {
-namespace {
-TextureID
-ResolveNormalMapID(const std::string& diffuseName)
+
+std::string
+ResolveNormalMapPath(const std::string& diffuseName)
 {
    const std::filesystem::path diffusePath(diffuseName);
    const auto extension = diffusePath.extension().string();
@@ -36,15 +36,27 @@ ResolveNormalMapID(const std::string& diffuseName)
 
    for (const auto& candidate : candidates)
    {
-      if (TextureLibrary::HasTexture(candidate))
+      if (TextureLibrary::HasTexture(candidate) || std::filesystem::exists(IMAGES_DIR / candidate))
       {
-         return TextureLibrary::GetTexture(TextureType::NORMAL_MAP, candidate)->GetID();
+         return candidate;
       }
-      if (TextureLibrary::GetNumTextures() < MAX_NUM_TEXTURES
-          && std::filesystem::exists(IMAGES_DIR / candidate))
-      {
-         return TextureLibrary::GetTexture(TextureType::NORMAL_MAP, candidate)->GetID();
-      }
+   }
+   return {};
+}
+
+namespace {
+TextureID
+ResolveNormalMapID(const std::string& diffuseName)
+{
+   const auto candidate = ResolveNormalMapPath(diffuseName);
+   if (candidate.empty())
+   {
+      return -1;
+   }
+   if (TextureLibrary::HasTexture(candidate)
+       || TextureLibrary::GetNumTextures() < MAX_NUM_TEXTURES)
+   {
+      return TextureLibrary::GetTexture(TextureType::NORMAL_MAP, candidate)->GetID();
    }
    return -1;
 }

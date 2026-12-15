@@ -35,7 +35,8 @@ class Texture
    Texture(TextureType type, std::string_view textureName, TextureID id,
            const TextureProperties& props = {});
    Texture(TextureType type, std::string_view textureName, TextureID id,
-           const FileManager::ImageData& data, const TextureProperties& props = {});
+           const FileManager::ImageData& data, const TextureProperties& props = {},
+           bool deferUpload = false);
 
    Texture() = default;
 
@@ -45,6 +46,10 @@ class Texture
    void
    UpdateTexture(const FileManager::ImageData& data) const;
 
+   void
+   RecordBatchUpload(VkCommandBuffer commandBuffer, VkBuffer stagingBuffer,
+                     VkDeviceSize stagingOffset) const;
+
    static VulkanImage
    CreateImage(uint32_t width, uint32_t height, uint32_t mipLevels,
                VkSampleCountFlagBits numSamples, VkFormat format, VkImageTiling tiling,
@@ -53,6 +58,10 @@ class Texture
    static void
    GenerateMipmaps(VkImage image, VkFormat imageFormat, int32_t texWidth, int32_t texHeight,
                    uint32_t mipLevels);
+
+   static void
+   RecordGenerateMipmaps(VkCommandBuffer commandBuffer, VkImage image, VkFormat imageFormat,
+                         int32_t texWidth, int32_t texHeight, uint32_t mipLevels);
 
    static VkImageView
    CreateImageView(VkImage image, VkFormat format, VkImageAspectFlags aspectFlags,
@@ -64,6 +73,11 @@ class Texture
    static void
    TransitionImageLayout(VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout,
                          uint32_t mipLevels, bool cubemap = false);
+
+   static void
+   RecordTransitionImageLayout(VkCommandBuffer commandBuffer, VkImage image,
+                               VkImageLayout oldLayout, VkImageLayout newLayout,
+                               uint32_t mipLevels, bool cubemap = false);
 
    static void
    CopyBufferToImage(VkImage image, uint32_t texWidth, uint32_t texHeight, const uint8_t* data);
@@ -99,7 +113,7 @@ class Texture
 
  private:
    void
-   CreateTextureImage(const FileManager::ImageData& data);
+   CreateTextureImage(const FileManager::ImageData& data, bool deferUpload = false);
 
  private:
    TextureID id_ = {};
@@ -115,9 +129,19 @@ class Texture
    std::string m_name = "default_texture_name";
 };
 
+struct TextureLoadRequest
+{
+   TextureType type = TextureType::DIFFUSE_MAP;
+   std::string name;
+   TextureProperties props = {};
+};
+
 class TextureLibrary
 {
  public:
+   static void
+   PreloadTextures(const std::vector< TextureLoadRequest >& requests);
+
    static const Texture*
    GetTexture(TextureType type, const std::string& textureName);
 
