@@ -18,10 +18,10 @@ Looper is a game engine with an integrated editor and a 2D type game with a leve
 With the Vulkan SDK environment set up, run this from the repository root in Bash.
 
 ```bash
-./build.sh
+./scripts/build.sh
 ```
 
-The script creates or reuses `build/` and runs Conan and CMake there. It builds Looper, the editor, and the tests in Release mode by default. For a debug build, run `BUILD_TYPE=Debug ./build.sh`.
+The script creates or reuses `build/` and runs Conan and CMake there. It builds Looper, the editor, and the tests in Release mode by default. For a debug build, run `BUILD_TYPE=Debug ./scripts/build.sh`.
 
 For a manual build with Ninja, use the following commands from the repository root.
 
