@@ -12,23 +12,25 @@ Looper is a game engine with an integrated editor and a 2D type game with a leve
 - C++20 compatible compiler (e.g. GCC, Clang, MSVC)
 - CMake version 3.22 or higher
 - Vulkan SDK
-- Conan package manager
+- Conan 2
 
 ## Build
-Looper is a CMake-based project working on both Linux (Ubuntu) and Windows. To build it, you will need at least a C++20 compiler and CMake version 3.22. Most of the dependencies will be handled by Conan/CMake, but it's required that you have Vulkan installed on your machine.
-
-The typical build process would look like this:
+With the Vulkan SDK environment set up, run this from the repository root in Bash.
 
 ```bash
-# Create build directory
-mkdir build && cd build
+./build.sh
+```
 
-conan install .. --output-folder=build --build=missing --settings=build_type=Release
+The script creates or reuses `build/` and runs Conan and CMake there. It builds Looper, the editor, and the tests in Release mode by default. For a debug build, run `BUILD_TYPE=Debug ./build.sh`.
 
-# Generate build system for Windows/Linux
-cmake -G "Ninja" ..
+For a manual build with Ninja, use the following commands from the repository root.
 
-# Build
+```bash
+mkdir -p build
+cd build
+conan profile detect --exist-ok
+conan install .. --output-folder=build --build=missing --settings=build_type=Release --settings=compiler.cppstd=20
+cmake -G Ninja -S .. -B . -DCMAKE_TOOLCHAIN_FILE=build/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build .
 ```
 
