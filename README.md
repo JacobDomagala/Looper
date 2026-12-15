@@ -15,13 +15,21 @@ Looper is a game engine with an integrated editor and a 2D type game with a leve
 - Conan 2
 
 ## Build
-With the Vulkan SDK environment set up, run this from the repository root in Bash.
+Run the following command from the repository root in Bash. If the Vulkan SDK is already configured or `glslc` is on your system path with the Vulkan development libraries installed, no extra setup is needed.
 
 ```bash
 ./scripts/build.sh
 ```
 
 The script creates or reuses `build/` and runs Conan and CMake there. It builds Looper, the editor, and the tests in Release mode by default. For a debug build, run `BUILD_TYPE=Debug ./scripts/build.sh`.
+
+On Linux, if you extracted the Vulkan SDK manually, you can link the directory containing `setup-env.sh` once per checkout. Replace the example path with your SDK directory.
+
+```bash
+ln -s /path/to/VulkanSDK/1.4.363.0 .vulkan-sdk
+```
+
+When `VULKAN_SDK` is unset, the script sources `.vulkan-sdk/setup-env.sh` for the build. The link is ignored by Git. To set up the SDK for the current shell instead, run `source /path/to/VulkanSDK/1.4.363.0/setup-env.sh`.
 
 For a manual build with Ninja, use the following commands from the repository root.
 

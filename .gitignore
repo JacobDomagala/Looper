@@ -306,6 +306,7 @@ paket-files/
 *.app
 
 # Project specific folders
+/.vulkan-sdk
 build
 .vscode
 dependencies/freetype/freetype*
