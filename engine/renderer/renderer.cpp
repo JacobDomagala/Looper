@@ -219,35 +219,6 @@ CreatePipeline(std::string_view vertexShader, std::string_view fragmentShader, P
    fragmentInfo.Destroy();
 }
 
-template < typename DataT >
-Buffer
-CreateVertexBuffer(size_t bufferSize, const std::vector< DataT >& vertices)
-{
-   if (vertices.empty())
-   {
-      return {};
-   }
-
-   auto stagingBuffer = Buffer::CreateBuffer(bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                             VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
-                                                | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-
-   void* data = nullptr;
-   vmaMapMemory(Data::vk_hAllocator, stagingBuffer.allocation_, &data);
-   memcpy(data, vertices.data(), bufferSize);
-   vmaUnmapMemory(Data::vk_hAllocator, stagingBuffer.allocation_);
-
-   auto vertexBuffer = Buffer::CreateBuffer(
-      bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-      VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-
-   Buffer::CopyBuffer(stagingBuffer.buffer_, vertexBuffer.buffer_, bufferSize);
-
-   stagingBuffer.Destroy();
-
-   return vertexBuffer;
-}
-
 template < auto INDICES_PER_OBJECT >
 Buffer
 CreateIndexBuffer(std::vector< IndexType >& indices, const size_t numObjects)
@@ -775,21 +746,77 @@ CreateCommandBuffers(Application* app, uint32_t imageIndex)
 
 
 namespace {
-void
-CreateQuadIndexBuffer()
+uint32_t
+ComputeLayerSpriteCapacity(uint32_t spriteCount)
 {
-   auto& renderData = Data::renderData_.at(boundApplication_);
-
-   for (size_t layer = 0; layer < static_cast< size_t >(NUM_LAYERS); ++layer)
+   uint32_t capacity = 256U;
+   while (capacity < spriteCount && capacity < MAX_SPRITES_PER_LAYER)
    {
-      auto& indexBuffer = renderData.indexBuffer.at(layer);
-      if (indexBuffer.buffer_ != VK_NULL_HANDLE)
-      {
-         indexBuffer.Destroy();
-      }
+      capacity *= 2U;
+   }
+   return std::min(capacity, MAX_SPRITES_PER_LAYER);
+}
 
-      indexBuffer = CreateIndexBuffer< INDICES_PER_SPRITE >(renderData.indices.at(layer),
-                                                            MAX_SPRITES_PER_LAYER);
+void
+UploadBufferRegion(const Buffer& dstBuffer, const void* srcData, VkDeviceSize copyBytes)
+{
+   if (copyBytes == 0U || dstBuffer.buffer_ == VK_NULL_HANDLE)
+   {
+      return;
+   }
+
+   auto stagingBuffer = Buffer::CreateBuffer(copyBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+                                             VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
+                                                | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+
+   void* data = nullptr;
+   vmaMapMemory(Data::vk_hAllocator, stagingBuffer.allocation_, &data);
+   memcpy(data, srcData, static_cast< size_t >(copyBytes));
+   vmaUnmapMemory(Data::vk_hAllocator, stagingBuffer.allocation_);
+
+   Buffer::CopyBuffer(stagingBuffer.buffer_, dstBuffer.buffer_, copyBytes);
+   stagingBuffer.Destroy();
+}
+
+void
+EnsureLayerQuadBuffers(RenderData& renderData, size_t layer)
+{
+   const uint32_t spriteCount = renderData.numMeshes.at(layer);
+   if (spriteCount == 0U)
+   {
+      return;
+   }
+
+   if (!inFlightFences_.empty())
+   {
+      WaitForFence(GetNextFrame());
+   }
+
+   const uint32_t capacity = ComputeLayerSpriteCapacity(spriteCount);
+
+   const VkDeviceSize requiredVertexBytes =
+      static_cast< VkDeviceSize >(spriteCount) * VERTICES_PER_SPRITE * sizeof(Vertex);
+   const VkDeviceSize capacityVertexBytes =
+      static_cast< VkDeviceSize >(capacity) * VERTICES_PER_SPRITE * sizeof(Vertex);
+
+   auto& vertexBuffer = renderData.vertexBuffer.at(layer);
+   if (vertexBuffer.buffer_ == VK_NULL_HANDLE || vertexBuffer.bufferSize_ < requiredVertexBytes)
+   {
+      vertexBuffer.Destroy();
+      vertexBuffer = Buffer::CreateBuffer(
+         capacityVertexBytes,
+         VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+   }
+   UploadBufferRegion(vertexBuffer, renderData.vertices.at(layer).data(), requiredVertexBytes);
+
+   const VkDeviceSize requiredIndexBytes =
+      static_cast< VkDeviceSize >(spriteCount) * INDICES_PER_SPRITE * sizeof(IndexType);
+   auto& indexBuffer = renderData.indexBuffer.at(layer);
+   if (indexBuffer.buffer_ == VK_NULL_HANDLE || indexBuffer.bufferSize_ < requiredIndexBytes)
+   {
+      indexBuffer.Destroy();
+      indexBuffer = CreateIndexBuffer< INDICES_PER_SPRITE >(renderData.indices.at(layer), capacity);
    }
 }
 
@@ -799,18 +826,15 @@ CreateQuadVertexBuffer()
    auto& renderData = Data::renderData_.at(boundApplication_);
    auto& vertices = renderData.vertices;
 
-   for (size_t layer = 0; layer < static_cast< size_t >(NUM_LAYERS); layer++)
+   for (size_t layer = 0; layer < static_cast< size_t >(NUM_LAYERS); ++layer)
    {
-      auto& vertexBuffer = renderData.vertexBuffer.at(layer);
-      if (vertexBuffer.buffer_ != VK_NULL_HANDLE)
+      renderData.vertexBuffer.at(layer).Destroy();
+      renderData.indexBuffer.at(layer).Destroy();
+      if (vertices.at(layer).size() < MAX_NUM_VERTICES_PER_LAYER)
       {
-         vertexBuffer.Destroy();
+         vertices.at(layer).resize(MAX_NUM_VERTICES_PER_LAYER);
       }
-
-      vertices.at(layer).resize(MAX_NUM_VERTICES_PER_LAYER);
-      // const auto bufferSize = sizeof(Vertex) * vertices.at(layer).size();
-      const auto bufferSize = sizeof(Vertex) * MAX_NUM_VERTICES_PER_LAYER;
-      vertexBuffer = CreateVertexBuffer(bufferSize, vertices.at(layer));
+      EnsureLayerQuadBuffers(renderData, layer);
    }
 }
 
@@ -1080,11 +1104,8 @@ void
 SetupVertexBuffer(const int32_t layer)
 {
    const auto layerCasted = static_cast< size_t >(layer);
-   auto* renderData = &Data::renderData_[boundApplication_];
-   const auto bufferSize = sizeof(Vertex) * MAX_NUM_VERTICES_PER_LAYER;
-
-   renderData->vertexBuffer.at(layerCasted) =
-      CreateVertexBuffer(bufferSize, renderData->vertices.at(layerCasted));
+   auto& renderData = Data::renderData_.at(boundApplication_);
+   EnsureLayerQuadBuffers(renderData, layerCasted);
 }
 
 void
@@ -1269,7 +1290,6 @@ void
 CreateQuadBuffers()
 {
    CreateQuadVertexBuffer();
-   CreateQuadIndexBuffer();
    CreatePerInstanceBuffer();
 }
 
