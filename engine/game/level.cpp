@@ -180,8 +180,8 @@ Level::Load(Application* context, const std::string& pathToLevel)
    {
       const auto& enemies = json.at("ENEMIES");
       SCOPED_TIMER(fmt::format("Loading Enemies ({})", enemies.size()));
-      // This is a magic number that we should figure out later
-      enemies_.reserve(100);
+      // Reserve enough capacity upfront so large benchmark levels never reallocate
+      enemies_.reserve(std::max< size_t >(enemies.size(), 100U));
       enemies_.resize(enemies.size());
 
       for (size_t i = 0; i < enemies.size(); ++i)
@@ -234,8 +234,8 @@ Level::Load(Application* context, const std::string& pathToLevel)
    {
       const auto& objects = json.at("OBJECTS");
       SCOPED_TIMER(fmt::format("Loading Objects ({})", objects.size()));
-      // This is a magic number that we should figure out later
-      objects_.reserve(10000);
+      // Reserve enough capacity upfront so large benchmark levels never reallocate
+      objects_.reserve(std::max< size_t >(objects.size(), 10000U));
       objects_.resize(objects.size());
       for (size_t i = 0; i < objects.size(); ++i)
       {
@@ -251,7 +251,10 @@ Level::Load(Application* context, const std::string& pathToLevel)
                           object.at("render_layer"));
          objectToIdx_[gameObject.GetID()] = i;
          gameObject.SetName(name);
-         gameObject.Rotate(object.at("rotation"));
+         if (const auto rotation = object.at("rotation").get< float >(); rotation != 0.0f)
+         {
+            gameObject.Rotate(rotation);
+         }
          gameObject.SetHasCollision(object.at("has collision"));
          gameObject.editorGroup_ = object.at("editor_group");
          gameObject.GetSprite().SetLightingMaterial(
@@ -1097,14 +1100,16 @@ Level::GetGameObjectOnLocation(const glm::vec2& screenPosition)
       // we only generate outline and diagonals
       else
       {
+         const int32_t maxTileX = (levelSize_.x / static_cast< int32_t >(tileWidth_)) - 1;
+         const int32_t maxTileY = (levelSize_.y / static_cast< int32_t >(tileWidth_)) - 1;
          const int32_t xLower = glm::max(0, node.tile_.first - 2);
-         const int32_t xUpper = glm::min(127, node.tile_.first + 2);
+         const int32_t xUpper = glm::min(maxTileX, node.tile_.first + 2);
 
          const int32_t yLower = glm::max(0, node.tile_.second - 2);
-         const int32_t yUpper = glm::min(127, node.tile_.second + 2);
-         for (int32_t y = yLower; y < yUpper; ++y)
+         const int32_t yUpper = glm::min(maxTileY, node.tile_.second + 2);
+         for (int32_t y = yLower; y <= yUpper; ++y)
          {
-            for (int32_t x = xLower; x < xUpper; ++x)
+            for (int32_t x = xLower; x <= xUpper; ++x)
             {
                const auto& neighbour = pathFinder_.GetNodeFromTile({x, y});
                auto const objectFound = stl::find_if(
@@ -1173,6 +1178,7 @@ Level::UpdateCollisionTexture()
    auto* data = collisionTextureData_.m_bytes.get();
    const auto tileWidth = static_cast< int32_t >(tileWidth_);
    const auto width = levelSize_.x / tileWidth;
+   const auto height = levelSize_.y / tileWidth;
 
    if (!tilesChanged.empty())
    {
@@ -1181,7 +1187,7 @@ Level::UpdateCollisionTexture()
          const auto& node = pathFinder_.GetNodeFromTile(tile);
          const auto x = tile.first;
          const auto y = tile.second;
-         const auto offset = tileWidth - 1 - (y % tileWidth);
+         const auto offset = height - 1 - (y % height);
 
          const auto index = (x + (width * offset)) * 4;
 

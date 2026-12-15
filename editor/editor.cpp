@@ -1286,9 +1286,6 @@ Editor::LoadLevel(const std::string& levelPath)
 
       levelFileName_ = levelPath;
 
-      // Should we actually compute total num points?
-      animationPoints_.reserve(1000);
-
       currentLevel_ = std::make_shared< Level >();
       currentLevel_->Load(this, levelPath);
 
@@ -1296,6 +1293,13 @@ Editor::LoadLevel(const std::string& levelPath)
          SCOPED_TIMER("Animation points setup");
 
          const auto& enemies = currentLevel_->GetEnemies();
+         size_t totalAnimationPoints = 0;
+         for (const auto& enemy : enemies)
+         {
+            totalAnimationPoints += enemy.GetAnimationKeypoints().size();
+         }
+         animationPoints_.reserve(std::max< size_t >(totalAnimationPoints, 1000U));
+
          for (const auto& enemy : enemies)
          {
             const auto& animationPoints = enemy.GetAnimationKeypoints();

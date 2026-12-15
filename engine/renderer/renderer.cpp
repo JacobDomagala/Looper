@@ -1144,8 +1144,9 @@ MeshDeleted(const RenderInfo& renderInfo)
 {
    auto* renderData = &Data::renderData_[boundApplication_];
 
-   renderData->verticesAvail.at(static_cast< size_t >(renderInfo.layer))
-      .reset(static_cast< size_t >(renderInfo.layerIdx));
+   const auto layerIdx = static_cast< size_t >(renderInfo.layer);
+   renderData->verticesAvail.at(layerIdx).reset(static_cast< size_t >(renderInfo.layerIdx));
+   renderData->deletedObjs_.at(layerIdx).push_back(static_cast< uint32_t >(renderInfo.layerIdx));
 
 
    for (uint32_t vertexIdx = 0; vertexIdx < VERTICES_PER_SPRITE; ++vertexIdx)
@@ -1176,21 +1177,47 @@ MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_
    const auto layer = static_cast< int32_t >(vertices_in.front().position_.z * 20.0f);
    int32_t idx = 0;
 
-   auto& vertices = renderData->vertices.at(static_cast< size_t >(layer));
-   auto& verticesAvail = renderData->verticesAvail.at(static_cast< size_t >(layer));
-   int32_t layerIdx = {};
+   const auto layerIdxKey = static_cast< size_t >(layer);
+   auto& vertices = renderData->vertices.at(layerIdxKey);
+   auto& verticesAvail = renderData->verticesAvail.at(layerIdxKey);
+   auto& deletedSlots = renderData->deletedObjs_.at(layerIdxKey);
+   auto& numObjects = renderData->numMeshes.at(layerIdxKey);
+   int32_t layerIdx = -1;
 
-   for (uint32_t i = 0; i < MAX_SPRITES_PER_LAYER; ++i)
+   while (!deletedSlots.empty())
    {
-      if (!verticesAvail.test(i))
+      const uint32_t candidate = deletedSlots.back();
+      deletedSlots.pop_back();
+      if (candidate < MAX_SPRITES_PER_LAYER && !verticesAvail.test(candidate))
       {
-         layerIdx = static_cast< int32_t >(i);
-         verticesAvail.set(i);
+         layerIdx = static_cast< int32_t >(candidate);
+         verticesAvail.set(candidate);
          break;
       }
    }
 
-   auto& numObjects = renderData->numMeshes.at(static_cast< size_t >(layer));
+   if (layerIdx < 0 && numObjects < MAX_SPRITES_PER_LAYER && !verticesAvail.test(numObjects))
+   {
+      layerIdx = static_cast< int32_t >(numObjects);
+      verticesAvail.set(numObjects);
+   }
+
+   if (layerIdx < 0)
+   {
+      for (uint32_t i = 0; i < MAX_SPRITES_PER_LAYER; ++i)
+      {
+         if (!verticesAvail.test(i))
+         {
+            layerIdx = static_cast< int32_t >(i);
+            verticesAvail.set(i);
+            break;
+         }
+      }
+   }
+
+   utils::Assert(layerIdx >= 0,
+                 fmt::format("Renderer: Layer {} exceeded MAX_SPRITES_PER_LAYER ({})!", layer,
+                             MAX_SPRITES_PER_LAYER));
 
    idx = layerIdx + (static_cast< int32_t >(MAX_SPRITES_PER_LAYER) * layer);
    for (uint32_t vertexIdx = 0; vertexIdx < VERTICES_PER_SPRITE; ++vertexIdx)
@@ -1372,7 +1399,18 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
 
          renderData.vertexBuffer.at(layer).Destroy();
          renderData.vertices.at(layer).clear();
+
+         renderData.verticesAvail.at(layer).reset();
+         renderData.deletedObjs_.at(layer).clear();
+         renderData.numMeshes.at(layer) = 0;
+
+         if (!destroyPipeline)
+         {
+            renderData.vertices.at(layer).resize(MAX_NUM_VERTICES_PER_LAYER);
+            renderData.indices.at(layer).resize(MAX_NUM_INDICES_PER_LAYER);
+         }
       }
+      renderData.totalNumMeshes = 0;
 
       for (size_t i = 0; i < renderData.uniformBuffers.size(); ++i)
       {
