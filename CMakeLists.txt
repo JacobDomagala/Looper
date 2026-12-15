@@ -41,6 +41,22 @@ add_subdirectory(looper)
 add_subdirectory(editor)
 
 find_package(Vulkan REQUIRED COMPONENTS glslc)
+
+# Set the SDK layer path before either application starts any threads.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    get_filename_component(vulkan_bin "${Vulkan_GLSLC_EXECUTABLE}" DIRECTORY)
+    get_filename_component(vulkan_layers "${vulkan_bin}/../share/vulkan/explicit_layer.d" ABSOLUTE)
+    if(EXISTS "${vulkan_layers}/VkLayer_khronos_validation.json")
+        string(REPLACE "'" "'\\''" vulkan_layers "${vulkan_layers}")
+        configure_file(scripts/vulkan-launcher.sh.in vulkan-launcher.sh @ONLY)
+        foreach(app IN ITEMS Editor Looper)
+            set_target_properties(${app} PROPERTIES SUFFIX ".bin")
+            file(GENERATE OUTPUT "$<TARGET_FILE_DIR:${app}>/${app}"
+                 INPUT "${CMAKE_CURRENT_BINARY_DIR}/vulkan-launcher.sh")
+        endforeach()
+    endif()
+endif()
+
 set(SHADERS_OUTPUT_PATH "${CMAKE_CURRENT_BINARY_DIR}/shaders")
 target_compile_definitions(Engine PUBLIC LOOPER_SHADER_DIR="${SHADERS_OUTPUT_PATH}")
 include(cmake/compile_shaders.cmake)

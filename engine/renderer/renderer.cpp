@@ -19,7 +19,6 @@
 #include <glm/gtx/transform.hpp>
 
 #include <array>
-#include <cstdlib>
 #include <optional>
 #include <utility>
 
@@ -313,11 +312,6 @@ CreateIndexBuffer(std::vector< IndexType >& indices, const size_t numObjects)
 void
 CreateInstance()
 {
-#ifdef LOOPER_VULKAN_LAYER_DIR
-   // Leave explicit user settings and the loader's system search paths intact.
-   setenv("VK_ADD_LAYER_PATH", LOOPER_VULKAN_LAYER_DIR, 0);
-#endif
-
    const bool enableValidation = ENABLE_VALIDATION && CheckValidationLayerSupport();
    if (ENABLE_VALIDATION && !enableValidation)
    {
