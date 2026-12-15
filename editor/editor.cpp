@@ -21,6 +21,7 @@
 #include <cmath>
 #include <memory>
 #include <numbers>
+#include <numeric>
 #include <set>
 #include <string>
 #include <thread>
@@ -1293,11 +1294,10 @@ Editor::LoadLevel(const std::string& levelPath)
          SCOPED_TIMER("Animation points setup");
 
          const auto& enemies = currentLevel_->GetEnemies();
-         size_t totalAnimationPoints = 0;
-         for (const auto& enemy : enemies)
-         {
-            totalAnimationPoints += enemy.GetAnimationKeypoints().size();
-         }
+         const auto totalAnimationPoints = std::accumulate(
+            enemies.begin(), enemies.end(), size_t{0}, [](size_t sum, const auto& enemy) {
+               return sum + enemy.GetAnimationKeypoints().size();
+            });
          animationPoints_.reserve(std::max< size_t >(totalAnimationPoints, 1000U));
 
          for (const auto& enemy : enemies)
