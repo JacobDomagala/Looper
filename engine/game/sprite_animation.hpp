@@ -18,7 +18,7 @@ namespace looper {
 
 struct SpriteAnimationClip
 {
-   std::string name = {};
+   std::string name;
    uint32_t startFrame = 0;
    uint32_t frameCount = 1;
    float fps = 12.0f;
@@ -27,18 +27,18 @@ struct SpriteAnimationClip
 
 struct SpriteAnimationSet
 {
-   std::string sheetPath = {};
-   std::string characterName = {};
+   std::string sheetPath;
+   std::string characterName;
    uint32_t columns = 1;
    uint32_t rows = 1;
    glm::ivec2 cellSize = {256, 256};
    float sizeMultiplier = 1.0f;
    // Angle of the authored sprite's forward direction in world radians (east = 0, north = +pi/2).
    float forwardAngleOffset = 0.0f;
-   std::string albedoTexture = {};
-   std::string normalTexture = {};
-   std::string heightTexture = {};
-   std::vector< SpriteAnimationClip > clips = {};
+   std::string albedoTexture;
+   std::string normalTexture;
+   std::string heightTexture;
+   std::vector< SpriteAnimationClip > clips;
 
    [[nodiscard]] std::optional< size_t >
    FindClipIndex(std::string_view clipName) const;
@@ -53,9 +53,9 @@ struct SpriteAnimationSet
 struct SpriteAnimationConfig
 {
    bool enabled = false;
-   std::string sheetPath = {};
-   std::string character = {};
-   std::string clip = {};
+   std::string sheetPath;
+   std::string character;
+   std::string clip;
    float speed = 1.0f;
    bool playing = true;
 
@@ -93,8 +93,8 @@ class SpriteAnimationLibrary
  private:
    struct SheetData
    {
-      std::vector< std::string > characterOrder = {};
-      std::unordered_map< std::string, SpriteAnimationSet > characters = {};
+      std::vector< std::string > characterOrder;
+      std::unordered_map< std::string, SpriteAnimationSet > characters;
    };
 
    static const SheetData*
@@ -203,7 +203,7 @@ class SpriteAnimator
    SpriteAnimationConfig config_ = {};
    const SpriteAnimationSet* animationSet_ = nullptr;
    State currentState_ = {};
-   std::unique_ptr< StateList< State > > statesQueue_ = {};
+   std::unique_ptr< StateList< State > > statesQueue_;
 };
 
 } // namespace looper

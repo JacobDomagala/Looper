@@ -117,7 +117,8 @@ TestAnimatorPlaybackAndReverse()
    };
    Require(animator.Configure(cfg), "Runner animator must configure");
    Require(animator.IsActive(), "Configured animator must be active");
-   Require(animator.GetCurrentSheetFrame() == SpriteSheetFrame{8, 7, 0},
+   Require(animator.GetCurrentSheetFrame()
+              == SpriteSheetFrame{.columns = 8, .rows = 7, .frameIndex = 0},
            "Idle must start at frame 0");
 
    // Idle runs at 6 fps -> 12 frames = 2000 ms loop. Advance 1000 ms -> frame 6.
@@ -131,7 +132,8 @@ TestAnimatorPlaybackAndReverse()
 
    // One-shot Hit clip: start=48, count=8, fps=16 (500 ms total).
    Require(animator.SetClip("Hit", true), "Switching to Hit clip must succeed");
-   Require(animator.GetCurrentSheetFrame() == SpriteSheetFrame{8, 7, 48},
+   Require(animator.GetCurrentSheetFrame()
+              == SpriteSheetFrame{.columns = 8, .rows = 7, .frameIndex = 48},
            "Hit must start at sheet frame 48");
    animator.UpdatePreview(time::milliseconds(600.0f));
    Require(animator.IsFinished() && animator.GetCurrentFrameInClip() == 7U

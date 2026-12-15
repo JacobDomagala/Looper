@@ -121,12 +121,12 @@ PackSpriteSheetFrame(const SpriteSheetFrame& frame)
 [[nodiscard]] constexpr SpriteSheetFrame
 UnpackSpriteSheetFrame(float packedValue)
 {
-   if (packedValue <= 0.5f)
+   if (packedValue < 1.0f)
    {
       return {};
    }
 
-   const auto packed = static_cast< uint32_t >(packedValue + 0.5f);
+   const auto packed = static_cast< uint32_t >(packedValue);
    const uint32_t cols = packed & 0x3FU;
    const uint32_t rows = (packed >> 6U) & 0x3FU;
    const uint32_t frame = (packed >> 12U) & 0xFFFU;

@@ -185,8 +185,8 @@ class GameObject : public Object
 
    // object's sprite
    renderer::Sprite sprite_ = {};
-   std::string baseTextureName_ = {};
-   SpriteAnimator spriteAnimator_ = {};
+   std::string baseTextureName_;
+   SpriteAnimator spriteAnimator_;
 
    std::string name_ = "DummyName";
    };
