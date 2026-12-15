@@ -322,3 +322,5 @@ dependencies/glfw/glfw*
 compile_commands.json
 CMakeUserPresets.json
 assets/images/Relay/Animation/Frames/
+assets/images/Relay/Environment/Tiles/
+assets/Looper-District.zip
