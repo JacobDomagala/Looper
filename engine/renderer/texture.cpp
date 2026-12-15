@@ -16,6 +16,7 @@
 #include <string_view>
 #include <thread>
 #include <unordered_set>
+#include <utility>
 
 namespace looper::renderer {
 
@@ -527,7 +528,7 @@ TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& request
    pending.reserve(requests.size());
 
    const uint32_t remainingSlots =
-      static_cast< uint32_t >(currentID_) < MAX_NUM_TEXTURES
+      std::cmp_less(currentID_, MAX_NUM_TEXTURES)
          ? (MAX_NUM_TEXTURES - static_cast< uint32_t >(currentID_))
          : 0U;
 
