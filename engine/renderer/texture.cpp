@@ -71,7 +71,7 @@ Texture::UpdateTexture(const FileManager::ImageData& data) const
    CopyBufferToImage(image_.textureImage_, m_width, m_height, data.m_bytes.get());
 
    // transitioned to VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL while generating mipmaps
-   GenerateMipmaps(image_.textureImage_, VK_FORMAT_R8G8B8A8_SRGB, static_cast< int32_t >(m_width),
+   GenerateMipmaps(image_.textureImage_, m_format, static_cast< int32_t >(m_width),
                    static_cast< int32_t >(m_height), m_mips);
 }
 
@@ -574,6 +574,12 @@ uint32_t
 TextureLibrary::GetNumTextures()
 {
    return static_cast< uint32_t >(currentID_);
+}
+
+bool
+TextureLibrary::HasTexture(const std::string& textureName)
+{
+   return s_loadedTextures.contains(textureName);
 }
 
 } // namespace looper::renderer

@@ -3,10 +3,52 @@
 #include "renderer.hpp"
 #include "renderer/camera/collision_camera.hpp"
 #include "texture.hpp"
+#include "utils/file_manager.hpp"
+#include "vulkan_common.hpp"
 
+#include <filesystem>
 #include <glm/gtx/transform.hpp>
 
 namespace looper::renderer {
+namespace {
+TextureID
+ResolveNormalMapID(const std::string& diffuseName)
+{
+   const std::filesystem::path diffusePath(diffuseName);
+   const auto extension = diffusePath.extension().string();
+   const auto stem = diffusePath.stem().string();
+   const auto parent = diffusePath.parent_path();
+
+   std::vector< std::string > candidates;
+   constexpr std::string_view albedoSuffix = "_Albedo";
+   if (stem.ends_with(albedoSuffix))
+   {
+      const auto baseStem = stem.substr(0, stem.size() - albedoSuffix.size());
+      if (parent.filename() == "Albedo")
+      {
+         candidates.push_back(
+            (parent.parent_path() / "Normal" / (baseStem + "_Normal" + extension)).generic_string());
+      }
+      candidates.push_back((parent / (baseStem + "_Normal" + extension)).generic_string());
+   }
+   candidates.push_back((parent / (stem + "_Normal" + extension)).generic_string());
+   candidates.push_back((parent / (stem + "_normal" + extension)).generic_string());
+
+   for (const auto& candidate : candidates)
+   {
+      if (TextureLibrary::HasTexture(candidate))
+      {
+         return TextureLibrary::GetTexture(TextureType::NORMAL_MAP, candidate)->GetID();
+      }
+      if (TextureLibrary::GetNumTextures() < MAX_NUM_TEXTURES
+          && std::filesystem::exists(IMAGES_DIR / candidate))
+      {
+         return TextureLibrary::GetTexture(TextureType::NORMAL_MAP, candidate)->GetID();
+      }
+   }
+   return -1;
+}
+} // namespace
 
 void
 Sprite::ClearData() const
@@ -102,8 +144,8 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
    textures_ = {
       TextureLibrary::GetTexture(fileName)->GetID(),
       TextureLibrary::GetTexture("white.png")->GetID(),
-      TextureLibrary::GetTexture(fileName)->GetID(),
-      TextureLibrary::GetTexture(fileName)->GetID(),
+      ResolveNormalMapID(fileName),
+      -1,
    };
 
 
@@ -241,6 +283,7 @@ void
 Sprite::SetTextureFromFile(const std::string& filePath)
 {
    textures_.at(0) = renderer::TextureLibrary::GetTexture(filePath)->GetID();
+   textures_.at(2) = ResolveNormalMapID(filePath);
    changed_ = true;
 }
 

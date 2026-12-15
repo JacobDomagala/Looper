@@ -1166,8 +1166,9 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
                              lighting.receivesLight ? lighting.opacity : -lighting.opacity - 1.0f};
    object.texSamples.x = static_cast< float >(ids.at(0));
    object.texSamples.y = static_cast< float >(ids.at(1));
-   object.texSamples.z = static_cast< float >(ids.at(2));
-   object.texSamples.w = static_cast< float >(ids.at(3));
+   // Shift normal-map ID by +1 so zero-initialized buffers mean "no normal map".
+   object.texSamples.z = ids.at(2) >= 0 ? static_cast< float >(ids.at(2) + 1) : 0.0f;
+   object.texSamples.w = ids.at(3) >= 0 ? static_cast< float >(ids.at(3) + 1) : 0.0f;
 
    updatePerInstanceBuffer_ = true;
    updatedObjects_.push_back(idx);

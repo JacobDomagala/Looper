@@ -141,6 +141,9 @@ class TextureLibrary
    [[nodiscard]] static uint32_t
    GetNumTextures();
 
+   [[nodiscard]] static bool
+   HasTexture(const std::string& textureName);
+
    static void
    Clear();
 
