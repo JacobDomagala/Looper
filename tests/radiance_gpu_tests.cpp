@@ -745,6 +745,20 @@ RunScene(uint32_t width, uint32_t height)
          ((static_cast< size_t >(layout.height / 2) * layout.width) + (layout.width * 3 / 5)) * 4;
       Require(thinBlocked.at(behindThinWall) < thinUnblocked.at(behindThinWall) * 0.05f,
               "Bilinear Fix must prevent light leaking through a thin opaque wall");
+
+      // Sub-texel light strip dilation at high off-screen margin (margin == 2.0).
+      data.lighting.offscreenMargin = 2.0f;
+      uniform.lighting.w = GetLightingCoverageScale(data.lighting);
+      const float subTexelNDC = 0.7f * uniform.lighting.w / static_cast< float >(layout.width);
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.5f, 0.0f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {subTexelNDC, 0.8f, 1.0f});
+      instances.at(0).emissionOpacity = {20.0f, 4.0f, 0.0f, 1.0f};
+      Upload(uniformBuffer, &uniform, sizeof(uniform));
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      data.numMeshes.at(2) = 1;
+      const auto subTexelLit = render(0);
+      Require(subTexelLit.at(center) > 0.005f,
+              "Sub-texel emitters must remain visible with energy-conserving dilation");
    }
 
    readback.Destroy();

@@ -28,6 +28,12 @@ static_assert(sizeof(CascadePushConstants) == 32);
 static_assert(offsetof(CascadePushConstants, gridOrigin) == 24);
 static_assert(MAX_FRAMES_IN_FLIGHT == 2);
 
+struct SceneCapturePushConstants
+{
+   glm::vec4 lightingExtent = {1.0f, 1.0f, 0.0f, 0.0f};
+};
+static_assert(sizeof(SceneCapturePushConstants) == 16);
+
 void
 TransitionImage(VkCommandBuffer commandBuffer, VkImage image, VkImageLayout oldLayout,
                 VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess,
@@ -141,28 +147,22 @@ RadianceCascades::CreateScenePipeline(const RenderData& renderData)
    vk_check_error(vkCreateRenderPass(Data::vk_device, &passInfo, nullptr, &scenePass_),
                   "Failed to create lighting scene render pass");
 
+   const VkPushConstantRange pushRange = {
+      .stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
+      .offset = 0,
+      .size = sizeof(SceneCapturePushConstants),
+   };
    VkPipelineLayoutCreateInfo layoutInfo = {};
    layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
    layoutInfo.setLayoutCount = 1;
    layoutInfo.pSetLayouts = &renderData.descriptorSetLayout;
+   layoutInfo.pushConstantRangeCount = 1;
+   layoutInfo.pPushConstantRanges = &pushRange;
    vk_check_error(vkCreatePipelineLayout(Data::vk_device, &layoutInfo, nullptr, &sceneLayout_),
                   "Failed to create lighting scene pipeline layout");
 
-   auto [vertexShader, fragmentShader] =
-      VulkanShader::CreateShader(Data::vk_device, "vert.spv", "radiance_scene.frag.spv");
-   const VkBool32 captureLighting = VK_TRUE;
-   const VkSpecializationMapEntry captureEntry = {
-      .constantID = 0,
-      .offset = 0,
-      .size = sizeof(captureLighting),
-   };
-   const VkSpecializationInfo captureInfo = {
-      .mapEntryCount = 1,
-      .pMapEntries = &captureEntry,
-      .dataSize = sizeof(captureLighting),
-      .pData = &captureLighting,
-   };
-   vertexShader.shaderInfo.pSpecializationInfo = &captureInfo;
+   auto [vertexShader, fragmentShader] = VulkanShader::CreateShader(
+      Data::vk_device, "radiance_scene.vert.spv", "radiance_scene.frag.spv");
    const auto stages = std::to_array({vertexShader.shaderInfo, fragmentShader.shaderInfo});
    const auto binding = Vertex::getBindingDescription();
    const auto attributes = Vertex::getAttributeDescriptions();
@@ -523,6 +523,17 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, scenePipeline_);
    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, sceneLayout_, 0, 1,
                            &renderData.descriptorSets.at(frameIndex), 0, nullptr);
+   const SceneCapturePushConstants scenePush = {
+      .lightingExtent =
+         {
+            static_cast< float >(layout_.width),
+            static_cast< float >(layout_.height),
+            0.0f,
+            0.0f,
+         },
+   };
+   vkCmdPushConstants(commandBuffer, sceneLayout_, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(scenePush),
+                      &scenePush);
    const VkDeviceSize offset = 0;
    for (uint32_t layer = NUM_LAYERS; layer-- > 0;)
    {
