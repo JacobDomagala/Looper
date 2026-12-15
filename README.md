@@ -43,6 +43,8 @@ cmake --build .
 ```
 
 ## Usage
+On Linux, run `./build/Editor` from the repository root. The editor and game use the SDK's validation layers when available. If the Khronos validation layer is missing, they log a warning and continue without validation.
+
 1. Run the compiled binary to launch the Looper game engine and editor.
 2. Create custom levels in the level editor.
 3. Save and load levels.

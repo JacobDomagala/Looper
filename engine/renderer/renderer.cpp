@@ -19,6 +19,7 @@
 #include <glm/gtx/transform.hpp>
 
 #include <array>
+#include <cstdlib>
 #include <optional>
 #include <utility>
 
@@ -313,9 +314,15 @@ CreateIndexBuffer(std::vector< IndexType >& indices, const size_t numObjects)
 void
 CreateInstance()
 {
-   if (ENABLE_VALIDATION && !CheckValidationLayerSupport())
+#ifdef LOOPER_VULKAN_LAYER_DIR
+   // Leave explicit user settings and the loader's system search paths intact.
+   setenv("VK_ADD_LAYER_PATH", LOOPER_VULKAN_LAYER_DIR, 0);
+#endif
+
+   const bool enableValidation = ENABLE_VALIDATION && CheckValidationLayerSupport();
+   if (ENABLE_VALIDATION && !enableValidation)
    {
-      utils::Assert(false, "validation layers asked but not supported!");
+      Logger::Warn("VK_LAYER_KHRONOS_validation unavailable. Continuing without Vulkan validation.");
    }
 
    VkApplicationInfo appInfo = {};
@@ -328,11 +335,11 @@ CreateInstance()
    createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
    createInfo.pApplicationInfo = &appInfo;
 
-   const auto extensions = GetRequiredExtensions();
+   const auto extensions = GetRequiredExtensions(enableValidation);
    createInfo.enabledExtensionCount = static_cast< uint32_t >(extensions.size());
    createInfo.ppEnabledExtensionNames = extensions.data();
 
-   if constexpr (ENABLE_VALIDATION)
+   if (enableValidation)
    {
       createInfo.enabledLayerCount = static_cast< uint32_t >(VALIDATION_LAYERS.size());
       createInfo.ppEnabledLayerNames = VALIDATION_LAYERS.data();
@@ -420,12 +427,6 @@ CreateDevice()
 
    createInfo.enabledExtensionCount = static_cast< uint32_t >(DEVICE_EXTENSIONS.size());
    createInfo.ppEnabledExtensionNames = DEVICE_EXTENSIONS.data();
-
-   if constexpr (ENABLE_VALIDATION)
-   {
-      createInfo.enabledLayerCount = static_cast< uint32_t >(VALIDATION_LAYERS.size());
-      createInfo.ppEnabledLayerNames = VALIDATION_LAYERS.data();
-   }
 
    vk_check_error(vkCreateDevice(Data::vk_physicalDevice, &createInfo, nullptr, &Data::vk_device),
                   "failed to create logical device!");

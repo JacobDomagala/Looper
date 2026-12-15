@@ -16,6 +16,15 @@ target_include_directories(${MODULE_NAME} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "
 
 # Load all TPLs
 find_package(Vulkan REQUIRED)
+# The SDK environment used to build Looper may be absent when launching it.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    get_filename_component(vulkan_bin "${Vulkan_GLSLC_EXECUTABLE}" DIRECTORY)
+    get_filename_component(vulkan_layers "${vulkan_bin}/../share/vulkan/explicit_layer.d" ABSOLUTE)
+    if(EXISTS "${vulkan_layers}/VkLayer_khronos_validation.json")
+        target_compile_definitions(${MODULE_NAME} PRIVATE LOOPER_VULKAN_LAYER_DIR="${vulkan_layers}")
+    endif()
+endif()
+
 # fmt 11.1 fixes C++20 consteval compilation with Clang 20.
 find_package(fmt 11.1.4 REQUIRED)
 find_package(glfw3 REQUIRED)
