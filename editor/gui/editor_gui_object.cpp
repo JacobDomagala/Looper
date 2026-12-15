@@ -441,11 +441,13 @@ EditorGUI::RenderGameObjectContent()
       const auto sectionSize = ImGui::GetContentRegionAvail();
       const auto currentPos = ImGui::GetCursorScreenPos();
       ImGui::SetCursorScreenPos(ImVec2(currentPos.x + (sectionSize.x / 4.0f), currentPos.y));
+      const auto uvRect = gameObject.GetSprite().GetSheetUVRect();
       ImGui::Image(
          static_cast< ImTextureID >(GetDescriptor(gameObject.GetSprite().GetTexture()->GetID(),
                                                   renderer::EditorData::descriptorPool_,
                                                   renderer::EditorData::descriptorSetLayout_)),
-         {glm::min(sectionSize.x, 128.0f), glm::min(sectionSize.x, 128.0f)});
+         {glm::min(sectionSize.x, 128.0f), glm::min(sectionSize.x, 128.0f)},
+         ImVec2(uvRect.x, uvRect.y), ImVec2(uvRect.z, uvRect.w));
 
       if (ImGui::BeginTable("TextureInfoTable", 3))
       {
@@ -472,14 +474,14 @@ EditorGUI::RenderGameObjectContent()
                ImGui::InputText("##Texture", sprite.GetTextureName().data(),
                                 sprite.GetTextureName().size(), ImGuiInputTextFlags_ReadOnly);
             },
-            [&sprite] {
+            [&gameObject] {
                if (ImGui::Button(ICON_FA_PENCIL "##ChangeTextureButton"))
                {
                   auto const textureName = FileManager::FileDialog(
                      IMAGES_DIR, {{"PNG texture", "png"}, {"JPEG texture", "jpg"}}, false);
                   if (!textureName.empty())
                   {
-                     sprite.SetTextureFromFile(textureName);
+                     gameObject.SetBaseTexture(textureName);
                   }
                }
             }
@@ -490,6 +492,11 @@ EditorGUI::RenderGameObjectContent()
    }
 
    RenderLightingControls({&currentlySelectedGameObject_, 1});
+
+   {
+      auto& gameObject = currentLevel_->GetGameObjectRef(currentlySelectedGameObject_);
+      RenderSpriteAnimationControls(gameObject);
+   }
 
    if (Object::GetTypeFromID(currentlySelectedGameObject_) == ObjectType::ENEMY)
    {
@@ -623,6 +630,206 @@ EditorGUI::RenderGameObjectContent()
                });
             }
          }
+      }
+   }
+}
+
+void
+EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
+{
+   BlankLine();
+
+   if (gameObject.HasSpriteAnimation())
+   {
+      ImGui::SetNextItemOpen(true, ImGuiCond_FirstUseEver);
+   }
+
+   if (!ImGui::CollapsingHeader("Sprite Animation"))
+   {
+      return;
+   }
+
+   auto config = gameObject.GetSpriteAnimationConfig();
+   const auto availableSheets = SpriteAnimationLibrary::DiscoverAvailableSheets();
+
+   bool enabled = config.enabled;
+   if (ImGui::Checkbox("Enable sprite animation", &enabled))
+   {
+      config.enabled = enabled;
+      if (enabled && (config.sheetPath.empty() || config.character.empty()))
+      {
+         if (const auto* detected =
+                SpriteAnimationLibrary::FindAnimationSetForTexture(gameObject.GetBaseTextureName());
+             detected != nullptr)
+         {
+            config.sheetPath = detected->sheetPath;
+            config.character = detected->characterName;
+            config.clip = detected->GetDefaultClipName();
+         }
+         else if (!availableSheets.empty())
+         {
+            config.sheetPath = availableSheets.front();
+            const auto chars = SpriteAnimationLibrary::GetCharactersInSheet(config.sheetPath);
+            if (!chars.empty())
+            {
+               config.character = chars.front();
+               if (const auto* set =
+                      SpriteAnimationLibrary::GetAnimationSet(config.sheetPath, config.character);
+                   set != nullptr)
+               {
+                  config.clip = set->GetDefaultClipName();
+               }
+            }
+         }
+      }
+      gameObject.SetSpriteAnimation(config);
+      config = gameObject.GetSpriteAnimationConfig();
+   }
+
+   if (!config.enabled)
+   {
+      if (const auto* detected =
+             SpriteAnimationLibrary::FindAnimationSetForTexture(gameObject.GetBaseTextureName());
+          detected != nullptr)
+      {
+         const auto btnLabel =
+            fmt::format("Auto-detect ({})##AutoDetectSpriteAnim", detected->characterName);
+         if (ImGui::Button(btnLabel.c_str()))
+         {
+            config.enabled = true;
+            config.sheetPath = detected->sheetPath;
+            config.character = detected->characterName;
+            config.clip = detected->GetDefaultClipName();
+            config.playing = true;
+            gameObject.SetSpriteAnimation(config);
+         }
+      }
+      return;
+   }
+
+   if (ImGui::BeginTable("SpriteAnimationTable", 2))
+   {
+      CreateActionRowLabel("Sheet", [&] {
+         FillWidth();
+         const char* preview = config.sheetPath.empty() ? "<None>" : config.sheetPath.c_str();
+         if (ImGui::BeginCombo("##SpriteAnimSheet", preview))
+         {
+            for (const auto& sheet : availableSheets)
+            {
+               if (ImGui::Selectable(sheet.c_str(), sheet == config.sheetPath))
+               {
+                  config.sheetPath = sheet;
+                  const auto chars = SpriteAnimationLibrary::GetCharactersInSheet(config.sheetPath);
+                  config.character = chars.empty() ? std::string{} : chars.front();
+                  config.clip.clear();
+                  gameObject.SetSpriteAnimation(config);
+                  config = gameObject.GetSpriteAnimationConfig();
+               }
+            }
+            ImGui::EndCombo();
+         }
+      });
+
+      const auto characters = SpriteAnimationLibrary::GetCharactersInSheet(config.sheetPath);
+      CreateActionRowLabel("Character", [&] {
+         FillWidth();
+         const char* preview = config.character.empty() ? "<None>" : config.character.c_str();
+         if (ImGui::BeginCombo("##SpriteAnimCharacter", preview))
+         {
+            for (const auto& character : characters)
+            {
+               if (ImGui::Selectable(character.c_str(), character == config.character))
+               {
+                  config.character = character;
+                  config.clip.clear();
+                  gameObject.SetSpriteAnimation(config);
+                  config = gameObject.GetSpriteAnimationConfig();
+               }
+            }
+            ImGui::EndCombo();
+         }
+      });
+
+      if (gameObject.HasSpriteAnimation())
+      {
+         auto& animator = gameObject.GetSpriteAnimator();
+         const auto* animSet = animator.GetAnimationSet();
+         const auto* currentClip = animator.GetCurrentClip();
+
+         CreateActionRowLabel("Clip", [&] {
+            FillWidth();
+            const char* preview = currentClip != nullptr ? currentClip->name.c_str() : "<None>";
+            if (ImGui::BeginCombo("##SpriteAnimClip", preview))
+            {
+               for (const auto& clip : animSet->clips)
+               {
+                  const auto label =
+                     fmt::format("{} ({}f, {:.0f} fps)", clip.name, clip.frameCount, clip.fps);
+                  const bool selected = currentClip != nullptr && currentClip->name == clip.name;
+                  if (ImGui::Selectable(label.c_str(), selected))
+                  {
+                     animator.SetDefaultClip(clip.name);
+                     gameObject.ApplySpriteAnimationFrame();
+                  }
+               }
+               ImGui::EndCombo();
+            }
+         });
+
+         CreateActionRowLabel("Speed", [&] {
+            FillWidth();
+            float speed = animator.GetConfig().speed;
+            if (ImGui::SliderFloat("##SpriteAnimSpeed", &speed, 0.0f, 3.0f, "%.2fx"))
+            {
+               animator.SetSpeed(speed);
+            }
+         });
+
+         CreateActionRowLabel("Auto-play", [&] {
+            bool defaultPlaying = animator.GetConfig().playing;
+            if (ImGui::Checkbox("##SpriteAnimAutoPlay", &defaultPlaying))
+            {
+               animator.SetDefaultPlaying(defaultPlaying);
+            }
+         });
+      }
+
+      ImGui::EndTable();
+   }
+
+   if (gameObject.HasSpriteAnimation())
+   {
+      auto& animator = gameObject.GetSpriteAnimator();
+      const auto* currentClip = animator.GetCurrentClip();
+      const auto* animSet = animator.GetAnimationSet();
+
+      const bool isPlaying = animator.IsPlaying();
+      if (ImGui::Button(isPlaying ? "Pause##SpriteAnimPlay" : "Play##SpriteAnimPlay"))
+      {
+         animator.SetPlaying(!isPlaying);
+      }
+      ImGui::SameLine();
+      if (ImGui::Button("Restart##SpriteAnimRestart"))
+      {
+         animator.RestartClip();
+         gameObject.ApplySpriteAnimationFrame();
+      }
+
+      if (currentClip != nullptr && currentClip->frameCount > 0U)
+      {
+         auto frameIdx = static_cast< int32_t >(animator.GetCurrentFrameInClip());
+         const auto maxFrame = static_cast< int32_t >(currentClip->frameCount - 1U);
+         if (ImGui::SliderInt("Frame##SpriteAnimFrame", &frameIdx, 0, maxFrame))
+         {
+            animator.SetFrameInClip(static_cast< uint32_t >(frameIdx));
+            gameObject.ApplySpriteAnimationFrame();
+         }
+
+         const auto info = fmt::format("{}x{} atlas | {:.0f} fps | {} | scale {:.2f}x",
+                                       animSet->columns, animSet->rows, currentClip->fps,
+                                       currentClip->loop ? "loop" : "one-shot",
+                                       animSet->sizeMultiplier);
+         ImGui::TextDisabled("%s", info.c_str());
       }
    }
 }

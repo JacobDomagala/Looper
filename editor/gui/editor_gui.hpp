@@ -107,6 +107,9 @@ class EditorGUI : public InputListener
    RenderLightingControls(std::span< const Object::ID > objectIDs);
 
    void
+   RenderSpriteAnimationControls(GameObject& gameObject);
+
+   void
    RenderCreateNewLevelWindow();
 
    void

@@ -213,6 +213,14 @@ EditorGUI::RenderLevelMenu() // NOLINT
          }
       });
 
+      CreateActionRowLabel("Animate sprites", [this] {
+         auto animateSprites = parent_.GetPreviewSpriteAnimations();
+         if (ImGui::Checkbox("##Animate sprites", &animateSprites))
+         {
+            parent_.SetPreviewSpriteAnimations(animateSprites);
+         }
+      });
+
       CreateActionRowLabel(
          "RenderLayer", [this] {
             const auto items = std::to_array< std::string >(

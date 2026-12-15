@@ -122,6 +122,12 @@ class Editor : public Application
    GetRenderNodes() const;
 
    void
+   SetPreviewSpriteAnimations(bool preview);
+
+   [[nodiscard]] bool
+   GetPreviewSpriteAnimations() const;
+
+   void
    DrawGrid() const;
 
    void
@@ -297,6 +303,7 @@ class Editor : public Application
    Object::ID currentSelectedEditorObject_ = Object::INVALID_ID;
 
    bool renderPathfinderNodes_ = false;
+   bool previewSpriteAnimations_ = true;
 
    uint32_t numPathfinderNodes_ = {};
 

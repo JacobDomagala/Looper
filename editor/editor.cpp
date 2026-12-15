@@ -15,7 +15,10 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <vulkan/vulkan.h>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
+#include <numbers>
 #include <set>
 #include <string>
 
@@ -1340,9 +1343,10 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       const auto& position = object.GetPosition();
       const auto& size = object.GetSize();
       const auto hasCollision = object.GetHasCollision();
-      const auto& textureName = object.GetSprite().GetTextureName();
+      const auto textureName = object.GetBaseTextureName();
       const auto rotation = object.GetSprite().GetRotation();
       const auto lighting = object.GetSprite().GetLightingMaterial();
+      const auto spriteAnimation = object.GetSpriteAnimationConfig();
 
       auto const newObjectID =
          currentLevel_->AddGameObject(Object::GetTypeFromID(objectToCopy), position + offset);
@@ -1356,8 +1360,12 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       auto& newObject = currentLevel_->GetGameObjectRef(newObjectID);
       newObject.SetSize(size);
       newObject.SetHasCollision(hasCollision);
-      newObject.GetSprite().SetTextureFromFile(textureName);
+      newObject.SetBaseTexture(textureName);
       newObject.GetSprite().SetLightingMaterial(lighting);
+      if (spriteAnimation.enabled || !spriteAnimation.sheetPath.empty())
+      {
+         newObject.SetSpriteAnimation(spriteAnimation);
+      }
       newObject.Rotate(rotation);
 
       gui_.ObjectUpdated(newObjectID);
@@ -1447,6 +1455,18 @@ Editor::GetRenderNodes() const
 }
 
 void
+Editor::SetPreviewSpriteAnimations(bool preview)
+{
+   previewSpriteAnimations_ = preview;
+}
+
+bool
+Editor::GetPreviewSpriteAnimations() const
+{
+   return previewSpriteAnimations_;
+}
+
+void
 Editor::SetRenderAnimationPoints(bool render)
 {
    auto& animatable =
@@ -1466,6 +1486,14 @@ Editor::SetLockAnimationPoints(bool lock)
 void
 Editor::Update()
 {
+   const auto clampedDelta =
+      time::milliseconds(std::clamp(deltaTime_.count(), 0.0f, 100.0f));
+
+   if (levelLoaded_ && previewSpriteAnimations_ && currentLevel_)
+   {
+      currentLevel_->UpdateSpriteAnimations(clampedDelta);
+   }
+
    if (animateGameObject_ && currentSelectedGameObject_ != Object::INVALID_ID)
    {
       auto& objectBase = currentLevel_->GetObjectRef(currentSelectedGameObject_);
@@ -1475,13 +1503,21 @@ Editor::Update()
 
       if (glm::length(moveBy) > 0.0f)
       {
-         const auto prevPosition = gameObject.GetPreviousPosition();
-         const auto direction = gameObject.GetPosition() - prevPosition;
-
-         const auto viewAngle = glm::atan(direction.y, direction.x);
+         const float rawAngle =
+            glm::atan(moveBy.y, moveBy.x) - gameObject.GetForwardAngleOffset();
+         const float viewAngle = std::remainder(rawAngle, 2.0f * std::numbers::pi_v< float >);
 
          gameObject.Rotate(viewAngle);
          gameObject.Move(moveBy);
+
+         if (gameObject.HasSpriteAnimation())
+         {
+            if (!gameObject.GetSpriteAnimator().SetClip("Walk"))
+            {
+               gameObject.GetSpriteAnimator().SetClip("Cruise");
+            }
+            gameObject.ApplySpriteAnimationFrame();
+         }
 
          if (currentSelectedEditorObject_ == Object::INVALID_ID)
          {
@@ -1491,6 +1527,11 @@ Editor::Update()
       else if (animatable.AnimationFinished())
       {
          animateGameObject_ = false;
+         if (gameObject.HasSpriteAnimation())
+         {
+            gameObject.GetSpriteAnimator().SetClip(gameObject.GetSpriteAnimationConfig().clip);
+            gameObject.ApplySpriteAnimationFrame();
+         }
       }
    }
 
