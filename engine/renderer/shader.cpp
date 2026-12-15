@@ -168,12 +168,23 @@ QuadShader::CreateDescriptorSets()
 
 
 void
-QuadShader::UpdateDescriptorSets()
+QuadShader::UpdateDescriptorSet(uint32_t frame)
 {
    auto& renderData = renderer::Data::renderData_.at(GetCurrentlyBoundType());
+   if (frame >= renderData.descriptorSets.size() || frame >= renderData.uniformBuffers.size()
+       || renderData.descriptorSets.at(frame) == VK_NULL_HANDLE
+       || renderData.uniformBuffers.at(frame).buffer_ == VK_NULL_HANDLE
+       || renderData.ssbo.at(frame).buffer_ == VK_NULL_HANDLE)
+   {
+      return;
+   }
 
    // Explicit copy
    auto viewAndSamplers = TextureLibrary::GetViewSamplerPairs();
+   if (viewAndSamplers.empty())
+   {
+      return;
+   }
 
    // Fill all MAX_NUM_TEXTURES ImageViews
    for (size_t i = viewAndSamplers.size(); i < MAX_NUM_TEXTURES; ++i)
@@ -193,73 +204,78 @@ QuadShader::UpdateDescriptorSets()
                              return descriptoInfo;
                           });
 
-   for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; frame++)
+   VkDescriptorBufferInfo bufferInfo{};
+   bufferInfo.buffer = renderData.uniformBuffers.at(frame).buffer_;
+   bufferInfo.offset = 0;
+   bufferInfo.range = sizeof(UniformBufferObject);
+
+   VkDescriptorBufferInfo instanceBufferInfo = {};
+   instanceBufferInfo.buffer = renderData.ssbo.at(frame).buffer_;
+   instanceBufferInfo.offset = 0;
+   instanceBufferInfo.range = renderData.ssbo.at(frame).bufferSize_;
+
+   const auto irradianceInfo = renderData.radianceCascades.GetIrradiance(frame);
+   const auto irradianceDirXInfo = renderData.radianceCascades.GetIrradianceDirX(frame);
+   const auto irradianceDirYInfo = renderData.radianceCascades.GetIrradianceDirY(frame);
+   std::array< VkWriteDescriptorSet, 6 > descriptorWrites = {};
+
+   descriptorWrites.at(0).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+   descriptorWrites.at(0).dstSet = renderData.descriptorSets.at(frame);
+   descriptorWrites.at(0).dstBinding = 0;
+   descriptorWrites.at(0).dstArrayElement = 0;
+   descriptorWrites.at(0).descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+   descriptorWrites.at(0).descriptorCount = 1;
+   descriptorWrites.at(0).pBufferInfo = &bufferInfo;
+
+   descriptorWrites.at(1).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+   descriptorWrites.at(1).dstSet = renderData.descriptorSets.at(frame);
+   descriptorWrites.at(1).dstBinding = 1;
+   descriptorWrites.at(1).dstArrayElement = 0;
+   descriptorWrites.at(1).descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+   descriptorWrites.at(1).descriptorCount = 1;
+   descriptorWrites.at(1).pBufferInfo = &instanceBufferInfo;
+
+   descriptorWrites.at(2).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+   descriptorWrites.at(2).dstSet = renderData.descriptorSets.at(frame);
+   descriptorWrites.at(2).dstBinding = 2;
+   descriptorWrites.at(2).dstArrayElement = 0;
+   descriptorWrites.at(2).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   descriptorWrites.at(2).descriptorCount = static_cast< uint32_t >(viewAndSamplers.size());
+   descriptorWrites.at(2).pImageInfo = descriptorImageInfos.data();
+
+   descriptorWrites.at(3).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+   descriptorWrites.at(3).dstSet = renderData.descriptorSets.at(frame);
+   descriptorWrites.at(3).dstBinding = 3;
+   descriptorWrites.at(3).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   descriptorWrites.at(3).descriptorCount = 1;
+   descriptorWrites.at(3).pImageInfo = &irradianceInfo;
+
+   descriptorWrites.at(4).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+   descriptorWrites.at(4).dstSet = renderData.descriptorSets.at(frame);
+   descriptorWrites.at(4).dstBinding = 4;
+   descriptorWrites.at(4).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   descriptorWrites.at(4).descriptorCount = 1;
+   descriptorWrites.at(4).pImageInfo = &irradianceDirXInfo;
+
+   descriptorWrites.at(5).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+   descriptorWrites.at(5).dstSet = renderData.descriptorSets.at(frame);
+   descriptorWrites.at(5).dstBinding = 5;
+   descriptorWrites.at(5).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   descriptorWrites.at(5).descriptorCount = 1;
+   descriptorWrites.at(5).pImageInfo = &irradianceDirYInfo;
+
+   vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(descriptorWrites.size()),
+                          descriptorWrites.data(), 0, nullptr);
+   renderData.descriptorDirty.at(frame) = false;
+}
+
+void
+QuadShader::UpdateDescriptorSets()
+{
+   for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; ++frame)
    {
       WaitForFence(frame);
-
-      VkDescriptorBufferInfo bufferInfo{};
-      bufferInfo.buffer = renderData.uniformBuffers.at(frame).buffer_;
-      bufferInfo.offset = 0;
-      bufferInfo.range = sizeof(UniformBufferObject);
-
-
-      VkDescriptorBufferInfo instanceBufferInfo = {};
-      instanceBufferInfo.buffer = renderData.ssbo.at(frame).buffer_;
-      instanceBufferInfo.offset = 0;
-      instanceBufferInfo.range = renderData.ssbo.at(frame).bufferSize_;
-
-      const auto irradianceInfo = renderData.radianceCascades.GetIrradiance(frame);
-      const auto irradianceDirXInfo = renderData.radianceCascades.GetIrradianceDirX(frame);
-      const auto irradianceDirYInfo = renderData.radianceCascades.GetIrradianceDirY(frame);
-      std::array< VkWriteDescriptorSet, 6 > descriptorWrites = {};
-
-      descriptorWrites.at(0).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-      descriptorWrites.at(0).dstSet = renderData.descriptorSets.at(frame);
-      descriptorWrites.at(0).dstBinding = 0;
-      descriptorWrites.at(0).dstArrayElement = 0;
-      descriptorWrites.at(0).descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-      descriptorWrites.at(0).descriptorCount = 1;
-      descriptorWrites.at(0).pBufferInfo = &bufferInfo;
-
-      descriptorWrites.at(1).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-      descriptorWrites.at(1).dstSet = renderData.descriptorSets.at(frame);
-      descriptorWrites.at(1).dstBinding = 1;
-      descriptorWrites.at(1).dstArrayElement = 0;
-      descriptorWrites.at(1).descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-      descriptorWrites.at(1).descriptorCount = 1;
-      descriptorWrites.at(1).pBufferInfo = &instanceBufferInfo;
-
-      descriptorWrites.at(2).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-      descriptorWrites.at(2).dstSet = renderData.descriptorSets.at(frame);
-      descriptorWrites.at(2).dstBinding = 2;
-      descriptorWrites.at(2).dstArrayElement = 0;
-      descriptorWrites.at(2).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-      descriptorWrites.at(2).descriptorCount = static_cast< uint32_t >(viewAndSamplers.size());
-      descriptorWrites.at(2).pImageInfo = descriptorImageInfos.data();
-
-      descriptorWrites.at(3).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-      descriptorWrites.at(3).dstSet = renderData.descriptorSets.at(frame);
-      descriptorWrites.at(3).dstBinding = 3;
-      descriptorWrites.at(3).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-      descriptorWrites.at(3).descriptorCount = 1;
-      descriptorWrites.at(3).pImageInfo = &irradianceInfo;
-
-      descriptorWrites.at(4).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-      descriptorWrites.at(4).dstSet = renderData.descriptorSets.at(frame);
-      descriptorWrites.at(4).dstBinding = 4;
-      descriptorWrites.at(4).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-      descriptorWrites.at(4).descriptorCount = 1;
-      descriptorWrites.at(4).pImageInfo = &irradianceDirXInfo;
-
-      descriptorWrites.at(5).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-      descriptorWrites.at(5).dstSet = renderData.descriptorSets.at(frame);
-      descriptorWrites.at(5).dstBinding = 5;
-      descriptorWrites.at(5).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-      descriptorWrites.at(5).descriptorCount = 1;
-      descriptorWrites.at(5).pImageInfo = &irradianceDirYInfo;
-
-      vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(descriptorWrites.size()),
-                             descriptorWrites.data(), 0, nullptr);
+      UpdateDescriptorSet(frame);
    }
 }
 

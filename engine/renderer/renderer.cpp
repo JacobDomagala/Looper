@@ -26,12 +26,9 @@ namespace looper::renderer {
 
 namespace {
 bool initialized_ = false;
-bool updateDescriptors_ = false;
 
 bool updateVertexBuffer_ = false;
-std::vector< uint32_t > updatedObjects_ = {};
 std::vector< int32_t > renderLayersChanged_ = {};
-bool updatePerInstanceBuffer_ = false;
 
 VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo_ = {};
 
@@ -884,7 +881,10 @@ GetCurrentlyBoundType()
 void
 UpdateDescriptors()
 {
-   updateDescriptors_ = true;
+   for (auto& [appType, renderData] : Data::renderData_)
+   {
+      renderData.descriptorDirty.fill(true);
+   }
 }
 
 namespace {
@@ -905,6 +905,7 @@ CreateUniformBuffer()
       ubo = Buffer::CreateBuffer(bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
                                  VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
                                     | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+      ubo.Map();
    }
 }
 
@@ -925,6 +926,21 @@ CreatePerInstanceBuffer()
       sbo = Buffer::CreateBuffer(SSBObufferSize, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                  VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
                                     | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+      sbo.Map();
+
+      // Seed active layer ranges so recreated SSBOs start synchronized with CPU state.
+      auto* dest = static_cast< PerInstanceBuffer* >(sbo.mappedMemory_);
+      for (size_t layer = 0; layer < NUM_LAYERS; ++layer)
+      {
+         const auto count = renderData.numMeshes.at(layer);
+         if (count > 0U)
+         {
+            const size_t baseIdx = layer * MAX_SPRITES_PER_LAYER;
+            memcpy(dest + baseIdx, renderData.perInstance.data() + baseIdx,
+                   static_cast< size_t >(count) * sizeof(PerInstanceBuffer));
+         }
+      }
+      renderData.dirtyInstances.at(frame).clear();
    }
 }
 
@@ -932,64 +948,58 @@ void
 UpdateUniformBuffer()
 {
    auto& renderData = Data::renderData_.at(boundApplication_);
+   const uint32_t frame = Data::currentFrame_;
 
-   for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; ++frame)
+   UniformBufferObject tmpUBO = {};
+   tmpUBO.view = renderData.viewMat;
+   tmpUBO.proj = renderData.projMat;
+   const auto lighting = SanitizeLighting(renderData.lighting);
+   tmpUBO.lighting = {lighting.enabled ? 1.0f : 0.0f, lighting.ambient, lighting.intensity,
+                      GetLightingCoverageScale(lighting)};
+   const auto layout =
+      GetCascadeLayout(renderData.swapChainExtent.width, renderData.swapChainExtent.height);
+   const auto capture = GetLightingCapture(tmpUBO.proj * tmpUBO.view, layout, lighting);
+   tmpUBO.viewport = {static_cast< float >(renderData.swapChainExtent.width),
+                      static_cast< float >(renderData.swapChainExtent.height), capture.uvOffset.x,
+                      capture.uvOffset.y};
+
+   auto& ubo = renderData.uniformBuffers.at(frame);
+   if (!ubo.mapped_)
    {
-      vkWaitForFences(Data::vk_device, 1, &inFlightFences_.at(frame), VK_TRUE, UINT64_MAX);
-
-      UniformBufferObject tmpUBO = {};
-
-      tmpUBO.view = renderData.viewMat;
-      tmpUBO.proj = renderData.projMat;
-      const auto lighting = SanitizeLighting(renderData.lighting);
-      tmpUBO.lighting = {lighting.enabled ? 1.0f : 0.0f, lighting.ambient, lighting.intensity,
-                         GetLightingCoverageScale(lighting)};
-      const auto layout =
-         GetCascadeLayout(renderData.swapChainExtent.width, renderData.swapChainExtent.height);
-      const auto capture = GetLightingCapture(tmpUBO.proj * tmpUBO.view, layout, lighting);
-      tmpUBO.viewport = {static_cast< float >(renderData.swapChainExtent.width),
-                         static_cast< float >(renderData.swapChainExtent.height),
-                         capture.uvOffset.x, capture.uvOffset.y};
-
-      auto const& ubo = renderData.uniformBuffers.at(frame);
-
-      void* data = nullptr;
-      vmaMapMemory(Data::vk_hAllocator, ubo.allocation_, &data);
-      memcpy(data, &tmpUBO, sizeof(tmpUBO));
-      vmaUnmapMemory(Data::vk_hAllocator, ubo.allocation_);
+      ubo.Map();
    }
+   memcpy(ubo.mappedMemory_, &tmpUBO, sizeof(tmpUBO));
 }
 } // namespace
 
 void
 UpdatePerInstanceBuffer()
 {
-   if (updatePerInstanceBuffer_ and not updatedObjects_.empty())
+   auto& renderData = Data::renderData_.at(boundApplication_);
+   const uint32_t frame = Data::currentFrame_;
+   auto& dirty = renderData.dirtyInstances.at(frame);
+   if (dirty.empty())
    {
-      const auto& renderData = Data::renderData_.at(boundApplication_);
-
-      for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; ++frame)
-      {
-         vkWaitForFences(Data::vk_device, 1, &inFlightFences_.at(frame), VK_TRUE, UINT64_MAX);
-
-         auto const& ssbo = renderData.ssbo.at(frame);
-
-         void* data = nullptr;
-         vmaMapMemory(Data::vk_hAllocator, ssbo.allocation_, &data);
-
-         for (const auto object : updatedObjects_)
-         {
-            // NOLINTNEXTLINE
-            PerInstanceBuffer* offset = reinterpret_cast< PerInstanceBuffer* >(data) + object;
-            memcpy(offset, renderData.perInstance.data() + object, sizeof(PerInstanceBuffer));
-         }
-
-         vmaUnmapMemory(Data::vk_hAllocator, ssbo.allocation_);
-      }
-
-      updatedObjects_.clear();
-      updatePerInstanceBuffer_ = false;
+      return;
    }
+
+   auto& ssbo = renderData.ssbo.at(frame);
+   if (ssbo.buffer_ == VK_NULL_HANDLE)
+   {
+      return;
+   }
+   if (!ssbo.mapped_)
+   {
+      ssbo.Map();
+   }
+
+   auto* dest = static_cast< PerInstanceBuffer* >(ssbo.mappedMemory_);
+   for (const auto object : dirty)
+   {
+      dest[object] = renderData.perInstance.at(object);
+   }
+
+   dirty.clear();
 }
 
 namespace {
@@ -1044,10 +1054,10 @@ DestroyPipeline()
 void
 UpdateData()
 {
-   if (updateDescriptors_)
+   auto& renderData = Data::renderData_.at(boundApplication_);
+   if (renderData.descriptorDirty.at(Data::currentFrame_))
    {
-      QuadShader::UpdateDescriptorSets();
-      updateDescriptors_ = false;
+      QuadShader::UpdateDescriptorSet(Data::currentFrame_);
    }
 
    UpdateUniformBuffer();
@@ -1095,8 +1105,10 @@ MeshDeleted(const RenderInfo& renderInfo)
       vertex = Vertex{};
    }
 
-   updatePerInstanceBuffer_ = true;
-   updatedObjects_.push_back(static_cast< uint32_t >(renderInfo.idx));
+   for (auto& dirty : renderData->dirtyInstances)
+   {
+      dirty.push_back(static_cast< uint32_t >(renderInfo.idx));
+   }
 
    updateVertexBuffer_ = true;
    renderLayersChanged_.push_back(renderInfo.layer);
@@ -1172,8 +1184,11 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
    object.texSamples.z = ids.at(2) >= 0 ? static_cast< float >(ids.at(2) + 1) : 0.0f;
    object.texSamples.w = PackSpriteSheetFrame(sheetFrame);
 
-   updatePerInstanceBuffer_ = true;
-   updatedObjects_.push_back(idx);
+   auto& renderData = Data::renderData_[boundApplication_];
+   for (auto& dirty : renderData.dirtyInstances)
+   {
+      dirty.push_back(idx);
+   }
 }
 
 void
@@ -1220,19 +1235,20 @@ UpdateLineData(uint32_t startingLine)
    const auto lastLine = (EditorData::curDynLineIdx / VERTICES_PER_LINE) + EditorData::numGridLines;
    const auto numLines = lastLine - startingLine;
 
-   if (numLines)
+   if (numLines && EditorData::lineVertexBuffer.buffer_ != VK_NULL_HANDLE)
    {
       const auto bufferSize = numLines * sizeof(LineVertex) * VERTICES_PER_LINE;
       const auto offset = startingLine * sizeof(LineVertex) * VERTICES_PER_LINE;
 
-      void* data = nullptr;
-      vmaMapMemory(Data::vk_hAllocator, EditorData::lineVertexBuffer.allocation_, &data);
-      char* dest = static_cast< char* >(data) + offset;
+      if (!EditorData::lineVertexBuffer.mapped_)
+      {
+         EditorData::lineVertexBuffer.Map();
+      }
+      auto* dest = static_cast< char* >(EditorData::lineVertexBuffer.mappedMemory_) + offset;
       memcpy(dest,
              EditorData::lineVertices_.data()
                 + (static_cast< size_t >(startingLine) * VERTICES_PER_LINE),
              bufferSize);
-      vmaUnmapMemory(Data::vk_hAllocator, EditorData::lineVertexBuffer.allocation_);
    }
 }
 
@@ -1243,6 +1259,7 @@ SetupLineData()
       sizeof(LineVertex) * MAX_NUM_LINES * 2,
       VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
       VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+   EditorData::lineVertexBuffer.Map();
 
    EditorData::lineIndexBuffer =
       CreateIndexBuffer< INDICES_PER_LINE >(EditorData::lineIndices_, MAX_NUM_LINES);
@@ -1310,7 +1327,9 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
       {
          renderData.uniformBuffers.at(i).Destroy();
          renderData.ssbo.at(i).Destroy();
+         renderData.dirtyInstances.at(i).clear();
       }
+      renderData.descriptorDirty.fill(false);
 
       if (type == ApplicationType::EDITOR)
       {
@@ -1432,13 +1451,14 @@ CreateRenderPipeline()
 void
 Render(Application* app)
 {
+   // Wait once for only the current frame slot so the other in-flight frame can keep running on GPU.
+   vkWaitForFences(Data::vk_device, 1, &inFlightFences_.at(Data::currentFrame_), VK_TRUE,
+                   UINT64_MAX);
+
    // Submit current transforms/materials before the lighting and main scene passes.
    app->PrepareRender();
    UpdateData();
    auto const& renderData = Data::renderData_.at(boundApplication_);
-
-   vkWaitForFences(Data::vk_device, 1, &inFlightFences_.at(Data::currentFrame_), VK_TRUE,
-                   UINT64_MAX);
 
    uint32_t imageIndex = {};
    vkAcquireNextImageKHR(Data::vk_device, renderData.swapChain, UINT64_MAX,

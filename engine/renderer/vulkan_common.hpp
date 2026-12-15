@@ -188,6 +188,8 @@ struct RenderData
    // SSBO (PerInstanceBuffer)
    std::vector< PerInstanceBuffer > perInstance = {};
    std::array< Buffer, MAX_FRAMES_IN_FLIGHT > ssbo = {};
+   std::array< std::vector< uint32_t >, MAX_FRAMES_IN_FLIGHT > dirtyInstances = {};
+   std::array< bool, MAX_FRAMES_IN_FLIGHT > descriptorDirty = {};
 
    // UBO (UniformBufferObject)
    std::vector< Buffer > uniformBuffers{MAX_FRAMES_IN_FLIGHT};
