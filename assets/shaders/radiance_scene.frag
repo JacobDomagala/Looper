@@ -14,7 +14,10 @@ layout(location = 0) in VS_OUT
 {
     vec4 fColor;
     vec2 fTexCoord;
+    vec2 fMaskCoord;
     vec2 fPrevLightUV;
+    flat vec4 fAtlasCell;
+    flat float fIsAtlas;
     flat int fDiffSampl;
     flat int fExtraSampl;
     flat vec4 fEmissionOpacity;
@@ -25,8 +28,15 @@ layout(location = 0) out vec4 outScene;
 
 void main()
 {
-    vec4 surface = fs_in.fColor * texture(textures[fs_in.fDiffSampl], fs_in.fTexCoord)
-                               * texture(textures[fs_in.fExtraSampl], fs_in.fTexCoord);
+    vec2 uv = fs_in.fTexCoord;
+    if (fs_in.fIsAtlas > 0.5)
+    {
+        vec2 texSize = vec2(textureSize(textures[fs_in.fDiffSampl], 0));
+        vec2 halfTexel = 0.5 / max(texSize, vec2(1.0));
+        uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
+    }
+    vec4 surface = fs_in.fColor * texture(textures[fs_in.fDiffSampl], uv)
+                               * texture(textures[fs_in.fExtraSampl], fs_in.fMaskCoord);
     vec3 emission = max(fs_in.fEmissionOpacity.rgb, vec3(0.0));
     float opacity = clamp(fs_in.fEmissionOpacity.a, 0.0, 1.0);
     bool hasEmission = any(greaterThan(emission, vec3(0.0)));

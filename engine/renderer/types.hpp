@@ -79,10 +79,70 @@ struct UniformBufferObject
    glm::vec4 viewport = {}; // viewport size, lighting capture UV offset
 };
 
+struct SpriteSheetFrame
+{
+   uint32_t columns = 1;
+   uint32_t rows = 1;
+   uint32_t frameIndex = 0;
+
+   [[nodiscard]] constexpr bool
+   IsAtlas() const
+   {
+      return columns > 1U || rows > 1U;
+   }
+
+   [[nodiscard]] constexpr bool
+   operator==(const SpriteSheetFrame&) const = default;
+};
+
+[[nodiscard]] constexpr float
+PackSpriteSheetFrame(const SpriteSheetFrame& frame)
+{
+   if (!frame.IsAtlas() || frame.columns == 0U || frame.rows == 0U)
+   {
+      return 0.0f;
+   }
+
+   constexpr uint32_t maxGridDim = 63U;
+   constexpr uint32_t maxFrameIndex = 4095U;
+   const uint32_t cols = frame.columns > maxGridDim ? maxGridDim : frame.columns;
+   const uint32_t rows = frame.rows > maxGridDim ? maxGridDim : frame.rows;
+   const uint32_t totalCells = cols * rows;
+   const uint32_t maxValidFrame = totalCells > 0U ? (totalCells - 1U) : 0U;
+   const uint32_t clampedFrame =
+      frame.frameIndex > maxValidFrame ? maxValidFrame : frame.frameIndex;
+   const uint32_t safeFrame = clampedFrame > maxFrameIndex ? maxFrameIndex : clampedFrame;
+
+   // Fits in 24 bits so IEEE-754 float represents the packed integer exactly.
+   const uint32_t packed = (safeFrame << 12U) | (rows << 6U) | cols;
+   return static_cast< float >(packed);
+}
+
+[[nodiscard]] constexpr SpriteSheetFrame
+UnpackSpriteSheetFrame(float packedValue)
+{
+   if (packedValue <= 0.5f)
+   {
+      return {};
+   }
+
+   const auto packed = static_cast< uint32_t >(packedValue + 0.5f);
+   const uint32_t cols = packed & 0x3FU;
+   const uint32_t rows = (packed >> 6U) & 0x3FU;
+   const uint32_t frame = (packed >> 12U) & 0xFFFU;
+   if (cols == 0U || rows == 0U)
+   {
+      return {};
+   }
+
+   return {.columns = cols, .rows = rows, .frameIndex = frame};
+}
+
 struct PerInstanceBuffer
 {
    alignas(16) glm::mat4 model = {};
    glm::vec4 color = {};
+   // x: diffuse ID, y: mask ID, z: normal ID + 1 (0 = none), w: packed SpriteSheetFrame (0 = full).
    glm::vec4 texSamples = {};
    // RGB: emission. W: opacity for lit sprites, -(opacity + 1) for unlit sprites.
    // Keep the stride at 112 bytes so MAX_NUM_SPRITES fits a 128 MiB storage buffer.

@@ -33,6 +33,9 @@ layout(location = 0) out VS_OUT
 {
    vec4 fColor;
    vec2 fTexCoord;
+   vec2 fMaskCoord;
+   flat vec4 fAtlasCell;
+   flat float fIsAtlas;
 
    flat int fDiffSampl;
    flat int fExtraSampl;
@@ -54,7 +57,31 @@ main(void)
    float drawID = a_texCoordDrawID.z;
    BufferData curInstanceData = Transforms[int(drawID)];
 
-   vs_out.fTexCoord = a_texCoordDrawID.xy;
+   vec2 rawUV = a_texCoordDrawID.xy;
+   vs_out.fMaskCoord = rawUV;
+   vs_out.fTexCoord = rawUV;
+   vs_out.fAtlasCell = vec4(0.0, 0.0, 1.0, 1.0);
+   vs_out.fIsAtlas = 0.0;
+
+   uint animPacked = uint(max(curInstanceData.texSamples.w, 0.0) + 0.5);
+   if (animPacked > 0u)
+   {
+      uint cols = animPacked & 0x3Fu;
+      uint rows = (animPacked >> 6u) & 0x3Fu;
+      uint frame = (animPacked >> 12u) & 0xFFFu;
+      if (cols > 0u && rows > 0u)
+      {
+         uint col = frame % cols;
+         uint row = frame / cols;
+         vec2 cellSize = vec2(1.0 / float(cols), 1.0 / float(rows));
+         vec2 cellMin = vec2(float(col), float(row)) * cellSize;
+         vec2 cellMax = cellMin + cellSize;
+         vs_out.fTexCoord = mix(cellMin, cellMax, rawUV);
+         vs_out.fAtlasCell = vec4(cellMin, cellMax);
+         vs_out.fIsAtlas = 1.0;
+      }
+   }
+
    vs_out.fColor = curInstanceData.color;
    vs_out.fEmissionOpacity = curInstanceData.emissionOpacity;
    // The sign encodes receiving light without growing the per-instance SSBO stride.

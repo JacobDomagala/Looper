@@ -1104,7 +1104,8 @@ MeshDeleted(const RenderInfo& renderInfo)
 
 RenderInfo
 MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_in,
-           const glm::mat4& modelMat, const glm::vec4& color, const LightingMaterial& material)
+           const glm::mat4& modelMat, const glm::vec4& color, const LightingMaterial& material,
+           const SpriteSheetFrame& sheetFrame)
 {
    auto* renderData = &Data::renderData_[boundApplication_];
    // convert from depth value to render layer
@@ -1147,7 +1148,7 @@ MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_
 
    ++renderData->totalNumMeshes;
 
-   SubmitMeshData(static_cast< uint32_t >(idx), textures_in, modelMat, color, material);
+   SubmitMeshData(static_cast< uint32_t >(idx), textures_in, modelMat, color, material, sheetFrame);
    updateVertexBuffer_ = true;
    renderLayersChanged_.push_back(layer);
 
@@ -1156,7 +1157,8 @@ MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_
 
 void
 SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& modelMat,
-               const glm::vec4& color, const LightingMaterial& material)
+               const glm::vec4& color, const LightingMaterial& material,
+               const SpriteSheetFrame& sheetFrame)
 {
    auto& object = Data::renderData_[boundApplication_].perInstance.at(idx);
    object.model = modelMat;
@@ -1168,7 +1170,7 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
    object.texSamples.y = static_cast< float >(ids.at(1));
    // Shift normal-map ID by +1 so zero-initialized buffers mean "no normal map".
    object.texSamples.z = ids.at(2) >= 0 ? static_cast< float >(ids.at(2) + 1) : 0.0f;
-   object.texSamples.w = ids.at(3) >= 0 ? static_cast< float >(ids.at(3) + 1) : 0.0f;
+   object.texSamples.w = PackSpriteSheetFrame(sheetFrame);
 
    updatePerInstanceBuffer_ = true;
    updatedObjects_.push_back(idx);

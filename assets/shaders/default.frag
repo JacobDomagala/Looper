@@ -21,6 +21,9 @@ layout(location = 0) in VS_OUT
 {
    vec4 fColor;
    vec2 fTexCoord;
+   vec2 fMaskCoord;
+   flat vec4 fAtlasCell;
+   flat float fIsAtlas;
 
    flat int fDiffSampl;
    flat int fExtraSampl;
@@ -54,8 +57,15 @@ vec3 toneMapFilmic(vec3 color)
 void
 main(void)
 {
-    vec4 base = texture(textures[fs_in.fDiffSampl], fs_in.fTexCoord);
-    vec4 mask = texture(textures[fs_in.fExtraSampl], fs_in.fTexCoord);
+    vec2 uv = fs_in.fTexCoord;
+    if (fs_in.fIsAtlas > 0.5)
+    {
+        vec2 texSize = vec2(textureSize(textures[fs_in.fDiffSampl], 0));
+        vec2 halfTexel = 0.5 / max(texSize, vec2(1.0));
+        uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
+    }
+    vec4 base = texture(textures[fs_in.fDiffSampl], uv);
+    vec4 mask = texture(textures[fs_in.fExtraSampl], fs_in.fMaskCoord);
     outColor = fs_in.fColor * base * mask;
     if (outColor.a <= 0.001)
         discard;
@@ -71,7 +81,15 @@ main(void)
             vec3 rad = e0;
             if (fs_in.fNormalSampl > 0)
             {
-                vec3 n = texture(textures[fs_in.fNormalSampl - 1], fs_in.fTexCoord).xyz * 2.0 - 1.0;
+                vec2 normalUV = uv;
+                if (fs_in.fIsAtlas > 0.5)
+                {
+                    vec2 normSize = vec2(textureSize(textures[fs_in.fNormalSampl - 1], 0));
+                    vec2 normHalfTexel = 0.5 / max(normSize, vec2(1.0));
+                    normalUV = clamp(fs_in.fTexCoord, fs_in.fAtlasCell.xy + normHalfTexel,
+                                     fs_in.fAtlasCell.zw - normHalfTexel);
+                }
+                vec3 n = texture(textures[fs_in.fNormalSampl - 1], normalUV).xyz * 2.0 - 1.0;
                 float nLen = length(n);
                 n = nLen > 1e-4 ? (n / nLen) : vec3(0.0, 0.0, 1.0);
                 vec2 screenN = n.x * fs_in.fScreenTangent + n.y * fs_in.fScreenBitangent;

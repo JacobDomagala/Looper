@@ -130,6 +130,19 @@ class Sprite
    void
    SetModifiers(const Modifiers& mod);
 
+   [[nodiscard]] const Modifiers&
+   GetModifiers() const;
+
+   void
+   SetSheetFrame(const SpriteSheetFrame& frame);
+
+   [[nodiscard]] const SpriteSheetFrame&
+   GetSheetFrame() const;
+
+   // Returns {uMin, vMin, uMax, vMax} for the active sprite-sheet cell (or {0, 0, 1, 1}).
+   [[nodiscard]] glm::vec4
+   GetSheetUVRect() const;
+
    [[nodiscard]] RenderInfo
    GetRenderInfo() const
    {
@@ -182,6 +195,7 @@ class Sprite
       float uniformScaleValue_ = 0.0f;
 
       Modifiers modifiers = {};
+      SpriteSheetFrame sheetFrame_ = {};
    };
 
    StateList< State > statesQueue_ = {};

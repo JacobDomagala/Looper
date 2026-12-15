@@ -83,8 +83,8 @@ Sprite::ChangeRenderLayer(int32_t newLayer)
    const auto transformMat = ComputeModelMat();
    const auto oldLayer = renderInfo_.layer;
 
-   renderInfo_ =
-      MeshLoaded(vertices_, textures_, transformMat, currentState_.color_, currentState_.lighting);
+   renderInfo_ = MeshLoaded(vertices_, textures_, transformMat, currentState_.color_,
+                            currentState_.lighting, currentState_.sheetFrame_);
    changed_ = true;
 
    SetupVertexBuffer(oldLayer);
@@ -149,8 +149,8 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
    };
 
 
-   renderInfo_ =
-      MeshLoaded(vertices_, textures_, transformMat, currentState_.color_, currentState_.lighting);
+   renderInfo_ = MeshLoaded(vertices_, textures_, transformMat, currentState_.color_,
+                            currentState_.lighting, currentState_.sheetFrame_);
 }
 
 void
@@ -189,7 +189,8 @@ Sprite::Render()
       ComputeBoundingBox();
 
       renderer::SubmitMeshData(static_cast< uint32_t >(renderInfo_.idx), textures_, transformMat,
-                               currentState_.color_, currentState_.lighting);
+                               currentState_.color_, currentState_.lighting,
+                               currentState_.sheetFrame_);
 
       changed_ = false;
    }
@@ -390,7 +391,58 @@ Sprite::Translate(const glm::vec2& translateValue)
 void
 Sprite::SetModifiers(const Modifiers& mod)
 {
-   currentState_.modifiers = mod;
+   if (currentState_.modifiers.scale != mod.scale)
+   {
+      currentState_.modifiers = mod;
+      changed_ = true;
+   }
+}
+
+const Sprite::Modifiers&
+Sprite::GetModifiers() const
+{
+   return currentState_.modifiers;
+}
+
+void
+Sprite::SetSheetFrame(const SpriteSheetFrame& frame)
+{
+   if (currentState_.sheetFrame_ != frame)
+   {
+      currentState_.sheetFrame_ = frame;
+      changed_ = true;
+   }
+}
+
+const SpriteSheetFrame&
+Sprite::GetSheetFrame() const
+{
+   return currentState_.sheetFrame_;
+}
+
+glm::vec4
+Sprite::GetSheetUVRect() const
+{
+   const auto& frame = currentState_.sheetFrame_;
+   if (!frame.IsAtlas() || frame.columns == 0U || frame.rows == 0U)
+   {
+      return {0.0f, 0.0f, 1.0f, 1.0f};
+   }
+
+   const uint32_t totalCells = frame.columns * frame.rows;
+   const uint32_t clampedFrame =
+      frame.frameIndex < totalCells ? frame.frameIndex : (totalCells - 1U);
+   const uint32_t col = clampedFrame % frame.columns;
+   const uint32_t row = clampedFrame / frame.columns;
+   const float invCols = 1.0f / static_cast< float >(frame.columns);
+   const float invRows = 1.0f / static_cast< float >(frame.rows);
+
+   return {
+      static_cast< float >(col) * invCols,
+      static_cast< float >(row) * invRows,
+      static_cast< float >(col + 1U) * invCols,
+      static_cast< float >(row + 1U) * invRows,
+   };
 }
 
 void
