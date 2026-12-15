@@ -39,7 +39,6 @@ VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo_ = {};
 VkQueue presentQueue_ = {};
 
 std::vector< VkSemaphore > imageAvailableSemaphores_ = {};
-std::vector< VkSemaphore > renderFinishedSemaphores_ = {};
 
 ApplicationType boundApplication_ = {};
 
@@ -502,6 +501,16 @@ CreateSwapchain()
    vkGetSwapchainImagesKHR(Data::vk_device, renderData.swapChain, &imageCount,
                            renderData.swapChainImages.data());
 
+   // Reacquiring an image guarantees its previous presentation has consumed the semaphore.
+   VkSemaphoreCreateInfo semaphoreInfo = {};
+   semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+   renderData.renderFinishedSemaphores.resize(imageCount);
+   for (auto& semaphore : renderData.renderFinishedSemaphores)
+   {
+      vk_check_error(vkCreateSemaphore(Data::vk_device, &semaphoreInfo, nullptr, &semaphore),
+                     "Failed to create presentation semaphore!");
+   }
+
    renderData.swapChainImageFormat = surfaceFormat.format;
    renderData.swapChainExtent = extent;
 }
@@ -822,7 +831,6 @@ CreateSyncObjects()
       return;
    }
    imageAvailableSemaphores_.resize(MAX_FRAMES_IN_FLIGHT);
-   renderFinishedSemaphores_.resize(MAX_FRAMES_IN_FLIGHT);
    inFlightFences_.resize(MAX_FRAMES_IN_FLIGHT);
 
    VkSemaphoreCreateInfo semaphoreInfo = {};
@@ -837,9 +845,6 @@ CreateSyncObjects()
       vk_check_error(vkCreateSemaphore(Data::vk_device, &semaphoreInfo, nullptr,
                                        &imageAvailableSemaphores_.at(i)),
                      fmt::format("Failed to create m_imageAvailableSemaphores[{}]!", i));
-      vk_check_error(vkCreateSemaphore(Data::vk_device, &semaphoreInfo, nullptr,
-                                       &renderFinishedSemaphores_.at(i)),
-                     fmt::format("Failed to create m_renderFinishedSemaphores[{}]!", i));
       vk_check_error(vkCreateFence(Data::vk_device, &fenceInfo, nullptr, &inFlightFences_.at(i)),
                      fmt::format("Failed to create m_inFlightFences[{}]!", i));
    }
@@ -1005,6 +1010,7 @@ DestroyPipeline()
 
    for (size_t i = 0; i < renderData.swapChainImages.size(); ++i)
    {
+      vkDestroySemaphore(Data::vk_device, renderData.renderFinishedSemaphores.at(i), nullptr);
       vkDestroyFramebuffer(Data::vk_device, renderData.swapChainFramebuffers.at(i), nullptr);
       vkDestroyImageView(Data::vk_device, renderData.swapChainImageViews.at(i), nullptr);
    }
@@ -1021,6 +1027,7 @@ DestroyPipeline()
       renderData.descriptorPool = VK_NULL_HANDLE;
    }
 
+   renderData.renderFinishedSemaphores.clear();
    renderData.swapChainImages.clear();
    renderData.swapChainImageViews.clear();
    renderData.swapChainFramebuffers.clear();
@@ -1456,7 +1463,7 @@ Render(Application* app)
    submitInfo.pCommandBuffers = &Data::commandBuffers.at(Data::currentFrame_);
 
    submitInfo.signalSemaphoreCount = 1;
-   submitInfo.pSignalSemaphores = &renderFinishedSemaphores_.at(Data::currentFrame_);
+   submitInfo.pSignalSemaphores = &renderData.renderFinishedSemaphores.at(imageIndex);
 
    vkResetFences(Data::vk_device, 1, &inFlightFences_.at(Data::currentFrame_));
 
@@ -1468,7 +1475,7 @@ Render(Application* app)
    presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 
    presentInfo.waitSemaphoreCount = 1;
-   presentInfo.pWaitSemaphores = &renderFinishedSemaphores_.at(Data::currentFrame_);
+   presentInfo.pWaitSemaphores = &renderData.renderFinishedSemaphores.at(imageIndex);
 
    presentInfo.swapchainCount = 1;
    presentInfo.pSwapchains = &renderData.swapChain;

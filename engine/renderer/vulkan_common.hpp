@@ -199,6 +199,7 @@ struct RenderData
    VkSwapchainKHR swapChain = {};
    VkExtent2D swapChainExtent = {};
    std::vector< VkImage > swapChainImages = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
+   std::vector< VkSemaphore > renderFinishedSemaphores;
    std::vector< VkImageView > swapChainImageViews = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
    std::vector< VkFramebuffer > swapChainFramebuffers = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
 
