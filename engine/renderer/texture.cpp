@@ -7,6 +7,7 @@
 #include "time/scoped_timer.hpp"
 #include "utils/assert.hpp"
 #include "utils/file_manager.hpp"
+#include "utils/profiler.hpp"
 #include "vulkan_common.hpp"
 
 #include <algorithm>
@@ -571,8 +572,10 @@ TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& request
       for (size_t i = nextIndex; i < batchEnd; ++i)
       {
          const auto name = pending.at(i).name;
-         decodedFutures.push_back(
-            decodePool.enqueue([name] { return FileManager::LoadImageData(name); }));
+         decodedFutures.push_back(decodePool.enqueue([name] {
+            LOOPER_PROFILE_SCOPE_CAT("Decode PNG", ProfileCategory::IO);
+            return FileManager::LoadImageData(name);
+         }));
       }
 
       std::vector< FileManager::ImageData > decodedImages;
@@ -628,13 +631,16 @@ TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& request
 
          stagingBuffer.Unmap();
 
-         auto* commandBuffer = Command::BeginSingleTimeCommands();
-         for (size_t k = 0; k < createdTextures.size(); ++k)
          {
-            createdTextures.at(k)->RecordBatchUpload(commandBuffer, stagingBuffer.buffer_,
-                                                     offsets.at(k));
+            LOOPER_PROFILE_SCOPE_CAT("GPU Texture Batch Upload", ProfileCategory::Render);
+            auto* commandBuffer = Command::BeginSingleTimeCommands();
+            for (size_t k = 0; k < createdTextures.size(); ++k)
+            {
+               createdTextures.at(k)->RecordBatchUpload(commandBuffer, stagingBuffer.buffer_,
+                                                        offsets.at(k));
+            }
+            Command::EndSingleTimeCommands(commandBuffer);
          }
-         Command::EndSingleTimeCommands(commandBuffer);
          stagingBuffer.Destroy();
 
          chunkStart = chunkEnd;

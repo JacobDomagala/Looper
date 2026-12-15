@@ -10,6 +10,7 @@
 namespace looper::renderer {
 
 struct RenderData;
+class GpuProfiler;
 
 // Owned by one application/swapchain. Each frame slot owns all of its working images;
 // optional single-frame bounce GI reprojects from a dedicated synchronized history image.
@@ -21,7 +22,8 @@ class RadianceCascades
    void
    Destroy(); // Caller must wait for the device before destroying resources.
    void
-   Record(VkCommandBuffer commandBuffer, const RenderData& renderData, uint32_t frameIndex);
+   Record(VkCommandBuffer commandBuffer, const RenderData& renderData, uint32_t frameIndex,
+          GpuProfiler* gpuProfiler = nullptr);
    [[nodiscard]] VkDescriptorImageInfo
    GetIrradiance(uint32_t frame) const;
    [[nodiscard]] VkDescriptorImageInfo

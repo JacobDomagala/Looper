@@ -8,6 +8,7 @@
 #include "renderer/texture.hpp"
 #include "renderer/window/window.hpp"
 #include "utils/file_manager.hpp"
+#include "utils/profiler.hpp"
 #include "utils/time/scoped_timer.hpp"
 #include "utils/time/timer.hpp"
 
@@ -951,23 +952,33 @@ Level::GetGameObjectRef(Object::ID gameObjectID)
 void
 Level::Update(bool isReverse)
 {
+   LOOPER_PROFILE_SCOPE_CAT("Level::Update", ProfileCategory::Simulation);
    background_.Update(isReverse);
 
-   player_.Update(isReverse);
-
-   for (auto& obj : objects_)
    {
-      if (obj.Visible() && obj.HasSpriteAnimation())
+      LOOPER_PROFILE_SCOPE_CAT("Player Update", ProfileCategory::Simulation);
+      player_.Update(isReverse);
+   }
+
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Animated Objects", ProfileCategory::Simulation);
+      for (auto& obj : objects_)
       {
-         obj.Update(isReverse);
+         if (obj.Visible() && obj.HasSpriteAnimation())
+         {
+            obj.Update(isReverse);
+         }
       }
    }
 
-   for (auto& enemy : enemies_)
    {
-      if (enemy.Visible())
+      LOOPER_PROFILE_SCOPE_CAT("Enemies Update", ProfileCategory::Simulation);
+      for (auto& enemy : enemies_)
       {
-         enemy.Update(isReverse);
+         if (enemy.Visible())
+         {
+            enemy.Update(isReverse);
+         }
       }
    }
 }
@@ -975,6 +986,7 @@ Level::Update(bool isReverse)
 void
 Level::UpdateSpriteAnimations(time::milliseconds deltaTime)
 {
+   LOOPER_PROFILE_SCOPE_CAT("Sprite Animations", ProfileCategory::Simulation);
    player_.UpdateSpriteAnimationPreview(deltaTime);
 
    for (auto& enemy : enemies_)
@@ -1004,6 +1016,7 @@ Level::Render()
 void
 Level::RenderGameObjects()
 {
+   LOOPER_PROFILE_SCOPE_CAT("Render GameObjects", ProfileCategory::Render);
    for (auto& obj : objects_)
    {
       if (obj.Visible())

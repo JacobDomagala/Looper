@@ -4,6 +4,7 @@
 #include "renderer/vulkan_common.hpp"
 #include "renderer/window/window.hpp"
 #include "utils/file_manager.hpp"
+#include "utils/profiler.hpp"
 
 #include <chrono>
 #include <string>
@@ -47,12 +48,22 @@ Game::MainLoop()
 
          while (IsRunning() and (singleFrameTimer.count() >= TARGET_TIME_MICRO))
          {
+            Profiler::BeginFrame();
             const auto dt = time::milliseconds(
                TARGET_TIME_MS * static_cast< float >(time::Timer::AreTimersRunning()));
-            InputManager::PollEvents();
-            ProcessInput(dt);
+            {
+               LOOPER_PROFILE_SCOPE_CAT("Input Poll", ProfileCategory::General);
+               InputManager::PollEvents();
+            }
+            {
+               LOOPER_PROFILE_SCOPE_CAT("Game Update", ProfileCategory::Simulation);
+               ProcessInput(dt);
+            }
 
-            workQueue_.RunWorkUnits();
+            {
+               LOOPER_PROFILE_SCOPE_CAT("Work Queue", ProfileCategory::General);
+               workQueue_.RunWorkUnits();
+            }
             if (windowInFocus_)
             {
                renderer::Render(this);
@@ -73,6 +84,7 @@ Game::MainLoop()
             singleFrameTimer -= time::microseconds(TARGET_TIME_MICRO);
 
             InputManager::PollEvents();
+            Profiler::EndFrame();
          }
       }
    }
@@ -83,6 +95,7 @@ Game::MainLoop()
 void
 Game::Init(const std::string& configFile, bool loadLevel)
 {
+   Profiler::SetThreadName("Main");
    isGame_ = true;
 
    const auto configData = FileManager::LoadJsonFile((ASSETS_DIR / configFile).string());
@@ -426,6 +439,8 @@ Game::Render(VkCommandBuffer cmdBuffer)
 {
    auto& renderData =
       renderer::Data::renderData_.at(renderer::GetCurrentlyBoundType());
+   const renderer::GpuProfiler::ScopedPass spritesPass(
+      &renderData.gpuProfiler, cmdBuffer, renderer::Data::currentFrame_, "Scene Sprites");
 
    vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipeline);
 

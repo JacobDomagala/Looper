@@ -1,4 +1,7 @@
 #include "thread_pool.hpp"
+#include "utils/profiler.hpp"
+
+#include <string>
 
 namespace looper {
 
@@ -6,7 +9,8 @@ ThreadPool::ThreadPool(size_t threads)
 {
    for (size_t i = 0; i < threads; ++i)
    {
-      workers_.emplace_back([this] {
+      workers_.emplace_back([this, workerIdx = i] {
+         Profiler::SetThreadName("Worker-" + std::to_string(workerIdx));
          for (;;)
          {
             std::function< void() > task;
