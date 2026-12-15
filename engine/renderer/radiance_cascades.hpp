@@ -23,9 +23,17 @@ class RadianceCascades
    Record(VkCommandBuffer commandBuffer, const RenderData& renderData, uint32_t frameIndex);
    [[nodiscard]] VkDescriptorImageInfo
    GetIrradiance(uint32_t frame) const;
+   [[nodiscard]] VkDescriptorImageInfo
+   GetIrradianceDirX(uint32_t frame) const;
+   [[nodiscard]] VkDescriptorImageInfo
+   GetIrradianceDirY(uint32_t frame) const;
    // Available for debug captures/readback after Record has completed.
    [[nodiscard]] VkImage
    GetIrradianceImage(uint32_t frame) const;
+   [[nodiscard]] VkImage
+   GetIrradianceDirXImage(uint32_t frame) const;
+   [[nodiscard]] VkImage
+   GetIrradianceDirYImage(uint32_t frame) const;
 
  private:
    struct Image
@@ -42,6 +50,8 @@ class RadianceCascades
       Image sdf;
       std::array< Image, 2 > cascades;
       Image irradiance;
+      Image irradianceDirX;
+      Image irradianceDirY;
       VkFramebuffer framebuffer = VK_NULL_HANDLE;
       std::array< VkDescriptorSet, 2 > distanceSets = {};
       VkDescriptorSet sdfSet = VK_NULL_HANDLE;
@@ -58,7 +68,8 @@ class RadianceCascades
    VkPipeline
    CreateComputePipeline(const char* shader) const;
    VkDescriptorSet
-   CreateSet(const Image& scene, const Image& input, const Image& output, const Image& sdf) const;
+   CreateSet(const Image& scene, const Image& input, const Image& output0, const Image& sdf,
+             const Image& output1, const Image& output2) const;
 
    // Kept in sync with MAX_FRAMES_IN_FLIGHT (asserted in the implementation).
    std::array< Frame, 2 > frames_ = {};

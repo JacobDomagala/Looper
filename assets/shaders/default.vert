@@ -36,6 +36,9 @@ layout(location = 0) out VS_OUT
 
    flat int fDiffSampl;
    flat int fExtraSampl;
+   flat int fNormalSampl;
+   flat vec2 fScreenTangent;
+   flat vec2 fScreenBitangent;
    flat vec4 fEmissionOpacity;
    flat float fReceivesLight;
 }
@@ -61,9 +64,14 @@ main(void)
 
    vs_out.fDiffSampl = int(curInstanceData.texSamples.x);
    vs_out.fExtraSampl = int(curInstanceData.texSamples.y);
+   vs_out.fNormalSampl = int(curInstanceData.texSamples.z);
 
-   mat4 modelMat = curInstanceData.modelMat;
-   vec3 position = a_position;
+   mat4 mvp = ubo.u_projectionMat * ubo.u_viewMat * curInstanceData.modelMat;
+   vec2 viewportSize = max(ubo.u_viewport.xy, vec2(1.0));
+   vec2 screenT = (mvp * vec4(1.0, 0.0, 0.0, 0.0)).xy * viewportSize;
+   vec2 screenB = (mvp * vec4(0.0, 1.0, 0.0, 0.0)).xy * viewportSize;
+   vs_out.fScreenTangent = length(screenT) > 1e-6 ? normalize(screenT) : vec2(1.0, 0.0);
+   vs_out.fScreenBitangent = length(screenB) > 1e-6 ? normalize(screenB) : vec2(0.0, -1.0);
 
-   gl_Position = ubo.u_projectionMat * ubo.u_viewMat * modelMat * vec4(position.xyz, 1.0f);
+   gl_Position = mvp * vec4(a_position.xyz, 1.0f);
 }

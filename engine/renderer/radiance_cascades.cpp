@@ -282,8 +282,8 @@ RadianceCascades::CreateComputePipeline(const char* shader) const
 }
 
 VkDescriptorSet
-RadianceCascades::CreateSet(const Image& scene, const Image& input, const Image& output,
-                            const Image& sdf) const
+RadianceCascades::CreateSet(const Image& scene, const Image& input, const Image& output0,
+                            const Image& sdf, const Image& output1, const Image& output2) const
 {
    VkDescriptorSetAllocateInfo allocation = {};
    allocation.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
@@ -293,7 +293,7 @@ RadianceCascades::CreateSet(const Image& scene, const Image& input, const Image&
    VkDescriptorSet result = VK_NULL_HANDLE;
    vk_check_error(vkAllocateDescriptorSets(Data::vk_device, &allocation, &result),
                   "Failed to allocate radiance cascades descriptors");
-   const std::array< VkDescriptorImageInfo, 4 > images = {
+   const std::array< VkDescriptorImageInfo, 6 > images = {
       {
          {
             .sampler = sampler_,
@@ -307,7 +307,7 @@ RadianceCascades::CreateSet(const Image& scene, const Image& input, const Image&
          },
          {
             .sampler = VK_NULL_HANDLE,
-            .imageView = output.view,
+            .imageView = output0.view,
             .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
          },
          {
@@ -315,17 +315,27 @@ RadianceCascades::CreateSet(const Image& scene, const Image& input, const Image&
             .imageView = sdf.view,
             .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
          },
+         {
+            .sampler = VK_NULL_HANDLE,
+            .imageView = output1.view,
+            .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
+         },
+         {
+            .sampler = VK_NULL_HANDLE,
+            .imageView = output2.view,
+            .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
+         },
       },
    };
-   std::array< VkWriteDescriptorSet, 4 > writes = {};
+   std::array< VkWriteDescriptorSet, 6 > writes = {};
    for (uint32_t i = 0; i < writes.size(); ++i)
    {
       writes.at(i).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
       writes.at(i).dstSet = result;
       writes.at(i).dstBinding = i;
       writes.at(i).descriptorCount = 1;
-      writes.at(i).descriptorType =
-         i == 2 ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+      writes.at(i).descriptorType = (i == 2 || i >= 4) ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
+                                                       : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
       writes.at(i).pImageInfo = &images.at(i);
    }
    vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(writes.size()), writes.data(), 0,
@@ -381,13 +391,13 @@ RadianceCascades::Create(const RenderData& renderData)
                   "Failed to create irradiance sampler");
    CreateScenePipeline(renderData);
 
-   std::array< VkDescriptorSetLayoutBinding, 4 > bindings = {};
+   std::array< VkDescriptorSetLayoutBinding, 6 > bindings = {};
    for (uint32_t i = 0; i < bindings.size(); ++i)
    {
       bindings.at(i).binding = i;
       bindings.at(i).descriptorCount = 1;
-      bindings.at(i).descriptorType =
-         i == 2 ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+      bindings.at(i).descriptorType = (i == 2 || i >= 4) ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
+                                                         : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
       bindings.at(i).stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
    }
    VkDescriptorSetLayoutCreateInfo descriptorLayoutInfo = {};
@@ -419,7 +429,7 @@ RadianceCascades::Create(const RenderData& renderData)
    const std::array< VkDescriptorPoolSize, 2 > sizes = {
       {
          {.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = setCount * 3},
-         {.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .descriptorCount = setCount},
+         {.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .descriptorCount = setCount * 3},
       },
    };
    VkDescriptorPoolCreateInfo poolInfo = {};
@@ -447,6 +457,12 @@ RadianceCascades::Create(const RenderData& renderData)
       });
       frame.irradiance = CreateImage(layout_.width, layout_.height, RADIANCE_FORMAT,
                                      VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+      frame.irradianceDirX = CreateImage(
+         layout_.width, layout_.height, RADIANCE_FORMAT,
+         VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+      frame.irradianceDirY = CreateImage(
+         layout_.width, layout_.height, RADIANCE_FORMAT,
+         VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
       for (const auto* image : {
               &frame.scene,
               frame.seeds.data(),
@@ -455,6 +471,8 @@ RadianceCascades::Create(const RenderData& renderData)
               frame.cascades.data(),
               &frame.cascades.at(1),
               &frame.irradiance,
+              &frame.irradianceDirX,
+              &frame.irradianceDirY,
            })
       {
          TransitionImage(commandBuffer, image->image, VK_IMAGE_LAYOUT_UNDEFINED,
@@ -477,13 +495,17 @@ RadianceCascades::Create(const RenderData& renderData)
       for (uint32_t i = 0; i < 2; ++i)
       {
          frame.distanceSets.at(i) =
-            CreateSet(frame.scene, frame.seeds.at(1u - i), frame.seeds.at(i), frame.sdf);
+            CreateSet(frame.scene, frame.seeds.at(1u - i), frame.seeds.at(i), frame.sdf,
+                      frame.seeds.at(i), frame.seeds.at(i));
          frame.cascadeSets.at(i) =
-            CreateSet(frame.scene, frame.cascades.at(1u - i), frame.cascades.at(i), frame.sdf);
+            CreateSet(frame.scene, frame.cascades.at(1u - i), frame.cascades.at(i), frame.sdf,
+                      frame.cascades.at(i), frame.cascades.at(i));
       }
-      frame.sdfSet = CreateSet(frame.scene, frame.seeds.at(finalSeed_), frame.sdf, frame.scene);
+      frame.sdfSet = CreateSet(frame.scene, frame.seeds.at(finalSeed_), frame.sdf, frame.scene,
+                               frame.sdf, frame.sdf);
       // Cascade zero always writes atlas zero, independently of cascade count.
-      frame.resolveSet = CreateSet(frame.scene, frame.cascades.at(0), frame.irradiance, frame.sdf);
+      frame.resolveSet = CreateSet(frame.scene, frame.cascades.at(0), frame.irradiance, frame.sdf,
+                                   frame.irradianceDirX, frame.irradianceDirY);
    }
    Command::EndSingleTimeCommands(commandBuffer);
 }
@@ -603,8 +625,27 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
       dispatchImage(cascadePipeline_, frame.cascadeSets.at(target), frame.cascades.at(target).image,
                     width, height);
    }
-   dispatchImage(resolvePipeline_, frame.resolveSet, frame.irradiance.image, layout_.width,
-                 layout_.height, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+   for (const auto* outImg : {&frame.irradiance, &frame.irradianceDirX, &frame.irradianceDirY})
+   {
+      TransitionImage(commandBuffer, outImg->image, VK_IMAGE_LAYOUT_UNDEFINED,
+                      VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_READ_BIT,
+                      VK_ACCESS_SHADER_WRITE_BIT,
+                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                      VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+   }
+   vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, resolvePipeline_);
+   vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, computeLayout_, 0, 1,
+                           &frame.resolveSet, 0, nullptr);
+   vkCmdPushConstants(commandBuffer, computeLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push),
+                      &push);
+   vkCmdDispatch(commandBuffer, (layout_.width + 7u) / 8u, (layout_.height + 7u) / 8u, 1);
+   for (const auto* outImg : {&frame.irradiance, &frame.irradianceDirX, &frame.irradianceDirY})
+   {
+      TransitionImage(commandBuffer, outImg->image, VK_IMAGE_LAYOUT_GENERAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
+                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+   }
 }
 
 VkDescriptorImageInfo
@@ -617,10 +658,42 @@ RadianceCascades::GetIrradiance(uint32_t frame) const
    };
 }
 
+VkDescriptorImageInfo
+RadianceCascades::GetIrradianceDirX(uint32_t frame) const
+{
+   return {
+      .sampler = linearSampler_,
+      .imageView = frames_.at(frame).irradianceDirX.view,
+      .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+   };
+}
+
+VkDescriptorImageInfo
+RadianceCascades::GetIrradianceDirY(uint32_t frame) const
+{
+   return {
+      .sampler = linearSampler_,
+      .imageView = frames_.at(frame).irradianceDirY.view,
+      .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+   };
+}
+
 VkImage
 RadianceCascades::GetIrradianceImage(uint32_t frame) const
 {
    return frames_.at(frame).irradiance.image;
+}
+
+VkImage
+RadianceCascades::GetIrradianceDirXImage(uint32_t frame) const
+{
+   return frames_.at(frame).irradianceDirX.image;
+}
+
+VkImage
+RadianceCascades::GetIrradianceDirYImage(uint32_t frame) const
+{
+   return frames_.at(frame).irradianceDirY.image;
 }
 
 void
@@ -633,6 +706,8 @@ RadianceCascades::Destroy()
       DestroyImage(frame.scene);
       DestroyImage(frame.sdf);
       DestroyImage(frame.irradiance);
+      DestroyImage(frame.irradianceDirX);
+      DestroyImage(frame.irradianceDirY);
       for (auto& image : frame.seeds)
       {
          DestroyImage(image);

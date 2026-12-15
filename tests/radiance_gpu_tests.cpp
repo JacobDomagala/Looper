@@ -88,6 +88,24 @@ ImageBarrier(VkCommandBuffer command, VkImage image, VkImageLayout before, VkIma
                         &barrier);
 }
 
+glm::vec3
+ToneMapFilmic(glm::vec3 color)
+{
+   color = glm::max(color, glm::vec3(0.0f));
+   constexpr float startCompression = 0.8f;
+   constexpr float desaturation = 0.15f;
+   const float peak = std::max({color.r, color.g, color.b});
+   if (peak <= startCompression)
+   {
+      return color;
+   }
+   constexpr float d = 1.0f - startCompression;
+   const float newPeak = 1.0f - (d * d) / (peak + d - startCompression);
+   color *= newPeak / peak;
+   const float g = 1.0f - 1.0f / (desaturation * (peak - newPeak) + 1.0f);
+   return glm::mix(color, glm::vec3(newPeak), g);
+}
+
 void
 CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
                      const std::vector< float >& irradiance, uint32_t frame)
@@ -292,11 +310,17 @@ CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
          return irradiance.at((((static_cast< size_t >(py) * layout.width) + px) * 4) + component);
       };
       const auto index = ((static_cast< size_t >(y) * width) + x) * 4;
+      glm::vec3 expectedLinear = {};
       for (size_t component = 0; component < 3; ++component)
       {
-         const float expected = glm::mix(
+         expectedLinear[static_cast< glm::length_t >(component)] = glm::mix(
             glm::mix(sample(0, 0, component), sample(1, 0, component), weight.x),
             glm::mix(sample(0, 1, component), sample(1, 1, component), weight.x), weight.y);
+      }
+      const auto expectedMapped = ToneMapFilmic(expectedLinear);
+      for (size_t component = 0; component < 3; ++component)
+      {
+         const float expected = expectedMapped[static_cast< glm::length_t >(component)];
          Require(std::abs(glm::unpackHalf1x16(pixels[index + component]) - expected) < 0.01f,
                  "The sprite shader must sample the correct crop of expanded lighting");
       }
@@ -321,7 +345,7 @@ RunScene(uint32_t width, uint32_t height)
    data.swapChainExtent = {.width = width, .height = height};
    data.lighting.enabled = true;
    data.lighting.offscreenMargin = 0.0f;
-   std::array< VkDescriptorSetLayoutBinding, 4 > bindings = {
+   std::array< VkDescriptorSetLayoutBinding, 6 > bindings = {
       {
          {
             .binding = 0,
@@ -346,6 +370,20 @@ RunScene(uint32_t width, uint32_t height)
          },
          {
             .binding = 3,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 4,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 5,
             .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
             .descriptorCount = 1,
             .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
@@ -437,7 +475,7 @@ RunScene(uint32_t width, uint32_t height)
          {.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 2},
          {
             .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            .descriptorCount = 2 * (MAX_NUM_TEXTURES + 1),
+            .descriptorCount = 2 * (MAX_NUM_TEXTURES + 3),
          },
       },
    };
@@ -479,7 +517,9 @@ RunScene(uint32_t width, uint32_t height)
    for (uint32_t frame = 0; frame < 2; ++frame)
    {
       const auto irradiance = data.radianceCascades.GetIrradiance(frame);
-      std::array< VkWriteDescriptorSet, 4 > writes = {};
+      const auto irradianceDirX = data.radianceCascades.GetIrradianceDirX(frame);
+      const auto irradianceDirY = data.radianceCascades.GetIrradianceDirY(frame);
+      std::array< VkWriteDescriptorSet, 6 > writes = {};
       for (uint32_t binding = 0; binding < writes.size(); ++binding)
       {
          writes.at(binding).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -492,6 +532,8 @@ RunScene(uint32_t width, uint32_t height)
       writes.at(1).pBufferInfo = &instanceInfo;
       writes.at(2).pImageInfo = textures.data();
       writes.at(3).pImageInfo = &irradiance;
+      writes.at(4).pImageInfo = &irradianceDirX;
+      writes.at(5).pImageInfo = &irradianceDirY;
       vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(writes.size()), writes.data(),
                              0, nullptr);
    }
@@ -500,17 +542,9 @@ RunScene(uint32_t width, uint32_t height)
    const auto readbackSize =
       static_cast< size_t >(layout.width) * layout.height * 4 * sizeof(uint16_t);
    auto readback = HostBuffer(readbackSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
-   const auto render = [&](uint32_t frame) {
-      data.projMat = uniform.proj;
-      data.viewMat = uniform.view;
-      const auto capture = GetLightingCapture(uniform.proj * uniform.view, layout, data.lighting);
-      uniform.viewport.z = capture.uvOffset.x;
-      uniform.viewport.w = capture.uvOffset.y;
-      Upload(uniformBuffer, &uniform, sizeof(uniform));
+   const auto readImage = [&](VkImage image, bool requireNonnegative) {
       auto* const cmd = Command::BeginSingleTimeCommands();
-      data.radianceCascades.Record(cmd, data, frame);
-      auto* const output = data.radianceCascades.GetIrradianceImage(frame);
-      ImageBarrier(cmd, output, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+      ImageBarrier(cmd, image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                    VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
                    VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
                    VK_PIPELINE_STAGE_TRANSFER_BIT);
@@ -522,9 +556,9 @@ RunScene(uint32_t width, uint32_t height)
          .layerCount = 1,
       };
       copy.imageExtent = {.width = layout.width, .height = layout.height, .depth = 1};
-      vkCmdCopyImageToBuffer(cmd, output, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer_, 1,
+      vkCmdCopyImageToBuffer(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer_, 1,
                              &copy);
-      ImageBarrier(cmd, output, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+      ImageBarrier(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT,
                    VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
@@ -539,10 +573,22 @@ RunScene(uint32_t width, uint32_t height)
       vmaUnmapMemory(Data::vk_hAllocator, readback.allocation_);
       for (const auto value : pixels)
       {
-         Require(std::isfinite(value) && value >= 0.0f,
+         Require(std::isfinite(value) && (!requireNonnegative || value >= 0.0f),
                  "Irradiance must be finite and nonnegative");
       }
       return pixels;
+   };
+   const auto render = [&](uint32_t frame) {
+      data.projMat = uniform.proj;
+      data.viewMat = uniform.view;
+      const auto capture = GetLightingCapture(uniform.proj * uniform.view, layout, data.lighting);
+      uniform.viewport.z = capture.uvOffset.x;
+      uniform.viewport.w = capture.uvOffset.y;
+      Upload(uniformBuffer, &uniform, sizeof(uniform));
+      auto* const cmd = Command::BeginSingleTimeCommands();
+      data.radianceCascades.Record(cmd, data, frame);
+      Command::EndSingleTimeCommands(cmd);
+      return readImage(data.radianceCascades.GetIrradianceImage(frame), true);
    };
 
    data.numMeshes.at(2) = 1;
@@ -728,6 +774,19 @@ RunScene(uint32_t width, uint32_t height)
       Require(throughNonBlocking.at(sample) > redOnly.at(sample) * 0.85f
                  && throughNonBlocking.at(sample + 2) > 0.05f,
               "A non-blocking emitter must emit light without blocking light behind it");
+
+      // Directional L1 irradiance must point toward the light source (-X when light is on left,
+      // +X when light is on right).
+      data.numMeshes.at(2) = 1;
+      render(0);
+      const auto dirLeft = readImage(data.radianceCascades.GetIrradianceDirXImage(0), false);
+      instances.at(0).model = glm::translate(glm::mat4(1.0f), {0.6f, 0.0f, 0.0f})
+                              * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      render(1);
+      const auto dirRight = readImage(data.radianceCascades.GetIrradianceDirXImage(1), false);
+      Require(dirLeft.at(center) < -0.01f && dirRight.at(center) > 0.01f,
+              "Directional L1 irradiance must point toward the dominant light source");
 
       // Bilinear Fix thin-wall anti-leaking: a thin (~2-texel) opaque wall must block bright light.
       instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.35f, 0.0f, 0.0f})
