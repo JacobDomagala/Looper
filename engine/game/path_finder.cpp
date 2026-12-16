@@ -121,8 +121,10 @@ PathFinder::GetNodeIDFromTile(const Tile& tile)
 Node&
 PathFinder::GetNodeFromTile(const Tile& tile)
 {
-   return nodes_.at(static_cast< uint32_t >(tile.first)
-                    + (static_cast< uint32_t >(tile.second) * levelHandle_->GetTileSize()));
+   const auto gridWidth = static_cast< size_t >(levelHandle_->GetSize().x)
+                          / static_cast< size_t >(levelHandle_->GetTileSize());
+   return nodes_.at(static_cast< size_t >(tile.first)
+                    + (static_cast< size_t >(tile.second) * gridWidth));
 }
 
 std::vector< NodeID >

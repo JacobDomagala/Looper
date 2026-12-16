@@ -9,6 +9,7 @@
 #include "texture.hpp"
 #include "utils/assert.hpp"
 #include "utils/file_manager.hpp"
+#include "utils/profiler.hpp"
 #include "vulkan_common.hpp"
 
 
@@ -20,6 +21,7 @@
 
 #include <array>
 #include <optional>
+#include <string_view>
 #include <utility>
 
 namespace looper::renderer {
@@ -454,6 +456,25 @@ CreateSwapchain()
    swapChainCreateInfo.presentMode = presentMode;
    swapChainCreateInfo.clipped = VK_TRUE;
 
+   VkPhysicalDeviceProperties deviceProps = {};
+   vkGetPhysicalDeviceProperties(Data::vk_physicalDevice, &deviceProps);
+   const std::string_view presentModeLabel = [presentMode]() -> std::string_view {
+      switch (presentMode)
+      {
+         case VK_PRESENT_MODE_IMMEDIATE_KHR:
+            return "IMMEDIATE";
+         case VK_PRESENT_MODE_MAILBOX_KHR:
+            return "MAILBOX";
+         case VK_PRESENT_MODE_FIFO_RELAXED_KHR:
+            return "FIFO Relaxed";
+         case VK_PRESENT_MODE_FIFO_KHR:
+         default:
+            return "FIFO (VSync)";
+      }
+   }();
+   Profiler::SetGpuInfo(std::string_view(static_cast< const char* >(deviceProps.deviceName)),
+                        presentModeLabel);
+
    vk_check_error(
       vkCreateSwapchainKHR(Data::vk_device, &swapChainCreateInfo, nullptr, &renderData.swapChain),
       "failed to create swap chain!");
@@ -710,38 +731,46 @@ CreateCommandBuffers(Application* app, uint32_t imageIndex)
 
    renderPassInfo.framebuffer = renderData.swapChainFramebuffers.at(imageIndex);
 
-   vk_check_error(vkResetCommandBuffer(Data::commandBuffers.at(Data::currentFrame_), 0),
-                  "Failed to reset frame command buffer");
-   vk_check_error(vkBeginCommandBuffer(Data::commandBuffers.at(Data::currentFrame_), &beginInfo),
-                  "");
+   auto* cmdBuffer = Data::commandBuffers.at(Data::currentFrame_);
+   vk_check_error(vkResetCommandBuffer(cmdBuffer, 0), "Failed to reset frame command buffer");
+   vk_check_error(vkBeginCommandBuffer(cmdBuffer, &beginInfo), "");
 
-   renderData.radianceCascades.Record(Data::commandBuffers.at(Data::currentFrame_), renderData,
-                                      Data::currentFrame_);
+   renderData.gpuProfiler.BeginFrame(cmdBuffer, Data::currentFrame_);
+   {
+      const GpuProfiler::ScopedPass frameGpuPass(&renderData.gpuProfiler, cmdBuffer,
+                                                 Data::currentFrame_, "GPU Frame Total");
 
-   vkCmdSetLineWidth(Data::commandBuffers.at(Data::currentFrame_), 2.0f);
-   vkCmdBeginRenderPass(Data::commandBuffers.at(Data::currentFrame_), &renderPassInfo,
-                        VK_SUBPASS_CONTENTS_INLINE);
+      renderData.radianceCascades.Record(cmdBuffer, renderData, Data::currentFrame_,
+                                         &renderData.gpuProfiler);
 
-   VkViewport viewport = {};
-   viewport.width = static_cast< float >(renderData.swapChainExtent.width);
-   viewport.height = static_cast< float >(renderData.swapChainExtent.height);
-   viewport.minDepth = 0.0f;
-   viewport.maxDepth = 1.0f;
+      {
+         const GpuProfiler::ScopedPass mainRenderPass(&renderData.gpuProfiler, cmdBuffer,
+                                                      Data::currentFrame_, "Main Render Pass");
+         vkCmdSetLineWidth(cmdBuffer, 2.0f);
+         vkCmdBeginRenderPass(cmdBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 
-   vkCmdSetViewport(Data::commandBuffers.at(Data::currentFrame_), 0, 1, &viewport);
+         VkViewport viewport = {};
+         viewport.width = static_cast< float >(renderData.swapChainExtent.width);
+         viewport.height = static_cast< float >(renderData.swapChainExtent.height);
+         viewport.minDepth = 0.0f;
+         viewport.maxDepth = 1.0f;
 
-   VkRect2D scissor = {};
-   scissor.extent.width = renderData.swapChainExtent.width;
-   scissor.extent.height = renderData.swapChainExtent.height;
-   scissor.offset.x = 0;
-   scissor.offset.y = 0;
+         vkCmdSetViewport(cmdBuffer, 0, 1, &viewport);
 
-   vkCmdSetScissor(Data::commandBuffers.at(Data::currentFrame_), 0, 1, &scissor);
+         VkRect2D scissor = {};
+         scissor.extent.width = renderData.swapChainExtent.width;
+         scissor.extent.height = renderData.swapChainExtent.height;
+         scissor.offset.x = 0;
+         scissor.offset.y = 0;
 
-   app->Render(Data::commandBuffers.at(Data::currentFrame_));
+         vkCmdSetScissor(cmdBuffer, 0, 1, &scissor);
 
-   vkCmdEndRenderPass(Data::commandBuffers.at(Data::currentFrame_));
-   vk_check_error(vkEndCommandBuffer(Data::commandBuffers.at(Data::currentFrame_)), "");
+         app->Render(cmdBuffer);
+
+         vkCmdEndRenderPass(cmdBuffer);
+      }
+   }
+   vk_check_error(vkEndCommandBuffer(cmdBuffer), "");
 }
 
 
@@ -1035,6 +1064,7 @@ DestroyPipeline()
    auto& renderData = Data::renderData_.at(boundApplication_);
 
    renderData.radianceCascades.Destroy();
+   renderData.gpuProfiler.Destroy();
 
    for (size_t i = 0; i < renderData.swapChainImages.size(); ++i)
    {
@@ -1113,8 +1143,9 @@ MeshDeleted(const RenderInfo& renderInfo)
 {
    auto* renderData = &Data::renderData_[boundApplication_];
 
-   renderData->verticesAvail.at(static_cast< size_t >(renderInfo.layer))
-      .reset(static_cast< size_t >(renderInfo.layerIdx));
+   const auto layerIdx = static_cast< size_t >(renderInfo.layer);
+   renderData->verticesAvail.at(layerIdx).reset(static_cast< size_t >(renderInfo.layerIdx));
+   renderData->deletedObjs_.at(layerIdx).push_back(static_cast< uint32_t >(renderInfo.layerIdx));
 
 
    for (uint32_t vertexIdx = 0; vertexIdx < VERTICES_PER_SPRITE; ++vertexIdx)
@@ -1145,21 +1176,47 @@ MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_
    const auto layer = static_cast< int32_t >(vertices_in.front().position_.z * 20.0f);
    int32_t idx = 0;
 
-   auto& vertices = renderData->vertices.at(static_cast< size_t >(layer));
-   auto& verticesAvail = renderData->verticesAvail.at(static_cast< size_t >(layer));
-   int32_t layerIdx = {};
+   const auto layerIdxKey = static_cast< size_t >(layer);
+   auto& vertices = renderData->vertices.at(layerIdxKey);
+   auto& verticesAvail = renderData->verticesAvail.at(layerIdxKey);
+   auto& deletedSlots = renderData->deletedObjs_.at(layerIdxKey);
+   auto& numObjects = renderData->numMeshes.at(layerIdxKey);
+   int32_t layerIdx = -1;
 
-   for (uint32_t i = 0; i < MAX_SPRITES_PER_LAYER; ++i)
+   while (!deletedSlots.empty())
    {
-      if (!verticesAvail.test(i))
+      const uint32_t candidate = deletedSlots.back();
+      deletedSlots.pop_back();
+      if (candidate < MAX_SPRITES_PER_LAYER && !verticesAvail.test(candidate))
       {
-         layerIdx = static_cast< int32_t >(i);
-         verticesAvail.set(i);
+         layerIdx = static_cast< int32_t >(candidate);
+         verticesAvail.set(candidate);
          break;
       }
    }
 
-   auto& numObjects = renderData->numMeshes.at(static_cast< size_t >(layer));
+   if (layerIdx < 0 && numObjects < MAX_SPRITES_PER_LAYER && !verticesAvail.test(numObjects))
+   {
+      layerIdx = static_cast< int32_t >(numObjects);
+      verticesAvail.set(numObjects);
+   }
+
+   if (layerIdx < 0)
+   {
+      for (uint32_t i = 0; i < MAX_SPRITES_PER_LAYER; ++i)
+      {
+         if (!verticesAvail.test(i))
+         {
+            layerIdx = static_cast< int32_t >(i);
+            verticesAvail.set(i);
+            break;
+         }
+      }
+   }
+
+   utils::Assert(layerIdx >= 0,
+                 fmt::format("Renderer: Layer {} exceeded MAX_SPRITES_PER_LAYER ({})!", layer,
+                             MAX_SPRITES_PER_LAYER));
 
    idx = layerIdx + (static_cast< int32_t >(MAX_SPRITES_PER_LAYER) * layer);
    for (uint32_t vertexIdx = 0; vertexIdx < VERTICES_PER_SPRITE; ++vertexIdx)
@@ -1341,7 +1398,18 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
 
          renderData.vertexBuffer.at(layer).Destroy();
          renderData.vertices.at(layer).clear();
+
+         renderData.verticesAvail.at(layer).reset();
+         renderData.deletedObjs_.at(layer).clear();
+         renderData.numMeshes.at(layer) = 0;
+
+         if (!destroyPipeline)
+         {
+            renderData.vertices.at(layer).resize(MAX_NUM_VERTICES_PER_LAYER);
+            renderData.indices.at(layer).resize(MAX_NUM_INDICES_PER_LAYER);
+         }
       }
+      renderData.totalNumMeshes = 0;
 
       for (size_t i = 0; i < renderData.uniformBuffers.size(); ++i)
       {
@@ -1460,6 +1528,9 @@ CreateRenderPipeline()
    CreateRenderPass();
    QuadShader::CreateDescriptorSetLayout();
    renderData.radianceCascades.Create(renderData);
+   const auto queueFamilies = FindQueueFamilies(Data::vk_physicalDevice, renderData.surface);
+   renderData.gpuProfiler.Create(Data::vk_physicalDevice, Data::vk_device,
+                                 queueFamilies.graphicsFamily);
    CreatePipeline< QuadShader, Vertex >("vert.spv", "frag.spv", PrimitiveType::TRIANGLE);
    CreateColorResources();
    CreateDepthResources();
@@ -1471,21 +1542,40 @@ CreateRenderPipeline()
 void
 Render(Application* app)
 {
+   LOOPER_PROFILE_SCOPE_CAT("Renderer::Render", ProfileCategory::Render);
+   auto& renderData = Data::renderData_.at(boundApplication_);
+
    // Wait once for only the current frame slot so the other in-flight frame can keep running on GPU.
-   vkWaitForFences(Data::vk_device, 1, &inFlightFences_.at(Data::currentFrame_), VK_TRUE,
-                   UINT64_MAX);
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Sync: Wait Fence", ProfileCategory::Sync);
+      vkWaitForFences(Data::vk_device, 1, &inFlightFences_.at(Data::currentFrame_), VK_TRUE,
+                      UINT64_MAX);
+   }
+
+   renderData.gpuProfiler.ResolveFrame(Data::currentFrame_);
 
    // Submit current transforms/materials before the lighting and main scene passes.
-   app->PrepareRender();
-   UpdateData();
-   auto const& renderData = Data::renderData_.at(boundApplication_);
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Prepare Render", ProfileCategory::Render);
+      app->PrepareRender();
+   }
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Upload UBO/SSBO", ProfileCategory::Render);
+      UpdateData();
+   }
 
    uint32_t imageIndex = {};
-   vkAcquireNextImageKHR(Data::vk_device, renderData.swapChain, UINT64_MAX,
-                         imageAvailableSemaphores_.at(Data::currentFrame_), VK_NULL_HANDLE,
-                         &imageIndex);
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Sync: Acquire Image", ProfileCategory::Sync);
+      vkAcquireNextImageKHR(Data::vk_device, renderData.swapChain, UINT64_MAX,
+                            imageAvailableSemaphores_.at(Data::currentFrame_), VK_NULL_HANDLE,
+                            &imageIndex);
+   }
 
-   CreateCommandBuffers(app, imageIndex);
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Record CmdBuffer", ProfileCategory::Render);
+      CreateCommandBuffers(app, imageIndex);
+   }
 
    VkSubmitInfo submitInfo = {};
    submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -1504,9 +1594,12 @@ Render(Application* app)
 
    vkResetFences(Data::vk_device, 1, &inFlightFences_.at(Data::currentFrame_));
 
-   vk_check_error(vkQueueSubmit(Data::vk_graphicsQueue, 1, &submitInfo,
-                                inFlightFences_.at(Data::currentFrame_)),
-                  "failed to submit draw command buffer!");
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Queue Submit", ProfileCategory::Render);
+      vk_check_error(vkQueueSubmit(Data::vk_graphicsQueue, 1, &submitInfo,
+                                   inFlightFences_.at(Data::currentFrame_)),
+                     "failed to submit draw command buffer!");
+   }
 
    VkPresentInfoKHR presentInfo = {};
    presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
@@ -1519,7 +1612,10 @@ Render(Application* app)
 
    presentInfo.pImageIndices = &imageIndex;
 
-   vkQueuePresentKHR(presentQueue_, &presentInfo);
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Sync: Present", ProfileCategory::Sync);
+      vkQueuePresentKHR(presentQueue_, &presentInfo);
+   }
 
    Data::currentFrame_ = GetNextFrame();
 }

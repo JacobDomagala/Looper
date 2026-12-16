@@ -167,6 +167,56 @@ WriteSpriteAnimationConfig(const SpriteAnimationConfig& config)
    };
 }
 
+renderer::SpriteSheetFrame
+SanitizeAtlasFrame(renderer::SpriteSheetFrame frame)
+{
+   if (frame.columns == 0U || frame.rows == 0U)
+   {
+      return {};
+   }
+
+   constexpr uint32_t maxGridDim = 63U;
+   constexpr uint32_t maxFrameIndex = 4095U;
+   frame.columns = std::min(frame.columns, maxGridDim);
+   frame.rows = std::min(frame.rows, maxGridDim);
+   if (!frame.IsAtlas())
+   {
+      frame.frameIndex = 0U;
+      return frame;
+   }
+
+   const uint32_t totalCells = frame.columns * frame.rows;
+   const uint32_t maxValidFrame = std::min(totalCells - 1U, maxFrameIndex);
+   frame.frameIndex = std::min(frame.frameIndex, maxValidFrame);
+   return frame;
+}
+
+renderer::SpriteSheetFrame
+ReadAtlasFrame(const nlohmann::json& json)
+{
+   if (!json.is_object())
+   {
+      return {};
+   }
+
+   renderer::SpriteSheetFrame frame;
+   frame.columns = ReadAnimUint(json, "columns", 1U);
+   frame.rows = ReadAnimUint(json, "rows", 1U);
+   frame.frameIndex = ReadAnimUint(json, "frame", 0U);
+   return SanitizeAtlasFrame(frame);
+}
+
+nlohmann::json
+WriteAtlasFrame(const renderer::SpriteSheetFrame& frame)
+{
+   const auto clean = SanitizeAtlasFrame(frame);
+   return {
+      {"columns", clean.columns},
+      {"rows", clean.rows},
+      {"frame", clean.frameIndex},
+   };
+}
+
 const SpriteAnimationLibrary::SheetData*
 SpriteAnimationLibrary::LoadSheet(const std::string& sheetPath)
 {

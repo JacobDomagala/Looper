@@ -84,6 +84,12 @@ class EditorGUI : public InputListener
    void
    LoadConfigFile();
 
+   void
+   ToggleProfilerWindow();
+
+   [[nodiscard]] bool
+   IsProfilerWindowOpen() const;
+
  private:
    void
    RenderMainPanel();
@@ -108,6 +114,9 @@ class EditorGUI : public InputListener
 
    void
    RenderSpriteAnimationControls(GameObject& gameObject);
+
+   void
+   RenderProfilerWindow();
 
    void
    RenderCreateNewLevelWindow();
@@ -152,6 +161,9 @@ class EditorGUI : public InputListener
 
    bool createPushed_ = false;
    bool exitPushed_ = false;
+   bool profilerWindowOpen_ = false;
+   bool profilerHideSyncWaits_ = false;
+   std::string profilerExportStatus_;
 
    struct ObjectInfo
    {

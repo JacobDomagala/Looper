@@ -578,7 +578,7 @@ RadianceCascades::Create(const RenderData& renderData)
 
 void
 RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& renderData,
-                         uint32_t frameIndex)
+                         uint32_t frameIndex, GpuProfiler* gpuProfiler)
 {
    const auto lighting = SanitizeLighting(renderData.lighting);
    if (!lighting.enabled)
@@ -586,77 +586,84 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
       hasHistory_ = false;
       return;
    }
+   const GpuProfiler::ScopedPass totalPass(gpuProfiler, commandBuffer, frameIndex,
+                                           "Radiance Cascades");
    const auto& frame = frames_.at(frameIndex);
    const auto viewProj = renderData.projMat * renderData.viewMat;
    const auto capture = GetLightingCapture(viewProj, layout_, lighting);
    const float coverageScale = GetLightingCoverageScale(lighting);
 
-   const VkClearValue clear = {};
-   VkRenderPassBeginInfo begin = {};
-   begin.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-   begin.renderPass = scenePass_;
-   begin.framebuffer = frame.framebuffer;
-   begin.renderArea.extent = {.width = layout_.width, .height = layout_.height};
-   begin.clearValueCount = 1;
-   begin.pClearValues = &clear;
-   vkCmdBeginRenderPass(commandBuffer, &begin, VK_SUBPASS_CONTENTS_INLINE);
-   const VkViewport viewport = {
-      .x = 0.0f,
-      .y = 0.0f,
-      .width = static_cast< float >(layout_.width),
-      .height = static_cast< float >(layout_.height),
-      .minDepth = 0.0f,
-      .maxDepth = 1.0f,
-   };
-   const VkRect2D scissor = {
-      .offset = {.x = 0, .y = 0},
-      .extent = {.width = layout_.width, .height = layout_.height},
-   };
-   vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-   vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-   vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, scenePipeline_);
-   const std::array< VkDescriptorSet, 2 > sceneSets = {
-      renderData.descriptorSets.at(frameIndex),
-      historySet_,
-   };
-   vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, sceneLayout_, 0,
-                           static_cast< uint32_t >(sceneSets.size()), sceneSets.data(), 0, nullptr);
-   const SceneCapturePushConstants scenePush = {
-      .prevViewProj = hasHistory_ ? prevViewProj_ : viewProj,
-      .prevCapture =
-         {
-            hasHistory_ ? prevCoverageScale_ : coverageScale,
-            hasHistory_ ? prevUvOffset_.x : capture.uvOffset.x,
-            hasHistory_ ? prevUvOffset_.y : capture.uvOffset.y,
-            hasHistory_ ? lighting.bounce : 0.0f,
-         },
-      .lightingExtent =
-         {
-            static_cast< float >(layout_.width),
-            static_cast< float >(layout_.height),
-            0.0f,
-            0.0f,
-         },
-   };
-   vkCmdPushConstants(
-      commandBuffer, sceneLayout_,
-      VkShaderStageFlags{VK_SHADER_STAGE_VERTEX_BIT} | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
-      sizeof(scenePush), &scenePush);
-   const VkDeviceSize offset = 0;
-   for (uint32_t layer = NUM_LAYERS; layer-- > 0;)
    {
-      if (renderData.numMeshes.at(layer) == 0)
+      const GpuProfiler::ScopedPass scenePass(gpuProfiler, commandBuffer, frameIndex,
+                                              "RC: Scene Capture");
+      const VkClearValue clear = {};
+      VkRenderPassBeginInfo begin = {};
+      begin.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+      begin.renderPass = scenePass_;
+      begin.framebuffer = frame.framebuffer;
+      begin.renderArea.extent = {.width = layout_.width, .height = layout_.height};
+      begin.clearValueCount = 1;
+      begin.pClearValues = &clear;
+      vkCmdBeginRenderPass(commandBuffer, &begin, VK_SUBPASS_CONTENTS_INLINE);
+      const VkViewport viewport = {
+         .x = 0.0f,
+         .y = 0.0f,
+         .width = static_cast< float >(layout_.width),
+         .height = static_cast< float >(layout_.height),
+         .minDepth = 0.0f,
+         .maxDepth = 1.0f,
+      };
+      const VkRect2D scissor = {
+         .offset = {.x = 0, .y = 0},
+         .extent = {.width = layout_.width, .height = layout_.height},
+      };
+      vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
+      vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+      vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, scenePipeline_);
+      const std::array< VkDescriptorSet, 2 > sceneSets = {
+         renderData.descriptorSets.at(frameIndex),
+         historySet_,
+      };
+      vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, sceneLayout_, 0,
+                              static_cast< uint32_t >(sceneSets.size()), sceneSets.data(), 0,
+                              nullptr);
+      const SceneCapturePushConstants scenePush = {
+         .prevViewProj = hasHistory_ ? prevViewProj_ : viewProj,
+         .prevCapture =
+            {
+               hasHistory_ ? prevCoverageScale_ : coverageScale,
+               hasHistory_ ? prevUvOffset_.x : capture.uvOffset.x,
+               hasHistory_ ? prevUvOffset_.y : capture.uvOffset.y,
+               hasHistory_ ? lighting.bounce : 0.0f,
+            },
+         .lightingExtent =
+            {
+               static_cast< float >(layout_.width),
+               static_cast< float >(layout_.height),
+               0.0f,
+               0.0f,
+            },
+      };
+      vkCmdPushConstants(
+         commandBuffer, sceneLayout_,
+         VkShaderStageFlags{VK_SHADER_STAGE_VERTEX_BIT} | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+         sizeof(scenePush), &scenePush);
+      const VkDeviceSize offset = 0;
+      for (uint32_t layer = NUM_LAYERS; layer-- > 0;)
       {
-         continue;
+         if (renderData.numMeshes.at(layer) == 0)
+         {
+            continue;
+         }
+         vkCmdBindVertexBuffers(commandBuffer, 0, 1, &renderData.vertexBuffer.at(layer).buffer_,
+                                &offset);
+         vkCmdBindIndexBuffer(commandBuffer, renderData.indexBuffer.at(layer).buffer_, 0,
+                              VK_INDEX_TYPE_UINT32);
+         vkCmdDrawIndexed(commandBuffer, renderData.numMeshes.at(layer) * INDICES_PER_SPRITE, 1, 0,
+                          0, 0);
       }
-      vkCmdBindVertexBuffers(commandBuffer, 0, 1, &renderData.vertexBuffer.at(layer).buffer_,
-                             &offset);
-      vkCmdBindIndexBuffer(commandBuffer, renderData.indexBuffer.at(layer).buffer_, 0,
-                           VK_INDEX_TYPE_UINT32);
-      vkCmdDrawIndexed(commandBuffer, renderData.numMeshes.at(layer) * INDICES_PER_SPRITE, 1, 0, 0,
-                       0);
+      vkCmdEndRenderPass(commandBuffer);
    }
-   vkCmdEndRenderPass(commandBuffer);
 
    CascadePushConstants push = {
       .extent = {static_cast< int32_t >(layout_.width), static_cast< int32_t >(layout_.height)},
@@ -684,46 +691,62 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
    };
 
    // Seed pass + JFA+1 in RG16UI, then convert to R16F Euclidean distance field.
-   dispatchImage(distancePipeline_, frame.distanceSets.at(0), frame.seeds.at(0).image,
-                 layout_.width, layout_.height);
-   uint32_t output = 1;
-   for (auto jump = firstJump_; jump > 0; jump /= 2)
    {
-      push.jump = static_cast< int32_t >(jump);
+      const GpuProfiler::ScopedPass jfaPass(gpuProfiler, commandBuffer, frameIndex,
+                                            "RC: Distance & JFA");
+      dispatchImage(distancePipeline_, frame.distanceSets.at(0), frame.seeds.at(0).image,
+                    layout_.width, layout_.height);
+      uint32_t output = 1;
+      for (auto jump = firstJump_; jump > 0; jump /= 2)
+      {
+         push.jump = static_cast< int32_t >(jump);
+         dispatchImage(distancePipeline_, frame.distanceSets.at(output),
+                       frame.seeds.at(output).image, layout_.width, layout_.height);
+         output = 1u - output;
+      }
+      push.jump = 1;
       dispatchImage(distancePipeline_, frame.distanceSets.at(output), frame.seeds.at(output).image,
                     layout_.width, layout_.height);
-      output = 1u - output;
    }
-   push.jump = 1;
-   dispatchImage(distancePipeline_, frame.distanceSets.at(output), frame.seeds.at(output).image,
-                 layout_.width, layout_.height);
-   dispatchImage(sdfPipeline_, frame.sdfSet, frame.sdf.image, layout_.width, layout_.height);
-
-   for (uint32_t cascade = layout_.count; cascade-- > 0;)
    {
-      push.cascade = static_cast< int32_t >(cascade);
-      const auto spacing = 2u << cascade;
-      const auto width = (((layout_.width + spacing - 1u) / spacing) + 2u) * spacing;
-      const auto height = (((layout_.height + spacing - 1u) / spacing) + 2u) * spacing;
-      const auto target = cascade % 2u;
-      dispatchImage(cascadePipeline_, frame.cascadeSets.at(target), frame.cascades.at(target).image,
-                    width, height);
+      const GpuProfiler::ScopedPass sdfPass(gpuProfiler, commandBuffer, frameIndex, "RC: SDF");
+      dispatchImage(sdfPipeline_, frame.sdfSet, frame.sdf.image, layout_.width, layout_.height);
    }
 
-   for (const auto* outImg : {&frame.irradiance, &frame.irradianceDirX, &frame.irradianceDirY})
    {
-      TransitionImage(commandBuffer, outImg->image, VK_IMAGE_LAYOUT_UNDEFINED,
-                      VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_READ_BIT,
-                      VK_ACCESS_SHADER_WRITE_BIT,
-                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                      VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+      const GpuProfiler::ScopedPass cascadePass(gpuProfiler, commandBuffer, frameIndex,
+                                                "RC: Cascade Merge");
+      for (uint32_t cascade = layout_.count; cascade-- > 0;)
+      {
+         push.cascade = static_cast< int32_t >(cascade);
+         const auto spacing = 2u << cascade;
+         const auto width = (((layout_.width + spacing - 1u) / spacing) + 2u) * spacing;
+         const auto height = (((layout_.height + spacing - 1u) / spacing) + 2u) * spacing;
+         const auto target = cascade % 2u;
+         dispatchImage(cascadePipeline_, frame.cascadeSets.at(target),
+                       frame.cascades.at(target).image, width, height);
+      }
    }
-   vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, resolvePipeline_);
-   vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, computeLayout_, 0, 1,
-                           &frame.resolveSet, 0, nullptr);
-   vkCmdPushConstants(commandBuffer, computeLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push),
-                      &push);
-   vkCmdDispatch(commandBuffer, (layout_.width + 7u) / 8u, (layout_.height + 7u) / 8u, 1);
+
+   {
+      const GpuProfiler::ScopedPass resolvePass(gpuProfiler, commandBuffer, frameIndex,
+                                                "RC: Irradiance Resolve");
+      for (const auto* outImg : {&frame.irradiance, &frame.irradianceDirX, &frame.irradianceDirY})
+      {
+         TransitionImage(commandBuffer, outImg->image, VK_IMAGE_LAYOUT_UNDEFINED,
+                         VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_READ_BIT,
+                         VK_ACCESS_SHADER_WRITE_BIT,
+                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT
+                            | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+      }
+      vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, resolvePipeline_);
+      vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, computeLayout_, 0, 1,
+                              &frame.resolveSet, 0, nullptr);
+      vkCmdPushConstants(commandBuffer, computeLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0,
+                         sizeof(push), &push);
+      vkCmdDispatch(commandBuffer, (layout_.width + 7u) / 8u, (layout_.height + 7u) / 8u, 1);
+   }
 
    for (const auto* outImg : {&frame.irradianceDirX, &frame.irradianceDirY})
    {

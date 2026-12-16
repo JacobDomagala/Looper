@@ -1,0 +1,1680 @@
+{
+  "columns": 8,
+  "rows": 16,
+  "cell": [
+    256,
+    256
+  ],
+  "origin": "top-left",
+  "atlases": [
+    "District_Albedo.png",
+    "District_Height.png",
+    "District_Normal.png"
+  ],
+  "tiles": [
+    {
+      "id": 0,
+      "name": "TimberCrate",
+      "group": "Yard",
+      "rect": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 1,
+      "name": "ToolCase",
+      "group": "Yard",
+      "rect": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 2,
+      "name": "CargoPallet",
+      "group": "Yard",
+      "rect": [
+        512,
+        0,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 3,
+      "name": "FreightRoof",
+      "group": "Yard",
+      "rect": [
+        768,
+        0,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 4,
+      "name": "OilDrum",
+      "group": "Yard",
+      "rect": [
+        1024,
+        0,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 5,
+      "name": "DrumPallet",
+      "group": "Yard",
+      "rect": [
+        1280,
+        0,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 6,
+      "name": "VentFan",
+      "group": "Yard",
+      "rect": [
+        1536,
+        0,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Generator",
+      "group": "Yard",
+      "rect": [
+        1792,
+        0,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Dumpster",
+      "group": "Yard",
+      "rect": [
+        0,
+        256,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 9,
+      "name": "SackPallet",
+      "group": "Yard",
+      "rect": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 10,
+      "name": "CableReel",
+      "group": "Yard",
+      "rect": [
+        512,
+        256,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Manhole",
+      "group": "Yard",
+      "rect": [
+        768,
+        256,
+        256,
+        256
+      ],
+      "blocking": false,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Barrier",
+      "group": "Yard",
+      "rect": [
+        1024,
+        256,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Tires",
+      "group": "Yard",
+      "rect": [
+        1280,
+        256,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Toolbox",
+      "group": "Yard",
+      "rect": [
+        1536,
+        256,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Grate",
+      "group": "Yard",
+      "rect": [
+        1792,
+        256,
+        256,
+        256
+      ],
+      "blocking": false,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Linden",
+      "group": "Street",
+      "rect": [
+        0,
+        512,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Eucalyptus",
+      "group": "Street",
+      "rect": [
+        256,
+        512,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Maple",
+      "group": "Street",
+      "rect": [
+        512,
+        512,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Cherry",
+      "group": "Street",
+      "rect": [
+        768,
+        512,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 20,
+      "name": "GrassPlanter",
+      "group": "Street",
+      "rect": [
+        1024,
+        512,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 21,
+      "name": "FlowerBed",
+      "group": "Street",
+      "rect": [
+        1280,
+        512,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 22,
+      "name": "Hedge",
+      "group": "Street",
+      "rect": [
+        1536,
+        512,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Bench",
+      "group": "Street",
+      "rect": [
+        1792,
+        512,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Parasol",
+      "group": "Street",
+      "rect": [
+        0,
+        768,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 25,
+      "name": "MarketTent",
+      "group": "Street",
+      "rect": [
+        256,
+        768,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 26,
+      "name": "Produce",
+      "group": "Street",
+      "rect": [
+        512,
+        768,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 27,
+      "name": "CafeTable",
+      "group": "Street",
+      "rect": [
+        768,
+        768,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 28,
+      "name": "TrashBags",
+      "group": "Street",
+      "rect": [
+        1024,
+        768,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 29,
+      "name": "Cardboard",
+      "group": "Street",
+      "rect": [
+        1280,
+        768,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 30,
+      "name": "PowerBox",
+      "group": "Street",
+      "rect": [
+        1536,
+        768,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 31,
+      "name": "Fountain",
+      "group": "Street",
+      "rect": [
+        1792,
+        768,
+        256,
+        256
+      ],
+      "blocking": true,
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": 32,
+      "name": "Asphalt_0",
+      "group": "Ground",
+      "rect": [
+        0,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 33,
+      "name": "Asphalt_1",
+      "group": "Ground",
+      "rect": [
+        256,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 34,
+      "name": "Asphalt_2",
+      "group": "Ground",
+      "rect": [
+        512,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 35,
+      "name": "Asphalt_3",
+      "group": "Ground",
+      "rect": [
+        768,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 36,
+      "name": "Concrete_0",
+      "group": "Ground",
+      "rect": [
+        1024,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 37,
+      "name": "Concrete_1",
+      "group": "Ground",
+      "rect": [
+        1280,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 38,
+      "name": "Concrete_2",
+      "group": "Ground",
+      "rect": [
+        1536,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 39,
+      "name": "Concrete_3",
+      "group": "Ground",
+      "rect": [
+        1792,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 40,
+      "name": "Gravel_0",
+      "group": "Ground",
+      "rect": [
+        0,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 41,
+      "name": "Gravel_1",
+      "group": "Ground",
+      "rect": [
+        256,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 42,
+      "name": "Gravel_2",
+      "group": "Ground",
+      "rect": [
+        512,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 43,
+      "name": "Gravel_3",
+      "group": "Ground",
+      "rect": [
+        768,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 44,
+      "name": "Grass_0",
+      "group": "Ground",
+      "rect": [
+        1024,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 45,
+      "name": "Grass_1",
+      "group": "Ground",
+      "rect": [
+        1280,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 46,
+      "name": "Grass_2",
+      "group": "Ground",
+      "rect": [
+        1536,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 47,
+      "name": "Grass_3",
+      "group": "Ground",
+      "rect": [
+        1792,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 48,
+      "name": "Curb_0",
+      "group": "Transition",
+      "rect": [
+        0,
+        1536,
+        256,
+        256
+      ],
+      "cornerMask": 0
+    },
+    {
+      "id": 49,
+      "name": "Curb_1",
+      "group": "Transition",
+      "rect": [
+        256,
+        1536,
+        256,
+        256
+      ],
+      "cornerMask": 1
+    },
+    {
+      "id": 50,
+      "name": "Curb_2",
+      "group": "Transition",
+      "rect": [
+        512,
+        1536,
+        256,
+        256
+      ],
+      "cornerMask": 2
+    },
+    {
+      "id": 51,
+      "name": "Curb_3",
+      "group": "Transition",
+      "rect": [
+        768,
+        1536,
+        256,
+        256
+      ],
+      "cornerMask": 3
+    },
+    {
+      "id": 52,
+      "name": "Curb_4",
+      "group": "Transition",
+      "rect": [
+        1024,
+        1536,
+        256,
+        256
+      ],
+      "cornerMask": 4
+    },
+    {
+      "id": 53,
+      "name": "Curb_5",
+      "group": "Transition",
+      "rect": [
+        1280,
+        1536,
+        256,
+        256
+      ],
+      "cornerMask": 5
+    },
+    {
+      "id": 54,
+      "name": "Curb_6",
+      "group": "Transition",
+      "rect": [
+        1536,
+        1536,
+        256,
+        256
+      ],
+      "cornerMask": 6
+    },
+    {
+      "id": 55,
+      "name": "Curb_7",
+      "group": "Transition",
+      "rect": [
+        1792,
+        1536,
+        256,
+        256
+      ],
+      "cornerMask": 7
+    },
+    {
+      "id": 56,
+      "name": "Curb_8",
+      "group": "Transition",
+      "rect": [
+        0,
+        1792,
+        256,
+        256
+      ],
+      "cornerMask": 8
+    },
+    {
+      "id": 57,
+      "name": "Curb_9",
+      "group": "Transition",
+      "rect": [
+        256,
+        1792,
+        256,
+        256
+      ],
+      "cornerMask": 9
+    },
+    {
+      "id": 58,
+      "name": "Curb_A",
+      "group": "Transition",
+      "rect": [
+        512,
+        1792,
+        256,
+        256
+      ],
+      "cornerMask": 10
+    },
+    {
+      "id": 59,
+      "name": "Curb_B",
+      "group": "Transition",
+      "rect": [
+        768,
+        1792,
+        256,
+        256
+      ],
+      "cornerMask": 11
+    },
+    {
+      "id": 60,
+      "name": "Curb_C",
+      "group": "Transition",
+      "rect": [
+        1024,
+        1792,
+        256,
+        256
+      ],
+      "cornerMask": 12
+    },
+    {
+      "id": 61,
+      "name": "Curb_D",
+      "group": "Transition",
+      "rect": [
+        1280,
+        1792,
+        256,
+        256
+      ],
+      "cornerMask": 13
+    },
+    {
+      "id": 62,
+      "name": "Curb_E",
+      "group": "Transition",
+      "rect": [
+        1536,
+        1792,
+        256,
+        256
+      ],
+      "cornerMask": 14
+    },
+    {
+      "id": 63,
+      "name": "Curb_F",
+      "group": "Transition",
+      "rect": [
+        1792,
+        1792,
+        256,
+        256
+      ],
+      "cornerMask": 15
+    },
+    {
+      "id": 64,
+      "name": "Meadow_0",
+      "group": "Transition",
+      "rect": [
+        0,
+        2048,
+        256,
+        256
+      ],
+      "cornerMask": 0
+    },
+    {
+      "id": 65,
+      "name": "Meadow_1",
+      "group": "Transition",
+      "rect": [
+        256,
+        2048,
+        256,
+        256
+      ],
+      "cornerMask": 1
+    },
+    {
+      "id": 66,
+      "name": "Meadow_2",
+      "group": "Transition",
+      "rect": [
+        512,
+        2048,
+        256,
+        256
+      ],
+      "cornerMask": 2
+    },
+    {
+      "id": 67,
+      "name": "Meadow_3",
+      "group": "Transition",
+      "rect": [
+        768,
+        2048,
+        256,
+        256
+      ],
+      "cornerMask": 3
+    },
+    {
+      "id": 68,
+      "name": "Meadow_4",
+      "group": "Transition",
+      "rect": [
+        1024,
+        2048,
+        256,
+        256
+      ],
+      "cornerMask": 4
+    },
+    {
+      "id": 69,
+      "name": "Meadow_5",
+      "group": "Transition",
+      "rect": [
+        1280,
+        2048,
+        256,
+        256
+      ],
+      "cornerMask": 5
+    },
+    {
+      "id": 70,
+      "name": "Meadow_6",
+      "group": "Transition",
+      "rect": [
+        1536,
+        2048,
+        256,
+        256
+      ],
+      "cornerMask": 6
+    },
+    {
+      "id": 71,
+      "name": "Meadow_7",
+      "group": "Transition",
+      "rect": [
+        1792,
+        2048,
+        256,
+        256
+      ],
+      "cornerMask": 7
+    },
+    {
+      "id": 72,
+      "name": "Meadow_8",
+      "group": "Transition",
+      "rect": [
+        0,
+        2304,
+        256,
+        256
+      ],
+      "cornerMask": 8
+    },
+    {
+      "id": 73,
+      "name": "Meadow_9",
+      "group": "Transition",
+      "rect": [
+        256,
+        2304,
+        256,
+        256
+      ],
+      "cornerMask": 9
+    },
+    {
+      "id": 74,
+      "name": "Meadow_A",
+      "group": "Transition",
+      "rect": [
+        512,
+        2304,
+        256,
+        256
+      ],
+      "cornerMask": 10
+    },
+    {
+      "id": 75,
+      "name": "Meadow_B",
+      "group": "Transition",
+      "rect": [
+        768,
+        2304,
+        256,
+        256
+      ],
+      "cornerMask": 11
+    },
+    {
+      "id": 76,
+      "name": "Meadow_C",
+      "group": "Transition",
+      "rect": [
+        1024,
+        2304,
+        256,
+        256
+      ],
+      "cornerMask": 12
+    },
+    {
+      "id": 77,
+      "name": "Meadow_D",
+      "group": "Transition",
+      "rect": [
+        1280,
+        2304,
+        256,
+        256
+      ],
+      "cornerMask": 13
+    },
+    {
+      "id": 78,
+      "name": "Meadow_E",
+      "group": "Transition",
+      "rect": [
+        1536,
+        2304,
+        256,
+        256
+      ],
+      "cornerMask": 14
+    },
+    {
+      "id": 79,
+      "name": "Meadow_F",
+      "group": "Transition",
+      "rect": [
+        1792,
+        2304,
+        256,
+        256
+      ],
+      "cornerMask": 15
+    },
+    {
+      "id": 80,
+      "name": "Wall_Solo",
+      "group": "Wall",
+      "rect": [
+        0,
+        2560,
+        256,
+        256
+      ],
+      "edgeMask": 0,
+      "blocking": true
+    },
+    {
+      "id": 81,
+      "name": "Wall_N",
+      "group": "Wall",
+      "rect": [
+        256,
+        2560,
+        256,
+        256
+      ],
+      "edgeMask": 1,
+      "blocking": true
+    },
+    {
+      "id": 82,
+      "name": "Wall_E",
+      "group": "Wall",
+      "rect": [
+        512,
+        2560,
+        256,
+        256
+      ],
+      "edgeMask": 2,
+      "blocking": true
+    },
+    {
+      "id": 83,
+      "name": "Wall_NE",
+      "group": "Wall",
+      "rect": [
+        768,
+        2560,
+        256,
+        256
+      ],
+      "edgeMask": 3,
+      "blocking": true
+    },
+    {
+      "id": 84,
+      "name": "Wall_S",
+      "group": "Wall",
+      "rect": [
+        1024,
+        2560,
+        256,
+        256
+      ],
+      "edgeMask": 4,
+      "blocking": true
+    },
+    {
+      "id": 85,
+      "name": "Wall_NS",
+      "group": "Wall",
+      "rect": [
+        1280,
+        2560,
+        256,
+        256
+      ],
+      "edgeMask": 5,
+      "blocking": true
+    },
+    {
+      "id": 86,
+      "name": "Wall_ES",
+      "group": "Wall",
+      "rect": [
+        1536,
+        2560,
+        256,
+        256
+      ],
+      "edgeMask": 6,
+      "blocking": true
+    },
+    {
+      "id": 87,
+      "name": "Wall_NES",
+      "group": "Wall",
+      "rect": [
+        1792,
+        2560,
+        256,
+        256
+      ],
+      "edgeMask": 7,
+      "blocking": true
+    },
+    {
+      "id": 88,
+      "name": "Wall_W",
+      "group": "Wall",
+      "rect": [
+        0,
+        2816,
+        256,
+        256
+      ],
+      "edgeMask": 8,
+      "blocking": true
+    },
+    {
+      "id": 89,
+      "name": "Wall_NW",
+      "group": "Wall",
+      "rect": [
+        256,
+        2816,
+        256,
+        256
+      ],
+      "edgeMask": 9,
+      "blocking": true
+    },
+    {
+      "id": 90,
+      "name": "Wall_EW",
+      "group": "Wall",
+      "rect": [
+        512,
+        2816,
+        256,
+        256
+      ],
+      "edgeMask": 10,
+      "blocking": true
+    },
+    {
+      "id": 91,
+      "name": "Wall_NEW",
+      "group": "Wall",
+      "rect": [
+        768,
+        2816,
+        256,
+        256
+      ],
+      "edgeMask": 11,
+      "blocking": true
+    },
+    {
+      "id": 92,
+      "name": "Wall_SW",
+      "group": "Wall",
+      "rect": [
+        1024,
+        2816,
+        256,
+        256
+      ],
+      "edgeMask": 12,
+      "blocking": true
+    },
+    {
+      "id": 93,
+      "name": "Wall_NSW",
+      "group": "Wall",
+      "rect": [
+        1280,
+        2816,
+        256,
+        256
+      ],
+      "edgeMask": 13,
+      "blocking": true
+    },
+    {
+      "id": 94,
+      "name": "Wall_ESW",
+      "group": "Wall",
+      "rect": [
+        1536,
+        2816,
+        256,
+        256
+      ],
+      "edgeMask": 14,
+      "blocking": true
+    },
+    {
+      "id": 95,
+      "name": "Wall_NESW",
+      "group": "Wall",
+      "rect": [
+        1792,
+        2816,
+        256,
+        256
+      ],
+      "edgeMask": 15,
+      "blocking": true
+    },
+    {
+      "id": 96,
+      "name": "Pipe_Solo",
+      "group": "Pipe",
+      "rect": [
+        0,
+        3072,
+        256,
+        256
+      ],
+      "edgeMask": 0,
+      "blocking": false
+    },
+    {
+      "id": 97,
+      "name": "Pipe_N",
+      "group": "Pipe",
+      "rect": [
+        256,
+        3072,
+        256,
+        256
+      ],
+      "edgeMask": 1,
+      "blocking": false
+    },
+    {
+      "id": 98,
+      "name": "Pipe_E",
+      "group": "Pipe",
+      "rect": [
+        512,
+        3072,
+        256,
+        256
+      ],
+      "edgeMask": 2,
+      "blocking": false
+    },
+    {
+      "id": 99,
+      "name": "Pipe_NE",
+      "group": "Pipe",
+      "rect": [
+        768,
+        3072,
+        256,
+        256
+      ],
+      "edgeMask": 3,
+      "blocking": false
+    },
+    {
+      "id": 100,
+      "name": "Pipe_S",
+      "group": "Pipe",
+      "rect": [
+        1024,
+        3072,
+        256,
+        256
+      ],
+      "edgeMask": 4,
+      "blocking": false
+    },
+    {
+      "id": 101,
+      "name": "Pipe_NS",
+      "group": "Pipe",
+      "rect": [
+        1280,
+        3072,
+        256,
+        256
+      ],
+      "edgeMask": 5,
+      "blocking": false
+    },
+    {
+      "id": 102,
+      "name": "Pipe_ES",
+      "group": "Pipe",
+      "rect": [
+        1536,
+        3072,
+        256,
+        256
+      ],
+      "edgeMask": 6,
+      "blocking": false
+    },
+    {
+      "id": 103,
+      "name": "Pipe_NES",
+      "group": "Pipe",
+      "rect": [
+        1792,
+        3072,
+        256,
+        256
+      ],
+      "edgeMask": 7,
+      "blocking": false
+    },
+    {
+      "id": 104,
+      "name": "Pipe_W",
+      "group": "Pipe",
+      "rect": [
+        0,
+        3328,
+        256,
+        256
+      ],
+      "edgeMask": 8,
+      "blocking": false
+    },
+    {
+      "id": 105,
+      "name": "Pipe_NW",
+      "group": "Pipe",
+      "rect": [
+        256,
+        3328,
+        256,
+        256
+      ],
+      "edgeMask": 9,
+      "blocking": false
+    },
+    {
+      "id": 106,
+      "name": "Pipe_EW",
+      "group": "Pipe",
+      "rect": [
+        512,
+        3328,
+        256,
+        256
+      ],
+      "edgeMask": 10,
+      "blocking": false
+    },
+    {
+      "id": 107,
+      "name": "Pipe_NEW",
+      "group": "Pipe",
+      "rect": [
+        768,
+        3328,
+        256,
+        256
+      ],
+      "edgeMask": 11,
+      "blocking": false
+    },
+    {
+      "id": 108,
+      "name": "Pipe_SW",
+      "group": "Pipe",
+      "rect": [
+        1024,
+        3328,
+        256,
+        256
+      ],
+      "edgeMask": 12,
+      "blocking": false
+    },
+    {
+      "id": 109,
+      "name": "Pipe_NSW",
+      "group": "Pipe",
+      "rect": [
+        1280,
+        3328,
+        256,
+        256
+      ],
+      "edgeMask": 13,
+      "blocking": false
+    },
+    {
+      "id": 110,
+      "name": "Pipe_ESW",
+      "group": "Pipe",
+      "rect": [
+        1536,
+        3328,
+        256,
+        256
+      ],
+      "edgeMask": 14,
+      "blocking": false
+    },
+    {
+      "id": 111,
+      "name": "Pipe_NESW",
+      "group": "Pipe",
+      "rect": [
+        1792,
+        3328,
+        256,
+        256
+      ],
+      "edgeMask": 15,
+      "blocking": false
+    },
+    {
+      "id": 112,
+      "name": "StripeNS",
+      "group": "Paint",
+      "rect": [
+        0,
+        3584,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 113,
+      "name": "StripeEW",
+      "group": "Paint",
+      "rect": [
+        256,
+        3584,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 114,
+      "name": "DashNS",
+      "group": "Paint",
+      "rect": [
+        512,
+        3584,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 115,
+      "name": "DashEW",
+      "group": "Paint",
+      "rect": [
+        768,
+        3584,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 116,
+      "name": "DoubleNS",
+      "group": "Paint",
+      "rect": [
+        1024,
+        3584,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 117,
+      "name": "DoubleEW",
+      "group": "Paint",
+      "rect": [
+        1280,
+        3584,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 118,
+      "name": "ZebraNS",
+      "group": "Paint",
+      "rect": [
+        1536,
+        3584,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 119,
+      "name": "ZebraEW",
+      "group": "Paint",
+      "rect": [
+        1792,
+        3584,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 120,
+      "name": "ArrowN",
+      "group": "Paint",
+      "rect": [
+        0,
+        3840,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 121,
+      "name": "ArrowE",
+      "group": "Paint",
+      "rect": [
+        256,
+        3840,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 122,
+      "name": "ArrowS",
+      "group": "Paint",
+      "rect": [
+        512,
+        3840,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 123,
+      "name": "ArrowW",
+      "group": "Paint",
+      "rect": [
+        768,
+        3840,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 124,
+      "name": "Hatch",
+      "group": "Paint",
+      "rect": [
+        1024,
+        3840,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 125,
+      "name": "ParkingCorner",
+      "group": "Paint",
+      "rect": [
+        1280,
+        3840,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 126,
+      "name": "LandingPad",
+      "group": "Paint",
+      "rect": [
+        1536,
+        3840,
+        256,
+        256
+      ]
+    },
+    {
+      "id": 127,
+      "name": "StopLine",
+      "group": "Paint",
+      "rect": [
+        1792,
+        3840,
+        256,
+        256
+      ]
+    }
+  ]
+}

@@ -117,6 +117,17 @@ EditorGUI::Render(VkCommandBuffer commandBuffer)
    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                      renderer::EditorData::pipeline_);
 
+   // Re-apply dynamic viewport because preceding scene/line pipelines use static viewports.
+   const VkViewport viewport = {
+      .x = 0.0f,
+      .y = 0.0f,
+      .width = io.DisplaySize.x,
+      .height = io.DisplaySize.y,
+      .minDepth = 0.0f,
+      .maxDepth = 1.0f,
+   };
+   vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
+
    renderer::EditorData::pushConstant_.scale =
       glm::vec2(2.0f / io.DisplaySize.x, 2.0f / io.DisplaySize.y);
    renderer::EditorData::pushConstant_.translate = glm::vec2(-1.0f);

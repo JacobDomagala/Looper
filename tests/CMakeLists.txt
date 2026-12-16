@@ -22,3 +22,13 @@ add_executable(sprite_animation_tests sprite_animation_tests.cpp)
 target_compile_features(sprite_animation_tests PRIVATE cxx_std_20)
 target_link_libraries(sprite_animation_tests PRIVATE Engine)
 add_test(NAME sprite_animation_system COMMAND sprite_animation_tests)
+
+add_executable(profiler_tests profiler_tests.cpp)
+target_compile_features(profiler_tests PRIVATE cxx_std_20)
+target_link_libraries(profiler_tests PRIVATE Engine)
+add_test(NAME profiler_cpu_gpu_threads COMMAND profiler_tests)
+
+add_executable(district_benchmark_tests district_benchmark_tests.cpp)
+target_compile_features(district_benchmark_tests PRIVATE cxx_std_20)
+target_link_libraries(district_benchmark_tests PRIVATE Engine)
+add_test(NAME district_benchmark_level COMMAND district_benchmark_tests)

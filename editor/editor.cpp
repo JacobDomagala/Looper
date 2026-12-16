@@ -8,6 +8,7 @@
 #include "renderer/vulkan_common.hpp"
 #include "renderer/window/window.hpp"
 #include "utils/file_manager.hpp"
+#include "utils/profiler.hpp"
 #include "utils/time/scoped_timer.hpp"
 #include "utils/time/stopwatch.hpp"
 
@@ -28,6 +29,7 @@ namespace looper {
 
 Editor::Editor(const glm::ivec2& screenSize) : gui_(*this)
 {
+   Profiler::SetThreadName("Main");
    window_.Init(screenSize, "Editor", true);
 
    InputManager::Init(window_.GetWindowHandle());
@@ -48,6 +50,13 @@ Editor::KeyCallback(KeyEvent& event)
 {
    if (event.action_ == GLFW_PRESS)
    {
+      if (event.key_ == GLFW_KEY_F3)
+      {
+         gui_.ToggleProfilerWindow();
+         event.handled_ = true;
+         return;
+      }
+
       if (gizmoActive_)
       {
          if (event.key_ == GLFW_KEY_T)
@@ -996,86 +1005,102 @@ Editor::PrepareRender()
 void
 Editor::Render(VkCommandBuffer cmdBuffer)
 {
+   auto& renderData = renderer::GetRenderData();
    if (levelLoaded_)
    {
-      auto& renderData = renderer::GetRenderData();
-      vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipeline);
-
-      auto offsets = std::to_array< const VkDeviceSize >({0});
-      vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipelineLayout,
-                              0, 1, &renderData.descriptorSets.at(renderer::Data::currentFrame_), 0,
-                              nullptr);
-      renderer::QuadShader::PushConstants pushConstants = {};
-      pushConstants.selectedIdx = -1.0f;
-
-      if (currentSelectedGameObject_ != Object::INVALID_ID)
       {
-         const auto tmpIdx =
-            currentLevel_->GetGameObjectRef(currentSelectedGameObject_).GetSprite().GetRenderIdx();
-         pushConstants.selectedIdx = static_cast< float >(tmpIdx);
-      }
+         const renderer::GpuProfiler::ScopedPass spritesPass(
+            &renderData.gpuProfiler, cmdBuffer, renderer::Data::currentFrame_, "Scene Sprites");
+         vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipeline);
 
-      vkCmdPushConstants(cmdBuffer, renderData.pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0,
-                         sizeof(renderer::QuadShader::PushConstants), &pushConstants);
+         auto offsets = std::to_array< const VkDeviceSize >({0});
+         vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                 renderData.pipelineLayout, 0, 1,
+                                 &renderData.descriptorSets.at(renderer::Data::currentFrame_), 0,
+                                 nullptr);
+         renderer::QuadShader::PushConstants pushConstants = {};
+         pushConstants.selectedIdx = -1.0f;
 
-      const auto renderAllLayers = renderLayerToDraw_ == -1;
-      for (int32_t layer = renderer::NUM_LAYERS - 1; layer >= 0; --layer)
-      {
-         const auto idx = static_cast< size_t >(layer);
-         const auto& numObjects = renderData.numMeshes.at(idx);
-
-         const auto renderThisLayer =
-            (renderAllLayers or layer == 0) ? true : renderLayerToDraw_ == layer;
-
-         if (numObjects == 0 or !renderThisLayer)
+         if (currentSelectedGameObject_ != Object::INVALID_ID)
          {
-            continue;
+            const auto tmpIdx = currentLevel_->GetGameObjectRef(currentSelectedGameObject_)
+                                   .GetSprite()
+                                   .GetRenderIdx();
+            pushConstants.selectedIdx = static_cast< float >(tmpIdx);
          }
 
-         vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &renderData.vertexBuffer.at(idx).buffer_,
-                                offsets.data());
+         vkCmdPushConstants(cmdBuffer, renderData.pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0,
+                            sizeof(renderer::QuadShader::PushConstants), &pushConstants);
 
-         vkCmdBindIndexBuffer(cmdBuffer, renderData.indexBuffer.at(idx).buffer_, 0,
-                              VK_INDEX_TYPE_UINT32);
+         const auto renderAllLayers = renderLayerToDraw_ == -1;
+         for (int32_t layer = renderer::NUM_LAYERS - 1; layer >= 0; --layer)
+         {
+            const auto idx = static_cast< size_t >(layer);
+            const auto& numObjects = renderData.numMeshes.at(idx);
 
-         vkCmdDrawIndexed(cmdBuffer, numObjects * renderer::INDICES_PER_SPRITE, 1, 0, 0, 0);
+            const auto renderThisLayer =
+               (renderAllLayers or layer == 0) ? true : renderLayerToDraw_ == layer;
+
+            if (numObjects == 0 or !renderThisLayer)
+            {
+               continue;
+            }
+
+            vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &renderData.vertexBuffer.at(idx).buffer_,
+                                   offsets.data());
+
+            vkCmdBindIndexBuffer(cmdBuffer, renderData.indexBuffer.at(idx).buffer_, 0,
+                                 VK_INDEX_TYPE_UINT32);
+
+            vkCmdDrawIndexed(cmdBuffer, numObjects * renderer::INDICES_PER_SPRITE, 1, 0, 0, 0);
+         }
       }
 
       // DRAW LINES
-      vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                        renderer::EditorData::linePipeline_);
+      {
+         const renderer::GpuProfiler::ScopedPass linesPass(
+            &renderData.gpuProfiler, cmdBuffer, renderer::Data::currentFrame_, "Editor Lines");
+         auto offsets = std::to_array< const VkDeviceSize >({0});
+         vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                           renderer::EditorData::linePipeline_);
 
-      vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &renderer::EditorData::lineVertexBuffer.buffer_,
-                             offsets.data());
+         vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &renderer::EditorData::lineVertexBuffer.buffer_,
+                                offsets.data());
 
-      vkCmdBindIndexBuffer(cmdBuffer, renderer::EditorData::lineIndexBuffer.buffer_, 0,
-                           VK_INDEX_TYPE_UINT32);
+         vkCmdBindIndexBuffer(cmdBuffer, renderer::EditorData::lineIndexBuffer.buffer_, 0,
+                              VK_INDEX_TYPE_UINT32);
 
-      vkCmdBindDescriptorSets(
-         cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderer::EditorData::linePipelineLayout_, 0,
-         1, &renderer::EditorData::lineDescriptorSets_.at(renderer::Data::currentFrame_), 0,
-         nullptr);
+         vkCmdBindDescriptorSets(
+            cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderer::EditorData::linePipelineLayout_,
+            0, 1, &renderer::EditorData::lineDescriptorSets_.at(renderer::Data::currentFrame_), 0,
+            nullptr);
 
-      renderer::LineShader::PushConstants linePushConstants = {};
-      linePushConstants.color = glm::vec4(0.4f, 0.5f, 0.6f, static_cast< float >(drawGrid_));
+         renderer::LineShader::PushConstants linePushConstants = {};
+         linePushConstants.color = glm::vec4(0.4f, 0.5f, 0.6f, static_cast< float >(drawGrid_));
 
-      vkCmdPushConstants(cmdBuffer, renderer::EditorData::linePipelineLayout_,
-                         VK_SHADER_STAGE_FRAGMENT_BIT, 0,
-                         sizeof(renderer::LineShader::PushConstants), &linePushConstants);
+         vkCmdPushConstants(cmdBuffer, renderer::EditorData::linePipelineLayout_,
+                            VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+                            sizeof(renderer::LineShader::PushConstants), &linePushConstants);
 
-      vkCmdDrawIndexed(cmdBuffer, renderer::EditorData::numGridLines * renderer::INDICES_PER_LINE,
-                       1, 0, 0, 0);
+         vkCmdDrawIndexed(cmdBuffer,
+                          renderer::EditorData::numGridLines * renderer::INDICES_PER_LINE, 1, 0, 0,
+                          0);
 
-      // DYNAMIC LINES
-      linePushConstants.color = glm::vec4(0.5f, 0.0f, 0.0f, 1.0f);
-      vkCmdPushConstants(cmdBuffer, renderer::EditorData::linePipelineLayout_,
-                         VK_SHADER_STAGE_FRAGMENT_BIT, 0,
-                         sizeof(renderer::LineShader::PushConstants), &linePushConstants);
-      vkCmdDrawIndexed(cmdBuffer, renderer::EditorData::curDynLineIdx, 1,
-                       renderer::EditorData::numGridLines * renderer::INDICES_PER_LINE, 0, 0);
+         // DYNAMIC LINES
+         linePushConstants.color = glm::vec4(0.5f, 0.0f, 0.0f, 1.0f);
+         vkCmdPushConstants(cmdBuffer, renderer::EditorData::linePipelineLayout_,
+                            VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+                            sizeof(renderer::LineShader::PushConstants), &linePushConstants);
+         vkCmdDrawIndexed(cmdBuffer, renderer::EditorData::curDynLineIdx, 1,
+                          renderer::EditorData::numGridLines * renderer::INDICES_PER_LINE, 0, 0);
+      }
    }
 
-   gui_.Render(cmdBuffer);
+   {
+      const renderer::GpuProfiler::ScopedPass uiPass(
+         &renderData.gpuProfiler, cmdBuffer, renderer::Data::currentFrame_, "ImGui UI");
+      gui_.Render(cmdBuffer);
+   }
 }
 
 void
@@ -1261,9 +1286,6 @@ Editor::LoadLevel(const std::string& levelPath)
 
       levelFileName_ = levelPath;
 
-      // Should we actually compute total num points?
-      animationPoints_.reserve(1000);
-
       currentLevel_ = std::make_shared< Level >();
       currentLevel_->Load(this, levelPath);
 
@@ -1271,6 +1293,12 @@ Editor::LoadLevel(const std::string& levelPath)
          SCOPED_TIMER("Animation points setup");
 
          const auto& enemies = currentLevel_->GetEnemies();
+         size_t totalAnimationPoints = 0;
+         std::ranges::for_each(enemies, [&totalAnimationPoints](const auto& enemy) {
+            totalAnimationPoints += enemy.GetAnimationKeypoints().size();
+         });
+         animationPoints_.reserve(std::max< size_t >(totalAnimationPoints, 1000U));
+
          for (const auto& enemy : enemies)
          {
             const auto& animationPoints = enemy.GetAnimationKeypoints();
@@ -1346,6 +1374,7 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       const auto& size = object.GetSize();
       const auto hasCollision = object.GetHasCollision();
       const auto textureName = object.GetBaseTextureName();
+      const auto atlasFrame = object.GetAtlasFrame();
       const auto rotation = object.GetSprite().GetRotation();
       const auto lighting = object.GetSprite().GetLightingMaterial();
       const auto spriteAnimation = object.GetSpriteAnimationConfig();
@@ -1363,6 +1392,10 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       newObject.SetSize(size);
       newObject.SetHasCollision(hasCollision);
       newObject.SetBaseTexture(textureName);
+      if (atlasFrame.IsAtlas())
+      {
+         newObject.SetAtlasFrame(atlasFrame);
+      }
       newObject.GetSprite().SetLightingMaterial(lighting);
       if (spriteAnimation.enabled || !spriteAnimation.sheetPath.empty())
       {
@@ -1548,6 +1581,7 @@ Editor::Update()
    }
 
    {
+      LOOPER_PROFILE_SCOPE_CAT("Editor UI Build", ProfileCategory::UI);
       const time::ScopedTimer uiTImer(&uiTime_);
       gui_.UpdateUI();
    }
@@ -1644,18 +1678,28 @@ Editor::MainLoop()
 
       while (IsRunning() and (singleFrameTimer.count() >= TARGET_TIME_MICRO))
       {
+         Profiler::BeginFrame();
          watch.Start();
          const time::ScopedTimer frameTimer(&timeLastFrame_);
 
          deltaTime_ = time::milliseconds(TARGET_TIME_MS);
-         InputManager::PollEvents();
+         {
+            LOOPER_PROFILE_SCOPE_CAT("Input Poll", ProfileCategory::General);
+            InputManager::PollEvents();
+         }
 
          if (windowInFocus_)
          {
-            // Run all deffered work units
-            workQueue_.RunWorkUnits();
+            {
+               LOOPER_PROFILE_SCOPE_CAT("Work Queue", ProfileCategory::General);
+               // Run all deffered work units
+               workQueue_.RunWorkUnits();
+            }
 
-            Update();
+            {
+               LOOPER_PROFILE_SCOPE_CAT("Editor Update", ProfileCategory::Simulation);
+               Update();
+            }
 
             const time::ScopedTimer renderTimer(&renderTime_);
             renderer::Render(this);
@@ -1676,9 +1720,12 @@ Editor::MainLoop()
          renderer::EditorData::curDynLineIdx = 0;
          if (levelLoaded_ and currentLevel_->GetPathfinder().IsInitialized())
          {
+            LOOPER_PROFILE_SCOPE_CAT("Collision Texture", ProfileCategory::Render);
             currentLevel_->UpdateCollisionTexture();
             currentLevel_->GetPathfinder().ClearPerFrameData();
          }
+
+         Profiler::EndFrame();
 
          if (playGame_)
          {

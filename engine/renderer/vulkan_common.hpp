@@ -1,6 +1,7 @@
 #pragma once
 
 #include "buffer.hpp"
+#include "gpu_profiler.hpp"
 #include "radiance_cascades.hpp"
 #include "types.hpp"
 #include "utils/assert.hpp"
@@ -227,6 +228,7 @@ struct RenderData
 
    LightingSettings lighting = {};
    RadianceCascades radianceCascades;
+   GpuProfiler gpuProfiler;
 
    glm::mat4 viewMat = {};
    glm::mat4 projMat = {};

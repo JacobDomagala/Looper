@@ -487,8 +487,8 @@ EditorGUI::RenderGameObjectContent()
             }
 
          );
+         ImGui::EndTable();
       }
-      ImGui::EndTable();
    }
 
    RenderLightingControls({&currentlySelectedGameObject_, 1});
@@ -587,8 +587,8 @@ EditorGUI::RenderGameObjectContent()
 
                newNodePosition = node.m_end;
             }
+            ImGui::EndTable();
          }
-         ImGui::EndTable();
 
          if (ImGui::Button("New"))
          {
