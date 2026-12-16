@@ -153,7 +153,7 @@ Profiler::IsPaused()
 void
 Profiler::SetThreadName(std::string_view name)
 {
-   auto& slot = GetThreadSlot();
+   const auto& slot = GetThreadSlot();
    const std::scoped_lock lock(slot.buffer->mutex);
    slot.buffer->name = std::string(name);
 }
@@ -515,11 +515,8 @@ Profiler::ExportChromeTrace(const std::string& filePath)
          {"args", {{"name", "GPU Queue"}}},
       });
 
-      uint64_t baseGpuNs = snapshot.gpuEvents.front().startNs;
-      for (const auto& evt : snapshot.gpuEvents)
-      {
-         baseGpuNs = std::min(baseGpuNs, evt.startNs);
-      }
+      const uint64_t baseGpuNs =
+         std::ranges::min(snapshot.gpuEvents, {}, &GpuProfileEvent::startNs).startNs;
 
       for (const auto& evt : snapshot.gpuEvents)
       {

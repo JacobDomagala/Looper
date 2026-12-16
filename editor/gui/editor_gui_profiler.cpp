@@ -347,9 +347,11 @@ DrawStatsTable(const char* tableId, const std::vector< ScopeAggregateStat >& sta
                bool showThreadColumn)
 {
    const int cols = showThreadColumn ? 6 : 5;
-   if (!ImGui::BeginTable(tableId, cols,
-                          ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg
-                             | ImGuiTableFlags_SizingStretchProp))
+   const auto tableFlags = static_cast< ImGuiTableFlags >(
+      static_cast< uint32_t >(ImGuiTableFlags_Borders)
+      | static_cast< uint32_t >(ImGuiTableFlags_RowBg)
+      | static_cast< uint32_t >(ImGuiTableFlags_SizingStretchProp));
+   if (!ImGui::BeginTable(tableId, cols, tableFlags))
    {
       return;
    }

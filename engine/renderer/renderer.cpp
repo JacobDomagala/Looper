@@ -21,6 +21,7 @@
 
 #include <array>
 #include <optional>
+#include <string_view>
 #include <utility>
 
 namespace looper::renderer {
@@ -457,24 +458,22 @@ CreateSwapchain()
 
    VkPhysicalDeviceProperties deviceProps = {};
    vkGetPhysicalDeviceProperties(Data::vk_physicalDevice, &deviceProps);
-   const char* presentModeLabel = "FIFO (VSync)";
-   switch (presentMode)
-   {
-      case VK_PRESENT_MODE_IMMEDIATE_KHR:
-         presentModeLabel = "IMMEDIATE";
-         break;
-      case VK_PRESENT_MODE_MAILBOX_KHR:
-         presentModeLabel = "MAILBOX";
-         break;
-      case VK_PRESENT_MODE_FIFO_RELAXED_KHR:
-         presentModeLabel = "FIFO Relaxed";
-         break;
-      case VK_PRESENT_MODE_FIFO_KHR:
-      default:
-         presentModeLabel = "FIFO (VSync)";
-         break;
-   }
-   Profiler::SetGpuInfo(deviceProps.deviceName, presentModeLabel);
+   const std::string_view presentModeLabel = [presentMode]() -> std::string_view {
+      switch (presentMode)
+      {
+         case VK_PRESENT_MODE_IMMEDIATE_KHR:
+            return "IMMEDIATE";
+         case VK_PRESENT_MODE_MAILBOX_KHR:
+            return "MAILBOX";
+         case VK_PRESENT_MODE_FIFO_RELAXED_KHR:
+            return "FIFO Relaxed";
+         case VK_PRESENT_MODE_FIFO_KHR:
+         default:
+            return "FIFO (VSync)";
+      }
+   }();
+   Profiler::SetGpuInfo(std::string_view(static_cast< const char* >(deviceProps.deviceName)),
+                        presentModeLabel);
 
    vk_check_error(
       vkCreateSwapchainKHR(Data::vk_device, &swapChainCreateInfo, nullptr, &renderData.swapChain),
