@@ -458,7 +458,7 @@ EditorGUI::RenderGameObjectContent()
          ImGui::TableSetupColumn("Button", ImGuiTableColumnFlags_WidthStretch, 0.10f * totalWidth);
 
 
-         auto& sprite = gameObject.GetSprite();
+         const auto& sprite = gameObject.GetSprite();
          CreateRow("Name", fmt::format("{}", sprite.GetTextureName()));
          BlankColumn();
 
@@ -650,7 +650,7 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
    }
 
    auto config = gameObject.GetSpriteAnimationConfig();
-   const auto availableSheets = SpriteAnimationLibrary::DiscoverAvailableSheets();
+   const auto& availableSheets = SpriteAnimationLibrary::DiscoverAvailableSheets();
 
    bool enabled = config.enabled;
    if (ImGui::Checkbox("Enable sprite animation", &enabled))

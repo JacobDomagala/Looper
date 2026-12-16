@@ -1,6 +1,7 @@
 #include "texture.hpp"
 #include "buffer.hpp"
 #include "command.hpp"
+#include "core/thread_pool.hpp"
 #include "logger/logger.hpp"
 #include "renderer.hpp"
 #include "time/scoped_timer.hpp"
@@ -8,8 +9,15 @@
 #include "utils/file_manager.hpp"
 #include "vulkan_common.hpp"
 
+#include <algorithm>
+#include <cstring>
+#include <future>
+#include <iterator>
 #include <ranges>
 #include <string_view>
+#include <thread>
+#include <unordered_set>
+#include <utility>
 
 namespace looper::renderer {
 
@@ -34,14 +42,15 @@ Texture::Texture(TextureType type, std::string_view textureName, TextureID id,
 }
 
 Texture::Texture(TextureType type, std::string_view textureName, TextureID id,
-                 const FileManager::ImageData& data, const TextureProperties& props)
+                 const FileManager::ImageData& data, const TextureProperties& props,
+                 bool deferUpload)
    : id_(id), m_type(type), textureProps_(props), m_name(std::string(textureName))
 {
-   CreateTextureImage(data);
+   CreateTextureImage(data, deferUpload);
 }
 
 void
-Texture::CreateTextureImage(const FileManager::ImageData& data)
+Texture::CreateTextureImage(const FileManager::ImageData& data, bool deferUpload)
 {
    m_width = static_cast< uint32_t >(data.m_size.x);
    m_height = static_cast< uint32_t >(data.m_size.y);
@@ -59,20 +68,55 @@ Texture::CreateTextureImage(const FileManager::ImageData& data)
       CreateImageView(image_.textureImage_, m_format, VK_IMAGE_ASPECT_COLOR_BIT, m_mips, false);
 
    CreateTextureSampler();
-   UpdateTexture(data);
+   if (!deferUpload)
+   {
+      UpdateTexture(data);
+   }
+}
+
+void
+Texture::RecordBatchUpload(VkCommandBuffer commandBuffer, VkBuffer stagingBuffer,
+                           VkDeviceSize stagingOffset) const
+{
+   RecordTransitionImageLayout(commandBuffer, image_.textureImage_, VK_IMAGE_LAYOUT_UNDEFINED,
+                               VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, m_mips);
+
+   VkBufferImageCopy region = {};
+   region.bufferOffset = stagingOffset;
+   region.bufferRowLength = 0;
+   region.bufferImageHeight = 0;
+   region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+   region.imageSubresource.mipLevel = 0;
+   region.imageSubresource.baseArrayLayer = 0;
+   region.imageSubresource.layerCount = 1;
+   region.imageOffset = {.x = 0, .y = 0, .z = 0};
+   region.imageExtent = {.width = m_width, .height = m_height, .depth = 1};
+
+   vkCmdCopyBufferToImage(commandBuffer, stagingBuffer, image_.textureImage_,
+                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+
+   // Transitions all mip levels to VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL.
+   RecordGenerateMipmaps(commandBuffer, image_.textureImage_, m_format,
+                         static_cast< int32_t >(m_width), static_cast< int32_t >(m_height), m_mips);
 }
 
 void
 Texture::UpdateTexture(const FileManager::ImageData& data) const
 {
-   TransitionImageLayout(image_.textureImage_, VK_IMAGE_LAYOUT_UNDEFINED,
-                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, m_mips);
+   const auto byteSize =
+      static_cast< size_t >(m_width) * static_cast< size_t >(m_height) * static_cast< size_t >(4);
+   auto stagingBuffer = Buffer::CreateBuffer(byteSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+                                             VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
+                                                | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+   stagingBuffer.Map();
+   memcpy(stagingBuffer.mappedMemory_, data.m_bytes.get(), byteSize);
+   stagingBuffer.Unmap();
 
-   CopyBufferToImage(image_.textureImage_, m_width, m_height, data.m_bytes.get());
+   auto* commandBuffer = Command::BeginSingleTimeCommands();
+   RecordBatchUpload(commandBuffer, stagingBuffer.buffer_, 0);
+   Command::EndSingleTimeCommands(commandBuffer);
 
-   // transitioned to VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL while generating mipmaps
-   GenerateMipmaps(image_.textureImage_, m_format, static_cast< int32_t >(m_width),
-                   static_cast< int32_t >(m_height), m_mips);
+   stagingBuffer.Destroy();
 }
 
 VulkanImage
@@ -190,8 +234,8 @@ Texture::CreateSampler(uint32_t mipLevels, const TextureProperties& props)
 }
 
 void
-Texture::GenerateMipmaps(VkImage image, VkFormat imageFormat, int32_t texWidth, int32_t texHeight,
-                         uint32_t mipLevels)
+Texture::RecordGenerateMipmaps(VkCommandBuffer commandBuffer, VkImage image, VkFormat imageFormat,
+                               int32_t texWidth, int32_t texHeight, uint32_t mipLevels)
 {
    // Check if image format supports linear blitting
    VkFormatProperties formatProperties = {};
@@ -202,8 +246,6 @@ Texture::GenerateMipmaps(VkImage image, VkFormat imageFormat, int32_t texWidth, 
    {
       utils::Assert(false, "Texture image format does not support linear blitting!");
    }
-
-   VkCommandBuffer commandBuffer = Command::BeginSingleTimeCommands();
 
    VkImageMemoryBarrier barrier = {};
    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -279,7 +321,14 @@ Texture::GenerateMipmaps(VkImage image, VkFormat imageFormat, int32_t texWidth, 
    vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1,
                         &barrier);
+}
 
+void
+Texture::GenerateMipmaps(VkImage image, VkFormat imageFormat, int32_t texWidth, int32_t texHeight,
+                         uint32_t mipLevels)
+{
+   VkCommandBuffer commandBuffer = Command::BeginSingleTimeCommands();
+   RecordGenerateMipmaps(commandBuffer, image, imageFormat, texWidth, texHeight, mipLevels);
    Command::EndSingleTimeCommands(commandBuffer);
 }
 
@@ -414,11 +463,10 @@ Texture::CopyBufferToCubemapImage(VkImage image, uint32_t texWidth, uint32_t tex
 }
 
 void
-Texture::TransitionImageLayout(VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout,
-                               uint32_t mipLevels, bool cubemap)
+Texture::RecordTransitionImageLayout(VkCommandBuffer commandBuffer, VkImage image,
+                                     VkImageLayout oldLayout, VkImageLayout newLayout,
+                                     uint32_t mipLevels, bool cubemap)
 {
-   VkCommandBuffer commandBuffer = Command::BeginSingleTimeCommands();
-
    VkImageMemoryBarrier barrier = {};
    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
    barrier.oldLayout = oldLayout;
@@ -459,13 +507,145 @@ Texture::TransitionImageLayout(VkImage image, VkImageLayout oldLayout, VkImageLa
 
    vkCmdPipelineBarrier(commandBuffer, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, 1,
                         &barrier);
+}
 
+void
+Texture::TransitionImageLayout(VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout,
+                               uint32_t mipLevels, bool cubemap)
+{
+   VkCommandBuffer commandBuffer = Command::BeginSingleTimeCommands();
+   RecordTransitionImageLayout(commandBuffer, image, oldLayout, newLayout, mipLevels, cubemap);
    Command::EndSingleTimeCommands(commandBuffer);
 }
 
 /**************************************************************************************************
  *************************************** TEXTURE LIBRARY ******************************************
  *************************************************************************************************/
+void
+TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& requests)
+{
+   std::vector< TextureLoadRequest > pending;
+   std::unordered_set< std::string > seen;
+   pending.reserve(requests.size());
+
+   const uint32_t remainingSlots =
+      std::cmp_less(currentID_, MAX_NUM_TEXTURES)
+         ? (MAX_NUM_TEXTURES - static_cast< uint32_t >(currentID_))
+         : 0U;
+
+   for (const auto& req : requests)
+   {
+      if (pending.size() >= remainingSlots)
+      {
+         break;
+      }
+      if (req.name.empty() || s_loadedTextures.contains(req.name) || !seen.insert(req.name).second)
+      {
+         continue;
+      }
+      pending.push_back(req);
+   }
+
+   if (pending.empty())
+   {
+      return;
+   }
+
+   SCOPED_TIMER(fmt::format("Parallel preloading {} textures", pending.size()));
+
+   const size_t hardwareThreads = std::max< size_t >(1U, std::thread::hardware_concurrency());
+   const size_t workerCount = std::min(pending.size(), hardwareThreads);
+   ThreadPool decodePool(workerCount);
+
+   constexpr size_t MAX_DECODE_BATCH = 16U;
+   constexpr VkDeviceSize MAX_STAGING_BYTES = 64ULL * 1024ULL * 1024ULL;
+
+   size_t nextIndex = 0;
+   while (nextIndex < pending.size())
+   {
+      const size_t batchEnd = std::min(pending.size(), nextIndex + MAX_DECODE_BATCH);
+      const size_t batchCount = batchEnd - nextIndex;
+
+      std::vector< std::future< FileManager::ImageData > > decodedFutures;
+      decodedFutures.reserve(batchCount);
+      for (size_t i = nextIndex; i < batchEnd; ++i)
+      {
+         const auto name = pending.at(i).name;
+         decodedFutures.push_back(
+            decodePool.enqueue([name] { return FileManager::LoadImageData(name); }));
+      }
+
+      std::vector< FileManager::ImageData > decodedImages;
+      decodedImages.reserve(batchCount);
+      std::ranges::transform(decodedFutures, std::back_inserter(decodedImages),
+                             [](auto& future) { return future.get(); });
+
+      // Upload decoded images in staging chunks <= MAX_STAGING_BYTES with one GPU submit per chunk.
+      size_t chunkStart = 0;
+      while (chunkStart < batchCount)
+      {
+         VkDeviceSize totalStagingBytes = 0;
+         std::vector< VkDeviceSize > offsets;
+         size_t chunkEnd = chunkStart;
+
+         while (chunkEnd < batchCount)
+         {
+            const auto& img = decodedImages.at(chunkEnd);
+            const VkDeviceSize imgBytes = static_cast< VkDeviceSize >(img.m_size.x)
+                                          * static_cast< VkDeviceSize >(img.m_size.y) * 4ULL;
+            if (chunkEnd > chunkStart && (totalStagingBytes + imgBytes) > MAX_STAGING_BYTES)
+            {
+               break;
+            }
+            offsets.push_back(totalStagingBytes);
+            totalStagingBytes += imgBytes;
+            ++chunkEnd;
+         }
+
+         auto stagingBuffer = Buffer::CreateBuffer(totalStagingBytes,
+                                                   VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+                                                   VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
+                                                      | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+         stagingBuffer.Map();
+         auto* stagingDst = static_cast< uint8_t* >(stagingBuffer.mappedMemory_);
+
+         std::vector< const Texture* > createdTextures;
+         createdTextures.reserve(chunkEnd - chunkStart);
+
+         for (size_t j = chunkStart; j < chunkEnd; ++j)
+         {
+            const auto& req = pending.at(nextIndex + j);
+            const auto& img = decodedImages.at(j);
+            const size_t imgBytes =
+               static_cast< size_t >(img.m_size.x) * static_cast< size_t >(img.m_size.y) * 4U;
+            memcpy(stagingDst + offsets.at(j - chunkStart), img.m_bytes.get(), imgBytes);
+
+            auto [it, _] = s_loadedTextures.emplace(
+               req.name, Texture{req.type, req.name, currentID_++, img, req.props, true});
+            viewSamplerPairs_.push_back(it->second.GetImageViewAndSampler());
+            createdTextures.push_back(&it->second);
+         }
+
+         stagingBuffer.Unmap();
+
+         auto* commandBuffer = Command::BeginSingleTimeCommands();
+         for (size_t k = 0; k < createdTextures.size(); ++k)
+         {
+            createdTextures.at(k)->RecordBatchUpload(commandBuffer, stagingBuffer.buffer_,
+                                                     offsets.at(k));
+         }
+         Command::EndSingleTimeCommands(commandBuffer);
+         stagingBuffer.Destroy();
+
+         chunkStart = chunkEnd;
+      }
+
+      nextIndex = batchEnd;
+   }
+
+   UpdateDescriptors();
+}
+
 const Texture*
 TextureLibrary::GetTexture(TextureType type, const std::string& textureName)
 {

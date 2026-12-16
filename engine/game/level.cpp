@@ -4,6 +4,8 @@
 #include "player.hpp"
 #include "renderer/lighting_json.hpp"
 #include "renderer/renderer.hpp"
+#include "renderer/sprite.hpp"
+#include "renderer/texture.hpp"
 #include "renderer/window/window.hpp"
 #include "utils/file_manager.hpp"
 #include "utils/time/scoped_timer.hpp"
@@ -12,11 +14,94 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <set>
 
 namespace looper {
+namespace {
+
+void
+CollectEntityTextures(const nlohmann::json& entry,
+                      std::vector< renderer::TextureLoadRequest >& requests)
+{
+   if (const auto texIt = entry.find("texture"); texIt != entry.end() && texIt->is_string())
+   {
+      const auto texName = texIt->get< std::string >();
+      requests.push_back({.type = renderer::TextureType::DIFFUSE_MAP, .name = texName});
+      if (const auto normalPath = renderer::ResolveNormalMapPath(texName); !normalPath.empty())
+      {
+         requests.push_back({.type = renderer::TextureType::NORMAL_MAP, .name = normalPath});
+      }
+   }
+
+   if (const auto animIt = entry.find("sprite_animation"); animIt != entry.end())
+   {
+      const auto animConfig = ReadSpriteAnimationConfig(*animIt);
+      if (animConfig.enabled)
+      {
+         if (const auto* animSet =
+                SpriteAnimationLibrary::GetAnimationSet(animConfig.sheetPath, animConfig.character);
+             animSet != nullptr)
+         {
+            if (!animSet->albedoTexture.empty())
+            {
+               requests.push_back(
+                  {.type = renderer::TextureType::DIFFUSE_MAP, .name = animSet->albedoTexture});
+            }
+            if (!animSet->normalTexture.empty()
+                && std::filesystem::exists(IMAGES_DIR / animSet->normalTexture))
+            {
+               requests.push_back(
+                  {.type = renderer::TextureType::NORMAL_MAP, .name = animSet->normalTexture});
+            }
+         }
+      }
+   }
+}
+
+void
+PreloadLevelTextures(const nlohmann::json& json)
+{
+   std::vector< renderer::TextureLoadRequest > requests;
+   requests.push_back({.type = renderer::TextureType::DIFFUSE_MAP, .name = "white.png"});
+
+   if (const auto bgIt = json.find("BACKGROUND"); bgIt != json.end() && bgIt->is_object())
+   {
+      CollectEntityTextures(*bgIt, requests);
+   }
+   if (const auto playerIt = json.find("PLAYER"); playerIt != json.end() && playerIt->is_object())
+   {
+      CollectEntityTextures(*playerIt, requests);
+   }
+   if (const auto enemiesIt = json.find("ENEMIES");
+       enemiesIt != json.end() && enemiesIt->is_array())
+   {
+      for (const auto& enemy : *enemiesIt)
+      {
+         if (enemy.is_object())
+         {
+            CollectEntityTextures(enemy, requests);
+         }
+      }
+   }
+   if (const auto objectsIt = json.find("OBJECTS");
+       objectsIt != json.end() && objectsIt->is_array())
+   {
+      for (const auto& object : *objectsIt)
+      {
+         if (object.is_object())
+         {
+            CollectEntityTextures(object, requests);
+         }
+      }
+   }
+
+   renderer::TextureLibrary::PreloadTextures(requests);
+}
+
+} // namespace
 
 void
 Level::Create(Application* context, const std::string& name, const glm::ivec2& size)
@@ -46,6 +131,8 @@ Level::Load(Application* context, const std::string& pathToLevel)
    const auto json = FileManager::LoadJsonFile(pathToLevel);
    SetLightingSettings(
       renderer::ReadLightingSettings(json.value("LIGHTING", nlohmann::json::object())));
+
+   PreloadLevelTextures(json);
 
    // BACKGROUND
    {

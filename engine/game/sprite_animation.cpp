@@ -209,13 +209,11 @@ SpriteAnimationLibrary::LoadSheet(const std::string& sheetPath)
    const uint32_t rows = std::max(1U, ReadAnimUint(json, "rows", 1U));
    glm::ivec2 cellSize = {256, 256};
    if (const auto cellIt = json.find("cell");
-       cellIt != json.end() && cellIt->is_array() && cellIt->size() == 2)
+       cellIt != json.end() && cellIt->is_array() && cellIt->size() == 2
+       && cellIt->at(0).is_number_integer() && cellIt->at(1).is_number_integer())
    {
-      if (cellIt->at(0).is_number_integer() && cellIt->at(1).is_number_integer())
-      {
-         cellSize = {std::max(1, cellIt->at(0).get< int32_t >()),
-                     std::max(1, cellIt->at(1).get< int32_t >())};
-      }
+      cellSize = {std::max(1, cellIt->at(0).get< int32_t >()),
+                  std::max(1, cellIt->at(1).get< int32_t >())};
    }
 
    const auto sheetDir = std::filesystem::path(normalized).parent_path();
@@ -365,36 +363,41 @@ SpriteAnimationLibrary::GetCharactersInSheet(const std::string& sheetPath)
    return sheet != nullptr ? sheet->characterOrder : std::vector< std::string >{};
 }
 
-std::vector< std::string >
-SpriteAnimationLibrary::DiscoverAvailableSheets()
+const std::vector< std::string >&
+SpriteAnimationLibrary::DiscoverAvailableSheets(bool forceRefresh)
 {
+   if (!forceRefresh && discoveredSheets_.has_value())
+   {
+      return *discoveredSheets_;
+   }
+
    std::vector< std::string > sheets;
    std::error_code ec;
-   if (!std::filesystem::exists(IMAGES_DIR, ec))
+   if (std::filesystem::exists(IMAGES_DIR, ec))
    {
-      return sheets;
-   }
-
-   for (const auto& entry : std::filesystem::recursive_directory_iterator(IMAGES_DIR, ec))
-   {
-      if (entry.is_regular_file(ec) && entry.path().filename() == "sequences.json")
+      for (const auto& entry : std::filesystem::recursive_directory_iterator(IMAGES_DIR, ec))
       {
-         const auto relPath = std::filesystem::relative(entry.path(), IMAGES_DIR, ec);
-         if (!ec)
+         if (entry.is_regular_file(ec) && entry.path().filename() == "sequences.json")
          {
-            sheets.push_back(NormalizeAnimPath(relPath.generic_string()));
+            const auto relPath = std::filesystem::relative(entry.path(), IMAGES_DIR, ec);
+            if (!ec)
+            {
+               sheets.push_back(NormalizeAnimPath(relPath.generic_string()));
+            }
          }
       }
+      std::ranges::sort(sheets);
    }
 
-   std::ranges::sort(sheets);
-   return sheets;
+   discoveredSheets_ = std::move(sheets);
+   return *discoveredSheets_;
 }
 
 void
 SpriteAnimationLibrary::Clear()
 {
    sheets_.clear();
+   discoveredSheets_.reset();
 }
 
 SpriteAnimator::SpriteAnimator(const SpriteAnimator& other)

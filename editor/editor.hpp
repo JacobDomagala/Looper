@@ -8,7 +8,6 @@
 #include "logger.hpp"
 #include "object.hpp"
 #include "player.hpp"
-#include "thread_pool.hpp"
 #include "utils/time/time_step.hpp"
 
 #include <glm/matrix.hpp>
@@ -180,13 +179,6 @@ class Editor : public Application
    AddToWorkQueue(
       const WorkQueue::WorkUnit& work, const WorkQueue::Precondition& prec = [] { return true; });
 
-   template < class F, class... Args >
-   auto
-   AddToThreadPool(F&& f, Args&&... args)
-   {
-      return threadPool_.enqueue(std::forward< F >(f), std::forward< Args >(args)...);
-   }
-
    void
    Shutdown();
 
@@ -318,10 +310,6 @@ class Editor : public Application
    time::TimeStep timeLastFrame_ = time::TimeStep{time::microseconds{}};
    time::TimeStep uiTime_ = time::TimeStep{time::microseconds{}};
    time::TimeStep renderTime_ = time::TimeStep{time::microseconds{}};
-
-   ThreadPool threadPool_ = ThreadPool{std::thread::hardware_concurrency()};
-   std::future< void > updateReady_;
-   std::future< void > renderReady_;
 
    Gizmo gizmo_ = {};
    bool gizmoActive_ = false;

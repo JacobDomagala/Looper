@@ -43,7 +43,7 @@ FindMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties)
 void
 Buffer::Map()
 {
-   if (not IsMapped(allocation_))
+   if (allocation_ != VK_NULL_HANDLE && not IsMapped(allocation_))
    {
       vmaMapMemory(Data::vk_hAllocator, allocation_, &mappedMemory_);
       mapped_ = true;
@@ -53,7 +53,7 @@ Buffer::Map()
 void
 Buffer::Unmap()
 {
-   if (IsMapped(allocation_))
+   if (allocation_ != VK_NULL_HANDLE && IsMapped(allocation_))
    {
       vmaUnmapMemory(Data::vk_hAllocator, allocation_);
       mapped_ = false;
@@ -225,11 +225,18 @@ Buffer::Flush(VkDeviceSize size, VkDeviceSize offset) const
 void
 Buffer::Destroy()
 {
+   if (allocation_ == VK_NULL_HANDLE && buffer_ == VK_NULL_HANDLE)
+   {
+      return;
+   }
+
    Unmap();
 
    vmaDestroyBuffer(Data::vk_hAllocator, buffer_, allocation_);
    buffer_ = VK_NULL_HANDLE;
    bufferMemory_ = VK_NULL_HANDLE;
+   allocation_ = VK_NULL_HANDLE;
+   bufferSize_ = 0;
 }
 
 } // namespace looper::renderer

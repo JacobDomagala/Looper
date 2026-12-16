@@ -12,6 +12,9 @@
 
 namespace looper::renderer {
 
+[[nodiscard]] std::string
+ResolveNormalMapPath(const std::string& diffuseName);
+
 class Sprite
 {
  public:

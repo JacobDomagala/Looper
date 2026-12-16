@@ -59,6 +59,9 @@ struct QuadShader
 
    static void
    UpdateDescriptorSets();
+
+   static void
+   UpdateDescriptorSet(uint32_t frame);
 };
 
 struct LineShader

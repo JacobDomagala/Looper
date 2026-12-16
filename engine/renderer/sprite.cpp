@@ -6,13 +6,14 @@
 #include "utils/file_manager.hpp"
 #include "vulkan_common.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <glm/gtx/transform.hpp>
 
 namespace looper::renderer {
-namespace {
-TextureID
-ResolveNormalMapID(const std::string& diffuseName)
+
+std::string
+ResolveNormalMapPath(const std::string& diffuseName)
 {
    const std::filesystem::path diffusePath(diffuseName);
    const auto extension = diffusePath.extension().string();
@@ -34,17 +35,25 @@ ResolveNormalMapID(const std::string& diffuseName)
    candidates.push_back((parent / (stem + "_Normal" + extension)).generic_string());
    candidates.push_back((parent / (stem + "_normal" + extension)).generic_string());
 
-   for (const auto& candidate : candidates)
+   const auto found = std::ranges::find_if(candidates, [](const auto& candidate) {
+      return TextureLibrary::HasTexture(candidate) || std::filesystem::exists(IMAGES_DIR / candidate);
+   });
+   return found != candidates.end() ? *found : std::string{};
+}
+
+namespace {
+TextureID
+ResolveNormalMapID(const std::string& diffuseName)
+{
+   const auto candidate = ResolveNormalMapPath(diffuseName);
+   if (candidate.empty())
    {
-      if (TextureLibrary::HasTexture(candidate))
-      {
-         return TextureLibrary::GetTexture(TextureType::NORMAL_MAP, candidate)->GetID();
-      }
-      if (TextureLibrary::GetNumTextures() < MAX_NUM_TEXTURES
-          && std::filesystem::exists(IMAGES_DIR / candidate))
-      {
-         return TextureLibrary::GetTexture(TextureType::NORMAL_MAP, candidate)->GetID();
-      }
+      return -1;
+   }
+   if (TextureLibrary::HasTexture(candidate)
+       || TextureLibrary::GetNumTextures() < MAX_NUM_TEXTURES)
+   {
+      return TextureLibrary::GetTexture(TextureType::NORMAL_MAP, candidate)->GetID();
    }
    return -1;
 }
