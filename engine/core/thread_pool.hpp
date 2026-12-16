@@ -8,7 +8,9 @@
 #include <mutex>
 #include <queue>
 #include <thread>
+#include <tuple>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace looper {
@@ -22,18 +24,21 @@ class ThreadPool
    auto
    enqueue(F&& f, Args&&... args)
    {
-      using return_type = typename std::invoke_result< F, Args... >::type;
+      using return_type = std::invoke_result_t< F, Args... >;
 
       auto task = std::make_shared< std::packaged_task< return_type() > >(
-         std::bind(std::forward< F >(f), std::forward< Args >(args)...));
+         [func = std::forward< F >(f),
+          capturedArgs = std::make_tuple(std::forward< Args >(args)...)]() mutable {
+            return std::apply(func, capturedArgs);
+         });
 
       std::future< return_type > res = task->get_future();
       {
-         std::unique_lock< std::mutex > lock(queueMutex_);
+         const std::unique_lock< std::mutex > lock(queueMutex_);
 
          utils::Assert(!stop_, "enqueue on stopped ThreadPool");
 
-         tasks_.emplace([task]() { (*task)(); });
+         tasks_.emplace([task] { (*task)(); });
       }
       condition_.notify_one();
       return res;
