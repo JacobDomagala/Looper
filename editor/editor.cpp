@@ -39,6 +39,15 @@ Editor::Editor(const glm::ivec2& screenSize) : gui_(*this)
    InputManager::RegisterForInput(window_.GetWindowHandle(), this);
 }
 
+Editor::~Editor()
+{
+   InputManager::UnregisterFromInput(window_.GetWindowHandle(), this);
+   InputManager::UnregisterFromInput(window_.GetWindowHandle(), &gui_);
+   FreeLevelData();
+   EditorGUI::Shutdown();
+   renderer::Shutdown();
+}
+
 void
 Editor::ShowCursor(bool choice)
 {

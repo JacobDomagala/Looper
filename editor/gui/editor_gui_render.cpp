@@ -208,7 +208,7 @@ EditorGUI::PrepareResources()
       VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
       VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
    renderer::EditorData::fontImage_ = image.textureImage_;
-   renderer::EditorData::fontMemory_ = image.textureImageMemory_;
+   renderer::EditorData::fontAllocation_ = image.allocation_;
 
    renderer::EditorData::m_fontView = renderer::Texture::CreateImageView(
       renderer::EditorData::fontImage_, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT, 1);

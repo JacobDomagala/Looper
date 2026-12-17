@@ -29,9 +29,21 @@ namespace looper::renderer {
 void
 Texture::Destroy()
 {
-   vkDestroySampler(Data::vk_device, m_textureSampler, nullptr);
-   vkDestroyImageView(Data::vk_device, m_textureImageView, nullptr);
-   vmaDestroyImage(Data::vk_hAllocator, image_.textureImage_, image_.allocation_);
+   if (m_textureSampler != VK_NULL_HANDLE)
+   {
+      vkDestroySampler(Data::vk_device, m_textureSampler, nullptr);
+      m_textureSampler = VK_NULL_HANDLE;
+   }
+   if (m_textureImageView != VK_NULL_HANDLE)
+   {
+      vkDestroyImageView(Data::vk_device, m_textureImageView, nullptr);
+      m_textureImageView = VK_NULL_HANDLE;
+   }
+   if (image_.textureImage_ != VK_NULL_HANDLE)
+   {
+      vmaDestroyImage(Data::vk_hAllocator, image_.textureImage_, image_.allocation_);
+      image_ = {};
+   }
 }
 
 Texture::Texture(TextureType type, std::string_view textureName, TextureID id,
@@ -725,7 +737,14 @@ TextureLibrary::CreateTexture(TextureType type, const std::string& textureName,
 void
 TextureLibrary::Clear()
 {
+   for (auto& [name, texture] : s_loadedTextures)
+   {
+      (void)name;
+      texture.Destroy();
+   }
    s_loadedTextures.clear();
+   viewSamplerPairs_.clear();
+   currentID_ = 0;
 }
 
 void

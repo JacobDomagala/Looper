@@ -300,7 +300,70 @@ EditorGUI::Init()
 void
 EditorGUI::Shutdown()
 {
-   ImGui::DestroyContext();
+   if (renderer::Data::vk_device != VK_NULL_HANDLE)
+   {
+      vkDeviceWaitIdle(renderer::Data::vk_device);
+
+      for (auto& buffer : renderer::EditorData::vertexBuffer_)
+      {
+         buffer.Destroy();
+      }
+      for (auto& buffer : renderer::EditorData::indexBuffer_)
+      {
+         buffer.Destroy();
+      }
+      renderer::EditorData::vertexBuffer_.clear();
+      renderer::EditorData::indexBuffer_.clear();
+      renderer::EditorData::vertexCount_.clear();
+      renderer::EditorData::indexCount_.clear();
+
+      if (renderer::EditorData::pipeline_ != VK_NULL_HANDLE)
+      {
+         vkDestroyPipeline(renderer::Data::vk_device, renderer::EditorData::pipeline_, nullptr);
+         renderer::EditorData::pipeline_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::pipelineLayout_ != VK_NULL_HANDLE)
+      {
+         vkDestroyPipelineLayout(renderer::Data::vk_device, renderer::EditorData::pipelineLayout_,
+                                 nullptr);
+         renderer::EditorData::pipelineLayout_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::descriptorPool_ != VK_NULL_HANDLE)
+      {
+         vkDestroyDescriptorPool(renderer::Data::vk_device, renderer::EditorData::descriptorPool_,
+                                 nullptr);
+         renderer::EditorData::descriptorPool_ = VK_NULL_HANDLE;
+         renderer::EditorData::descriptorSet_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::descriptorSetLayout_ != VK_NULL_HANDLE)
+      {
+         vkDestroyDescriptorSetLayout(renderer::Data::vk_device,
+                                      renderer::EditorData::descriptorSetLayout_, nullptr);
+         renderer::EditorData::descriptorSetLayout_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::sampler_ != VK_NULL_HANDLE)
+      {
+         vkDestroySampler(renderer::Data::vk_device, renderer::EditorData::sampler_, nullptr);
+         renderer::EditorData::sampler_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::m_fontView != VK_NULL_HANDLE)
+      {
+         vkDestroyImageView(renderer::Data::vk_device, renderer::EditorData::m_fontView, nullptr);
+         renderer::EditorData::m_fontView = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::fontImage_ != VK_NULL_HANDLE)
+      {
+         vmaDestroyImage(renderer::Data::vk_hAllocator, renderer::EditorData::fontImage_,
+                         renderer::EditorData::fontAllocation_);
+         renderer::EditorData::fontImage_ = VK_NULL_HANDLE;
+         renderer::EditorData::fontAllocation_ = VK_NULL_HANDLE;
+      }
+   }
+
+   if (ImGui::GetCurrentContext() != nullptr)
+   {
+      ImGui::DestroyContext();
+   }
 }
 
 bool

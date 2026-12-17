@@ -33,6 +33,7 @@ bool updateVertexBuffer_ = false;
 std::vector< int32_t > renderLayersChanged_ = {};
 
 VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo_ = {};
+VkDebugUtilsMessengerEXT debugMessenger_ = VK_NULL_HANDLE;
 
 VkQueue presentQueue_ = {};
 
@@ -288,11 +289,13 @@ CreateInstance()
       Logger::Warn("VK_LAYER_KHRONOS_validation unavailable. Continuing without Vulkan validation.");
    }
 
+   const uint32_t instanceApiVersion = QueryInstanceApiVersion();
+
    VkApplicationInfo appInfo = {};
    appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
    appInfo.pApplicationName = "looper";
    appInfo.applicationVersion = VK_MAKE_VERSION(0, 0, 1);
-   appInfo.apiVersion = VK_API_VERSION_1_3;
+   appInfo.apiVersion = instanceApiVersion;
 
    VkInstanceCreateInfo createInfo = {};
    createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -313,6 +316,12 @@ CreateInstance()
 
    vk_check_error(vkCreateInstance(&createInfo, nullptr, &Data::vk_instance),
                   "instance not created properly!");
+
+   Data::vulkanApiVersion_ = instanceApiVersion;
+   if (enableValidation)
+   {
+      debugMessenger_ = CreateDebugUtilsMessenger(Data::vk_instance, debugCreateInfo_);
+   }
 }
 
 void
@@ -325,20 +334,25 @@ CreateDevice()
    std::vector< VkPhysicalDevice > devices(deviceCount);
    vkEnumeratePhysicalDevices(Data::vk_instance, &deviceCount, devices.data());
 
-   const auto device = std::ranges::find_if(devices, [](const auto& device) {
-      return IsDeviceSuitable(device, Data::renderData_[boundApplication_].surface);
-   });
-
-   utils::Assert(device != devices.end(), "Unable to find suitable device!");
+   Data::vk_physicalDevice =
+      SelectPhysicalDevice(devices, Data::renderData_[boundApplication_].surface);
+   utils::Assert(Data::vk_physicalDevice != VK_NULL_HANDLE, "Unable to find suitable device!");
 
    VkPhysicalDeviceProperties deviceProps = {};
-   vkGetPhysicalDeviceProperties(*device, &deviceProps);
-   Logger::Info("Device found! Using {}", deviceProps.deviceName);
+   vkGetPhysicalDeviceProperties(Data::vk_physicalDevice, &deviceProps);
+   Logger::Info("Device found! Using {} (Vulkan {}.{}.{})", deviceProps.deviceName,
+                VK_API_VERSION_MAJOR(deviceProps.apiVersion),
+                VK_API_VERSION_MINOR(deviceProps.apiVersion),
+                VK_API_VERSION_PATCH(deviceProps.apiVersion));
 
-   Data::vk_physicalDevice = *device;
+   const uint32_t deviceApiCap =
+#ifdef VK_API_VERSION_1_4
+      deviceProps.apiVersion >= VK_API_VERSION_1_4 ? VK_API_VERSION_1_4 : VK_API_VERSION_1_3;
+#else
+      VK_API_VERSION_1_3;
+#endif
+   Data::vulkanApiVersion_ = std::min(Data::vulkanApiVersion_, deviceApiCap);
    renderer::Data::msaaSamples = GetMaxUsableSampleCount(Data::vk_physicalDevice);
-
-   utils::Assert(Data::vk_physicalDevice != VK_NULL_HANDLE, "failed to find a suitable GPU!");
 
    const auto indices_ =
       FindQueueFamilies(Data::vk_physicalDevice, Data::renderData_[boundApplication_].surface);
@@ -363,11 +377,15 @@ CreateDevice()
 
    VkPhysicalDeviceVulkan13Features deviceFeatures_13 = {};
    deviceFeatures_13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+   deviceFeatures_13.dynamicRendering = VK_TRUE;
+   deviceFeatures_13.synchronization2 = VK_TRUE;
 
    VkPhysicalDeviceVulkan12Features deviceFeatures_12 = {};
    deviceFeatures_12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
    deviceFeatures_12.pNext = &deviceFeatures_13;
-   deviceFeatures_12.drawIndirectCount = VK_TRUE;
+   deviceFeatures_12.descriptorBindingPartiallyBound = VK_TRUE;
+   deviceFeatures_12.descriptorBindingSampledImageUpdateAfterBind = VK_TRUE;
+   deviceFeatures_12.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
 
    VkPhysicalDeviceVulkan11Features deviceFeatures_11 = {};
    deviceFeatures_11.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
@@ -376,7 +394,6 @@ CreateDevice()
 
    VkPhysicalDeviceFeatures deviceFeatures = {};
    deviceFeatures.samplerAnisotropy = VK_TRUE;
-   deviceFeatures.multiDrawIndirect = VK_TRUE;
    deviceFeatures.wideLines = VK_TRUE;
 
    VkDeviceCreateInfo createInfo = {};
@@ -1080,9 +1097,12 @@ DestroyPipeline()
    if (renderData.descriptorPool != VK_NULL_HANDLE)
    {
       vkDestroyDescriptorPool(Data::vk_device, renderData.descriptorPool, nullptr);
-      vkDestroyDescriptorSetLayout(Data::vk_device, renderData.descriptorSetLayout, nullptr);
-
       renderData.descriptorPool = VK_NULL_HANDLE;
+   }
+   if (renderData.descriptorSetLayout != VK_NULL_HANDLE)
+   {
+      vkDestroyDescriptorSetLayout(Data::vk_device, renderData.descriptorSetLayout, nullptr);
+      renderData.descriptorSetLayout = VK_NULL_HANDLE;
    }
 
    renderData.renderFinishedSemaphores.clear();
@@ -1426,12 +1446,6 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
          EditorData::lineIndexBuffer.Destroy();
          EditorData::lineVertices_.clear();
          EditorData::lineIndices_.clear();
-         for (auto& buffer : EditorData::lineUniformBuffers_)
-         {
-            buffer.Destroy();
-         }
-
-         EditorData::lineIndices_.clear();
 
          if (EditorData::lineDescriptorPool != VK_NULL_HANDLE)
          {
@@ -1440,10 +1454,20 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
                                          nullptr);
 
             EditorData::lineDescriptorPool = VK_NULL_HANDLE;
+            EditorData::lineDescriptorSetLayout_ = VK_NULL_HANDLE;
+            EditorData::lineDescriptorSets_.clear();
          }
 
-         vkDestroyPipeline(Data::vk_device, EditorData::linePipeline_, nullptr);
-         vkDestroyPipelineLayout(Data::vk_device, EditorData::linePipelineLayout_, nullptr);
+         if (EditorData::linePipeline_ != VK_NULL_HANDLE)
+         {
+            vkDestroyPipeline(Data::vk_device, EditorData::linePipeline_, nullptr);
+            EditorData::linePipeline_ = VK_NULL_HANDLE;
+         }
+         if (EditorData::linePipelineLayout_ != VK_NULL_HANDLE)
+         {
+            vkDestroyPipelineLayout(Data::vk_device, EditorData::linePipelineLayout_, nullptr);
+            EditorData::linePipelineLayout_ = VK_NULL_HANDLE;
+         }
 
          EditorData::numGridLines = 0;
          EditorData::numLines = 0;
@@ -1454,10 +1478,86 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
       {
          renderData.perInstance.clear();
 
+         const auto prevBound = boundApplication_;
+         boundApplication_ = type;
          DestroyPipeline();
+         boundApplication_ = prevBound;
          Data::renderData_.erase(type);
       }
    }
+}
+
+void
+Shutdown()
+{
+   if (!initialized_)
+   {
+      return;
+   }
+
+   if (Data::vk_device != VK_NULL_HANDLE)
+   {
+      vkDeviceWaitIdle(Data::vk_device);
+   }
+
+   std::vector< ApplicationType > appTypes;
+   appTypes.reserve(Data::renderData_.size());
+   for (const auto& [type, _] : Data::renderData_)
+   {
+      appTypes.push_back(type);
+   }
+   for (const auto type : appTypes)
+   {
+      FreeData(type, true);
+   }
+
+   TextureLibrary::Clear();
+
+   if (Data::vk_device != VK_NULL_HANDLE)
+   {
+      for (auto* fence : inFlightFences_)
+      {
+         vkDestroyFence(Data::vk_device, fence, nullptr);
+      }
+      inFlightFences_.clear();
+
+      for (auto* semaphore : imageAvailableSemaphores_)
+      {
+         vkDestroySemaphore(Data::vk_device, semaphore, nullptr);
+      }
+      imageAvailableSemaphores_.clear();
+
+      if (Data::commandPool != VK_NULL_HANDLE)
+      {
+         vkDestroyCommandPool(Data::vk_device, Data::commandPool, nullptr);
+         Data::commandPool = VK_NULL_HANDLE;
+      }
+      Data::commandBuffers.clear();
+
+      if (Data::vk_hAllocator != VK_NULL_HANDLE)
+      {
+         vmaDestroyAllocator(Data::vk_hAllocator);
+         Data::vk_hAllocator = VK_NULL_HANDLE;
+      }
+
+      vkDestroyDevice(Data::vk_device, nullptr);
+      Data::vk_device = VK_NULL_HANDLE;
+   }
+
+   DestroyDebugUtilsMessenger(Data::vk_instance, debugMessenger_);
+   debugMessenger_ = VK_NULL_HANDLE;
+
+   if (Data::vk_instance != VK_NULL_HANDLE)
+   {
+      vkDestroyInstance(Data::vk_instance, nullptr);
+      Data::vk_instance = VK_NULL_HANDLE;
+   }
+
+   Data::vk_physicalDevice = VK_NULL_HANDLE;
+   Data::vk_graphicsQueue = VK_NULL_HANDLE;
+   presentQueue_ = VK_NULL_HANDLE;
+   Data::currentFrame_ = 0;
+   initialized_ = false;
 }
 
 
@@ -1490,7 +1590,7 @@ Initialize(GLFWwindow* windowHandle, ApplicationType type)
       allocatorInfo.physicalDevice = Data::vk_physicalDevice;
       allocatorInfo.device = Data::vk_device;
       allocatorInfo.instance = Data::vk_instance;
-      allocatorInfo.vulkanApiVersion = VK_API_VERSION_1_3;
+      allocatorInfo.vulkanApiVersion = Data::vulkanApiVersion_;
 
 
       vmaCreateAllocator(&allocatorInfo, &Data::vk_hAllocator);
