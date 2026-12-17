@@ -198,6 +198,33 @@ TestRasterizationAndAlphaCollision()
            "Test point should lie inside rotated OBB");
    Require(!rotatedSprite.IsPointOpaque({160.0f + 70.0f, 160.0f}),
            "Transparent corner of rotated sprite must be non-blocking");
+
+   // 7. Pixel-exact sprite-vs-sprite overlap: two sprites with 16px transparent margins around
+   // their 64x64 solid centers (total 128x128, solid half-width = 32px).
+   // Their OBBs overlap when centers are 70px apart, but their solid cores are 6px apart -> NO hit!
+   // At 63px apart, their solid cores overlap by 1px -> HIT!
+   const looper::SpriteCollisionShape spriteA = {
+      .position = {100.0f, 100.0f},
+      .size = {128.0f, 128.0f},
+      .angle = 0.0f,
+      .uvRect = {0.0f, 0.0f, 1.0f, 1.0f},
+      .alpha = 1.0f,
+      .alphaMask = &borderMask,
+   };
+   looper::SpriteCollisionShape spriteB = spriteA;
+   spriteB.position = {170.0f, 100.0f};
+   Require(looper::DoShapesOverlapObb(spriteA, spriteB),
+           "Outer OBBs should overlap when 70px apart");
+   Require(!looper::DoShapesOverlapOpaque(spriteA, spriteB),
+           "Sprites must NOT collide when only their transparent margins overlap");
+
+   spriteB.position = {164.0f, 100.0f};
+   Require(!looper::DoShapesOverlapOpaque(spriteA, spriteB),
+           "Flush touching solid edges (64px apart) must not register as overlapping");
+
+   spriteB.position = {163.0f, 100.0f};
+   Require(looper::DoShapesOverlapOpaque(spriteA, spriteB),
+           "1px overlap of solid texture cores must register as colliding");
 }
 
 void
