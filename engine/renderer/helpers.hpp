@@ -419,7 +419,7 @@ ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities, GLFWwindow* windo
    return actualExtent;
 }
 
-VkFormat
+inline VkFormat
 FindSupportedFormat(const std::vector< VkFormat >& candidates, VkImageTiling tiling,
                     VkFormatFeatureFlags features)
 {
@@ -442,7 +442,7 @@ FindSupportedFormat(const std::vector< VkFormat >& candidates, VkImageTiling til
    return {};
 }
 
-VkFormat
+inline VkFormat
 FindDepthFormat()
 {
    return FindSupportedFormat({VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT},

@@ -259,22 +259,11 @@ CreateIndexBuffer(std::vector< IndexType >& indices, const size_t numObjects)
 
    const VkDeviceSize bufferSize = sizeof(indices.at(0)) * indices.size();
 
-   auto stagingBuffer = Buffer::CreateBuffer(bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                             VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
-                                                | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-
-   void* data = nullptr;
-   vmaMapMemory(Data::vk_hAllocator, stagingBuffer.allocation_, &data);
-   memcpy(data, indices.data(), bufferSize);
-   vmaUnmapMemory(Data::vk_hAllocator, stagingBuffer.allocation_);
-
    auto indexBuffer = Buffer::CreateBuffer(
       bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
       VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
-   Buffer::CopyBuffer(stagingBuffer.buffer_, indexBuffer.buffer_, bufferSize);
-
-   stagingBuffer.Destroy();
+   indexBuffer.CopyDataWithStaging(indices.data(), static_cast< size_t >(bufferSize));
 
    return indexBuffer;
 }
@@ -811,17 +800,7 @@ UploadBufferRegion(const Buffer& dstBuffer, const void* srcData, VkDeviceSize co
       return;
    }
 
-   auto stagingBuffer = Buffer::CreateBuffer(copyBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                             VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
-                                                | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-
-   void* data = nullptr;
-   vmaMapMemory(Data::vk_hAllocator, stagingBuffer.allocation_, &data);
-   memcpy(data, srcData, static_cast< size_t >(copyBytes));
-   vmaUnmapMemory(Data::vk_hAllocator, stagingBuffer.allocation_);
-
-   Buffer::CopyBuffer(stagingBuffer.buffer_, dstBuffer.buffer_, copyBytes);
-   stagingBuffer.Destroy();
+   dstBuffer.CopyDataWithStaging(srcData, static_cast< size_t >(copyBytes));
 }
 
 void

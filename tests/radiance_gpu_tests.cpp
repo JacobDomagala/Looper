@@ -1,4 +1,5 @@
 #include "renderer/command.hpp"
+#include "renderer/helpers.hpp"
 #include "renderer/renderer.hpp"
 #include "renderer/shader.hpp"
 #include "renderer/texture.hpp"
@@ -49,11 +50,8 @@ Require(bool condition, const char* message)
 void
 Upload(const Buffer& buffer, const void* source, size_t bytes)
 {
-   void* mapped = nullptr;
-   vk_check_error(vmaMapMemory(Data::vk_hAllocator, buffer.allocation_, &mapped),
-                  "Map test buffer");
-   memcpy(mapped, source, bytes);
-   vmaUnmapMemory(Data::vk_hAllocator, buffer.allocation_);
+   Require(buffer.mappedMemory_ != nullptr, "Test buffer is not mapped");
+   memcpy(buffer.mappedMemory_, source, bytes);
 }
 
 Buffer
@@ -883,9 +881,10 @@ int
 main()
 try
 {
+   const uint32_t apiVersion = QueryInstanceApiVersion();
    VkApplicationInfo application = {};
    application.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-   application.apiVersion = VK_API_VERSION_1_2;
+   application.apiVersion = apiVersion;
    uint32_t count = 0;
    vkEnumerateInstanceLayerProperties(&count, nullptr);
    std::vector< VkLayerProperties > layers(count);
@@ -957,8 +956,21 @@ try
    queueInfo.queueFamilyIndex = family;
    queueInfo.queueCount = 1;
    queueInfo.pQueuePriorities = &priority;
+   VkPhysicalDeviceVulkan13Features vulkan13Features = {};
+   vulkan13Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+   vulkan13Features.dynamicRendering = VK_TRUE;
+   vulkan13Features.synchronization2 = VK_TRUE;
+
+   VkPhysicalDeviceVulkan12Features vulkan12Features = {};
+   vulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+   vulkan12Features.pNext = &vulkan13Features;
+   vulkan12Features.descriptorBindingPartiallyBound = VK_TRUE;
+   vulkan12Features.descriptorBindingSampledImageUpdateAfterBind = VK_TRUE;
+   vulkan12Features.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
+
    VkDeviceCreateInfo deviceInfo = {};
    deviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+   deviceInfo.pNext = &vulkan12Features;
    deviceInfo.queueCreateInfoCount = 1;
    deviceInfo.pQueueCreateInfos = &queueInfo;
    vk_check_error(vkCreateDevice(Data::vk_physicalDevice, &deviceInfo, nullptr, &Data::vk_device),
@@ -968,7 +980,7 @@ try
    allocatorInfo.instance = Data::vk_instance;
    allocatorInfo.physicalDevice = Data::vk_physicalDevice;
    allocatorInfo.device = Data::vk_device;
-   allocatorInfo.vulkanApiVersion = VK_API_VERSION_1_2;
+   allocatorInfo.vulkanApiVersion = apiVersion;
    vk_check_error(vmaCreateAllocator(&allocatorInfo, &Data::vk_hAllocator),
                   "Create test allocator");
    VkCommandPoolCreateInfo poolInfo = {};
