@@ -1,5 +1,6 @@
 #pragma once
 
+#include "collision.hpp"
 #include "path_finder.hpp"
 #include "player.hpp"
 #include "enemy.hpp"
@@ -46,6 +47,16 @@ class Level
    GameObjectMoved(const std::array< glm::vec2, 4 >& box, const std::vector< Tile >& currentTiles,
                    Object::ID objectID, bool hasCollision);
 
+   [[nodiscard]] RasterizedTileSet
+   UpdateObjectCollision(const SpriteCollisionShape& shape,
+                         const std::vector< Tile >& currentBoundingTiles,
+                         const std::vector< Tile >& currentSolidTiles, Object::ID objectID,
+                         bool hasCollision);
+
+   void
+   FreeObjectTiles(Object::ID objectID, const std::vector< Tile >& boundingTiles,
+                   const std::vector< Tile >& solidTiles);
+
    void
    FreeNodes(Object::ID object, const std::vector< Tile >& nodes, bool hasCollision);
 
@@ -77,6 +88,9 @@ class Level
 
    GameObject&
    GetGameObjectRef(Object::ID gameObjectID);
+
+   [[nodiscard]] const GameObject&
+   GetGameObjectRef(Object::ID gameObjectID) const;
 
    const std::vector< GameObject >&
    GetObjects() const;
@@ -112,13 +126,20 @@ class Level
    [[nodiscard]] bool
    IsInLevelBoundaries(const glm::vec2& position) const;
 
+   [[nodiscard]] bool
+   IsPointBlocked(const glm::vec2& position) const;
+
+   [[nodiscard]] bool
+   IsCircleBlocked(const glm::vec2& center, float radius) const;
+
    /**
-    * \brief Get collided position along the line (from-to).
+    * \brief Get collided position along the line (from-to) with smooth wall sliding.
     *
     * \return Return the collided position or \c toPos if nothing was on the path
     */
    glm::vec2
-   GetCollidedPosition(const glm::vec2& fromPos, const glm::vec2& toPos);
+   GetCollidedPosition(const glm::vec2& fromPos, const glm::vec2& toPos,
+                       float collisionRadius = 0.0f);
 
    /**
     * \brief Checks collision along the line (fromPos - toPos)
@@ -217,7 +238,7 @@ class Level
 
    std::string name_ = "DummyName";
    glm::ivec2 levelSize_ = {0, 0};
-   uint32_t tileWidth_ = 128;
+   uint32_t tileWidth_ = 32;
 
    Player player_ = {};
    std::vector< Enemy > enemies_ = {};

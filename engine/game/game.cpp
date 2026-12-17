@@ -134,8 +134,12 @@ Game::MoveGameObject(Object::ID gameObject, const glm::vec2& moveBy) const
    const auto fromPosition = object.GetCenteredPosition();
    const auto destination = fromPosition + moveBy;
 
+   const auto effectiveSize = object.GetSprite().GetEffectiveSize();
+   const float collisionRadius =
+      std::clamp(std::min(effectiveSize.x, effectiveSize.y) * 0.16f, 6.0f, 20.0f);
+
    const auto actualMoveBy =
-      currentLevel_->GetCollidedPosition(fromPosition, destination) - fromPosition;
+      currentLevel_->GetCollidedPosition(fromPosition, destination, collisionRadius) - fromPosition;
    object.Move(actualMoveBy);
 }
 

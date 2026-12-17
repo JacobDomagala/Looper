@@ -37,17 +37,14 @@ GameObject::GameObject(Application* application, const glm::vec2& position, cons
    currentGameObjectState_.visible_ = true;
    currentGameObjectState_.previousPosition_ = glm::vec2(position);
 
-   currentGameObjectState_.nodes_ =
-      appHandle_->GetLevel().GetTilesFromBoundingBox(sprite_.GetTransformedRectangle());
-
-   appHandle_->GetLevel().OccupyNodes(id_, currentGameObjectState_.nodes_, hasCollision_);
+   UpdateCollision();
 }
 
 GameObject::~GameObject()
 {
    if (appHandle_ != nullptr && appHandle_->HasLevel())
    {
-      appHandle_->GetLevel().FreeNodes(id_, currentGameObjectState_.nodes_, hasCollision_);
+      appHandle_->GetLevel().FreeObjectTiles(id_, nodes_, collisionNodes_);
    }
 }
 
@@ -84,11 +81,7 @@ GameObject::Setup(Application* application, const glm::vec2& position, const glm
    currentGameObjectState_.visible_ = true;
    currentGameObjectState_.previousPosition_ = position;
 
-
-   currentGameObjectState_.nodes_ =
-      appHandle_->GetLevel().GetTilesFromBoundingBox(sprite_.GetTransformedRectangle());
-
-   appHandle_->GetLevel().OccupyNodes(id_, currentGameObjectState_.nodes_, hasCollision_);
+   UpdateCollision();
 }
 
 
@@ -176,6 +169,7 @@ GameObject::SetBaseTexture(const std::string& fileName)
    if (!spriteAnimator_.IsActive())
    {
       sprite_.SetTextureFromFile(fileName);
+      updateCollision_ = true;
    }
 }
 
@@ -192,6 +186,7 @@ GameObject::SetAtlasFrame(const renderer::SpriteSheetFrame& frame)
    if (!spriteAnimator_.IsActive())
    {
       sprite_.SetSheetFrame(atlasFrame_);
+      updateCollision_ = true;
    }
 }
 
@@ -240,6 +235,7 @@ GameObject::SetSpriteAnimation(const SpriteAnimationConfig& config)
 
       sprite_.SetModifiers({.scale = {animSet->sizeMultiplier, animSet->sizeMultiplier}});
       sprite_.SetSheetFrame(spriteAnimator_.GetCurrentSheetFrame());
+      updateCollision_ = true;
       return true;
    }
 
@@ -249,6 +245,7 @@ GameObject::SetSpriteAnimation(const SpriteAnimationConfig& config)
    }
    sprite_.SetModifiers({.scale = {1.0f, 1.0f}});
    sprite_.SetSheetFrame(atlasFrame_);
+   updateCollision_ = true;
    return false;
 }
 
@@ -316,19 +313,7 @@ GameObject::SetHasCollision(bool hasCollision)
    }
 
    hasCollision_ = hasCollision;
-
-   if (!hasCollision_)
-   {
-      auto& pathfinder = appHandle_->GetLevel().GetPathfinder();
-      for (const auto& node : currentGameObjectState_.nodes_)
-      {
-         pathfinder.SetNodeFreed(node, id_);
-      }
-   }
-   else
-   {
-      appHandle_->GetLevel().OccupyNodes(id_, currentGameObjectState_.nodes_, hasCollision_);
-   }
+   UpdateCollision();
 }
 
 bool
@@ -350,16 +335,37 @@ GameObject::GetName() const
 }
 
 void
+GameObject::SyncCollision()
+{
+   UpdateCollision();
+}
+
+void
 GameObject::UpdateCollision()
 {
-   currentGameObjectState_.nodes_ = appHandle_->GetLevel().GameObjectMoved(
-      sprite_.GetTransformedRectangle(), currentGameObjectState_.nodes_, id_, hasCollision_);
+   if (appHandle_ == nullptr || !appHandle_->HasLevel())
+   {
+      return;
+   }
+
+   sprite_.UpdateBoundingBox();
+   auto updated = appHandle_->GetLevel().UpdateObjectCollision(
+      sprite_.GetCollisionShape(), nodes_, collisionNodes_, id_, hasCollision_);
+   nodes_ = std::move(updated.boundingTiles);
+   collisionNodes_ = std::move(updated.solidTiles);
+   updateCollision_ = false;
 }
 
 const std::vector< Tile >&
 GameObject::GetOccupiedNodes() const
 {
-   return currentGameObjectState_.nodes_;
+   return nodes_;
+}
+
+const std::vector< Tile >&
+GameObject::GetCollisionNodes() const
+{
+   return collisionNodes_;
 }
 
 void
@@ -405,6 +411,7 @@ GameObject::Update(bool isReverse)
       UpdateInternal(true);
       spriteAnimator_.RestoreState();
       ApplySpriteAnimationFrame();
+      updateCollision_ = true;
    }
    else
    {

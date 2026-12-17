@@ -155,6 +155,12 @@ class GameObject : public Object
    [[nodiscard]] const std::vector< Tile >&
    GetOccupiedNodes() const;
 
+   [[nodiscard]] const std::vector< Tile >&
+   GetCollisionNodes() const;
+
+   void
+   SyncCollision();
+
    std::string editorGroup_ = "Default";
 
  protected:
@@ -183,12 +189,12 @@ class GameObject : public Object
       glm::vec2 translateVal_;
       glm::mat4 rotateMatrix_;
       glm::mat4 scaleMatrix_;
-
-      std::vector< Tile > nodes_;
    };
 
    StateList< State > gameObjectStatesQueue_ = {};
    State currentGameObjectState_ = {};
+   std::vector< Tile > nodes_;
+   std::vector< Tile > collisionNodes_;
 
    Application* appHandle_ = nullptr;
 
