@@ -14,7 +14,7 @@ namespace looper::renderer {
 class GraphicsPipelineBuilder
 {
  public:
-   GraphicsPipelineBuilder()
+   GraphicsPipelineBuilder() : dynamicStates_{VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR}
    {
       inputAssembly_.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
       inputAssembly_.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
@@ -44,8 +44,6 @@ class GraphicsPipelineBuilder
                                              | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT
                                              | VK_COLOR_COMPONENT_A_BIT;
       colorBlendAttachment_.blendEnable = VK_FALSE;
-
-      dynamicStates_ = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
    }
 
    GraphicsPipelineBuilder&

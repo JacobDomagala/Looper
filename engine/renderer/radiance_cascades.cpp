@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <vector>
 
 namespace looper::renderer {
@@ -398,24 +399,27 @@ RadianceCascades::Create(const RenderData& renderData)
       frame.irradianceDirY = CreateImage(
          layout_.width, layout_.height, RADIANCE_FORMAT,
          VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
-      for (const auto* image : {
-              &frame.scene,
-              frame.seeds.data(),
-              &frame.seeds.at(1),
-              &frame.sdf,
-              frame.cascades.data(),
-              &frame.cascades.at(1),
-              &frame.irradiance,
-              &frame.irradianceDirX,
-              &frame.irradianceDirY,
-           })
-      {
-         initBarriers.push_back(Command::MakeImageBarrier(
-            image->image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-            VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE,
-            VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-            VK_ACCESS_2_SHADER_SAMPLED_READ_BIT));
-      }
+      const std::array< const Image*, 9 > frameImages = {
+         &frame.scene,
+         frame.seeds.data(),
+         &frame.seeds.at(1),
+         &frame.sdf,
+         frame.cascades.data(),
+         &frame.cascades.at(1),
+         &frame.irradiance,
+         &frame.irradianceDirX,
+         &frame.irradianceDirY,
+      };
+      std::ranges::transform(frameImages, std::back_inserter(initBarriers),
+                             [](const Image* image) {
+                                return Command::MakeImageBarrier(
+                                   image->image, VK_IMAGE_LAYOUT_UNDEFINED,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
+                                      | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+                             });
       for (uint32_t i = 0; i < 2; ++i)
       {
          frame.distanceSets.at(i) =

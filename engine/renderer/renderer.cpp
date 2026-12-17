@@ -64,12 +64,13 @@ CreatePipeline(std::string_view vertexShader, std::string_view fragmentShader, P
       pipelineLayoutInfo.pSetLayouts = &renderData.descriptorSetLayout;
    }
 
-   VkPushConstantRange pushConstantRange{};
+   const VkPushConstantRange pushConstantRange = {
+      .stageFlags = ShaderType::SHADER_STAGE_FLAGS,
+      .offset = 0,
+      .size = sizeof(typename ShaderType::PushConstants),
+   };
    if constexpr (ShaderType::HAS_PUSHCONSTANTS)
    {
-      pushConstantRange.stageFlags = ShaderType::SHADER_STAGE_FLAGS;
-      pushConstantRange.offset = 0;
-      pushConstantRange.size = sizeof(typename ShaderType::PushConstants);
       pipelineLayoutInfo.pushConstantRangeCount = 1;
       pipelineLayoutInfo.pPushConstantRanges = &pushConstantRange;
    }

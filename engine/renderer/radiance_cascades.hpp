@@ -67,9 +67,9 @@ class RadianceCascades
    DestroyImage(Image& image);
    void
    CreateScenePipeline(const RenderData& renderData);
-   VkPipeline
+   [[nodiscard]] VkPipeline
    CreateComputePipeline(const char* shader, VkPipelineCache pipelineCache) const;
-   VkDescriptorSet
+   [[nodiscard]] VkDescriptorSet
    CreateSet(const Image& scene, const Image& input, const Image& output0, const Image& sdf,
              const Image& output1, const Image& output2) const;
 

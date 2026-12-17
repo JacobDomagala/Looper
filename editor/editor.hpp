@@ -32,6 +32,12 @@ class Editor : public Application
    };
    explicit Editor(const glm::ivec2& screenSize);
    ~Editor() override;
+   Editor(const Editor&) = delete;
+   Editor&
+   operator=(const Editor&) = delete;
+   Editor(Editor&&) = delete;
+   Editor&
+   operator=(Editor&&) = delete;
 
    // APPLICATION OVERRIDES
    void

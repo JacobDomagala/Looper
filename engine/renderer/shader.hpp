@@ -37,10 +37,10 @@ struct VulkanShader
 
 struct QuadShader
 {
-   static inline constexpr bool HAS_PUSHCONSTANTS = false;
-   static inline constexpr bool HAS_DESCRIPTORS = true;
-   static inline constexpr VkShaderStageFlags SHADER_STAGE_FLAGS = 0;
-   static inline constexpr VkPrimitiveTopology TOPOLOGY = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+   static constexpr bool HAS_PUSHCONSTANTS = false;
+   static constexpr bool HAS_DESCRIPTORS = true;
+   static constexpr VkShaderStageFlags SHADER_STAGE_FLAGS = 0;
+   static constexpr VkPrimitiveTopology TOPOLOGY = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
    struct PushConstants
    {
@@ -64,11 +64,11 @@ struct QuadShader
 
 struct LineShader
 {
-   static inline constexpr bool HAS_PUSHCONSTANTS = true;
-   static inline constexpr bool HAS_DESCRIPTORS = false;
-   static inline constexpr VkShaderStageFlags SHADER_STAGE_FLAGS =
+   static constexpr bool HAS_PUSHCONSTANTS = true;
+   static constexpr bool HAS_DESCRIPTORS = false;
+   static constexpr VkShaderStageFlags SHADER_STAGE_FLAGS =
       VkShaderStageFlags{VK_SHADER_STAGE_VERTEX_BIT} | VK_SHADER_STAGE_FRAGMENT_BIT;
-   static inline constexpr VkPrimitiveTopology TOPOLOGY = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+   static constexpr VkPrimitiveTopology TOPOLOGY = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
 
    struct PushConstants
    {

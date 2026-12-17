@@ -200,7 +200,7 @@ QuadShader::UpdateDescriptorSet(uint32_t frame)
       return;
    }
 
-   const auto viewAndSamplers = TextureLibrary::GetViewSamplerPairs();
+   const auto& viewAndSamplers = TextureLibrary::GetViewSamplerPairs();
    if (viewAndSamplers.empty())
    {
       return;
