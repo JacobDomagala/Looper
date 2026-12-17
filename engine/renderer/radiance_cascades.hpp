@@ -55,7 +55,6 @@ class RadianceCascades
       Image irradiance;
       Image irradianceDirX;
       Image irradianceDirY;
-      VkFramebuffer framebuffer = VK_NULL_HANDLE;
       std::array< VkDescriptorSet, 2 > distanceSets = {};
       VkDescriptorSet sdfSet = VK_NULL_HANDLE;
       std::array< VkDescriptorSet, 2 > cascadeSets = {};
@@ -69,7 +68,7 @@ class RadianceCascades
    void
    CreateScenePipeline(const RenderData& renderData);
    VkPipeline
-   CreateComputePipeline(const char* shader) const;
+   CreateComputePipeline(const char* shader, VkPipelineCache pipelineCache) const;
    VkDescriptorSet
    CreateSet(const Image& scene, const Image& input, const Image& output0, const Image& sdf,
              const Image& output1, const Image& output2) const;
@@ -86,7 +85,6 @@ class RadianceCascades
    uint32_t finalSeed_ = 0;
    VkSampler sampler_ = VK_NULL_HANDLE;
    VkSampler linearSampler_ = VK_NULL_HANDLE;
-   VkRenderPass scenePass_ = VK_NULL_HANDLE;
    VkDescriptorSetLayout historySetLayout_ = VK_NULL_HANDLE;
    VkDescriptorSet historySet_ = VK_NULL_HANDLE;
    VkPipelineLayout sceneLayout_ = VK_NULL_HANDLE;

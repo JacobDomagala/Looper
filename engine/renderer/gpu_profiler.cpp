@@ -183,8 +183,8 @@ GpuProfiler::BeginPass(VkCommandBuffer commandBuffer, uint32_t frameIndex, const
       .completed = false,
    };
 
-   vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.queryPool,
-                       startQuery);
+   vkCmdWriteTimestamp2(commandBuffer, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, frame.queryPool,
+                        startQuery);
    return static_cast< int32_t >(passIdx);
 }
 
@@ -212,8 +212,8 @@ GpuProfiler::EndPass(VkCommandBuffer commandBuffer, uint32_t frameIndex, int32_t
       --frame.depth;
    }
 
-   vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.queryPool,
-                       endQuery);
+   vkCmdWriteTimestamp2(commandBuffer, VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, frame.queryPool,
+                        endQuery);
 }
 
 GpuProfiler::ScopedPass::ScopedPass(GpuProfiler* profiler, VkCommandBuffer commandBuffer,

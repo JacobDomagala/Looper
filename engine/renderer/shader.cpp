@@ -8,35 +8,38 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 
 namespace looper::renderer {
-namespace {
 
 VkShaderModule
-CreateShaderModule(VkDevice device, const std::vector< char >& shaderByteCode)
+VulkanShader::CreateShaderModule(VkDevice device, std::string_view shaderFile)
 {
+   const auto bytes = FileManager::ReadBinaryFile(SHADERS_DIR / shaderFile);
+   utils::Assert(!bytes.empty() && (bytes.size() % sizeof(uint32_t) == 0U),
+                 "Invalid SPIR-V shader bytecode!");
+
+   // Copy to aligned uint32_t storage because std::vector<char> does not guarantee 4-byte alignment.
+   std::vector< uint32_t > words(bytes.size() / sizeof(uint32_t));
+   memcpy(words.data(), bytes.data(), bytes.size());
+
    VkShaderModuleCreateInfo createInfo = {};
    createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-   createInfo.codeSize = shaderByteCode.size();
-   // NOLINTNEXTLINE
-   createInfo.pCode = reinterpret_cast< const uint32_t* >(shaderByteCode.data());
+   createInfo.codeSize = bytes.size();
+   createInfo.pCode = words.data();
 
-   VkShaderModule shaderModule = {};
+   VkShaderModule shaderModule = VK_NULL_HANDLE;
    vk_check_error(vkCreateShaderModule(device, &createInfo, nullptr, &shaderModule),
                   "Failed to create shader module!");
 
    return shaderModule;
 }
 
-} // namespace
-
 std::pair< VertexShaderInfo, FragmentShaderInfo >
 VulkanShader::CreateShader(VkDevice device, std::string_view vertex, std::string_view fragment)
 {
-   auto* vertShaderModule =
-      CreateShaderModule(device, FileManager::ReadBinaryFile(SHADERS_DIR / vertex));
-   auto* fragShaderModule =
-      CreateShaderModule(device, FileManager::ReadBinaryFile(SHADERS_DIR / fragment));
+   auto* vertShaderModule = CreateShaderModule(device, vertex);
+   auto* fragShaderModule = CreateShaderModule(device, fragment);
 
    VkPipelineShaderStageCreateInfo const vertShaderStageInfo = {
       .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,

@@ -204,7 +204,6 @@ struct RenderData
    std::vector< VkImage > swapChainImages = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
    std::vector< VkSemaphore > renderFinishedSemaphores;
    std::vector< VkImageView > swapChainImageViews = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
-   std::vector< VkFramebuffer > swapChainFramebuffers = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
 
    // Quads and non UI stuff
    VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
@@ -212,8 +211,8 @@ struct RenderData
    std::vector< VkDescriptorSet > descriptorSets = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
 
    VkFormat swapChainImageFormat = VK_FORMAT_UNDEFINED;
+   VkFormat depthImageFormat = VK_FORMAT_UNDEFINED;
 
-   VkRenderPass renderPass = VK_NULL_HANDLE;
    VkPipeline pipeline = VK_NULL_HANDLE;
    VkPipelineCache pipelineCache = VK_NULL_HANDLE;
    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
@@ -291,7 +290,6 @@ struct EditorData
 
    inline static VkPipeline pipeline_ = VK_NULL_HANDLE;
    inline static VkPipelineLayout pipelineLayout_ = VK_NULL_HANDLE;
-   inline static uint32_t subpass_ = 0;
 
    inline static PushConstBlock pushConstant_ = {};
    inline static std::vector< renderer::Buffer > vertexBuffer_ = {};

@@ -33,6 +33,9 @@ struct VulkanShader
       glm::vec4 color = {};
    };
 
+   static VkShaderModule
+   CreateShaderModule(VkDevice device, std::string_view shaderFile);
+
    static std::pair< VertexShaderInfo, FragmentShaderInfo >
    CreateShader(VkDevice device, std::string_view vertex, std::string_view fragment);
 };
