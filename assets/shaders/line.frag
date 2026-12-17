@@ -1,6 +1,8 @@
 #version 460
 
-layout (push_constant) uniform PushConstants {
+layout(push_constant) uniform PushConstants
+{
+    mat4 viewProj;
     vec4 color;
 } pushConstants;
 

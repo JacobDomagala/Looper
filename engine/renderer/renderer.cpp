@@ -56,21 +56,20 @@ CreatePipeline(std::string_view vertexShader, std::string_view fragmentShader, P
 
    auto& pipeline = type == PrimitiveType::LINE ? EditorData::linePipeline_ : renderData.pipeline;
 
-   auto& descriptorSetLayout = type == PrimitiveType::LINE ? EditorData::lineDescriptorSetLayout_
-                                                           : renderData.descriptorSetLayout;
-
    VkPipelineLayoutCreateInfo pipelineLayoutInfo = {};
    pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-   pipelineLayoutInfo.setLayoutCount = 1;
-   pipelineLayoutInfo.pSetLayouts = &descriptorSetLayout;
+   if constexpr (ShaderType::HAS_DESCRIPTORS)
+   {
+      pipelineLayoutInfo.setLayoutCount = 1;
+      pipelineLayoutInfo.pSetLayouts = &renderData.descriptorSetLayout;
+   }
 
    VkPushConstantRange pushConstantRange{};
-   pushConstantRange.stageFlags = ShaderType::SHADER_STAGE_FLAGS;
-   pushConstantRange.offset = 0;
-   pushConstantRange.size = sizeof(typename ShaderType::PushConstants);
-
    if constexpr (ShaderType::HAS_PUSHCONSTANTS)
    {
+      pushConstantRange.stageFlags = ShaderType::SHADER_STAGE_FLAGS;
+      pushConstantRange.offset = 0;
+      pushConstantRange.size = sizeof(typename ShaderType::PushConstants);
       pipelineLayoutInfo.pushConstantRangeCount = 1;
       pipelineLayoutInfo.pPushConstantRanges = &pushConstantRange;
    }
@@ -1075,8 +1074,6 @@ MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_
       vertex.texCoordsDraw_.z = static_cast< float >(idx);
    }
 
-   UpdateDescriptors();
-
    // Only increase the counter if we're not reusing the slot
    if (std::cmp_equal(numObjects, layerIdx))
    {
@@ -1119,10 +1116,6 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
 void
 CreateLinePipeline()
 {
-   LineShader::CreateDescriptorSetLayout();
-   LineShader::CreateDescriptorPool();
-   LineShader::CreateDescriptorSets();
-
    CreatePipeline< LineShader, LineVertex >("line.vert.spv", "line.frag.spv", PrimitiveType::LINE);
 }
 
@@ -1273,17 +1266,6 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
          EditorData::lineIndexBuffer.Destroy();
          EditorData::lineVertices_.clear();
          EditorData::lineIndices_.clear();
-
-         if (EditorData::lineDescriptorPool != VK_NULL_HANDLE)
-         {
-            vkDestroyDescriptorPool(Data::vk_device, EditorData::lineDescriptorPool, nullptr);
-            vkDestroyDescriptorSetLayout(Data::vk_device, EditorData::lineDescriptorSetLayout_,
-                                         nullptr);
-
-            EditorData::lineDescriptorPool = VK_NULL_HANDLE;
-            EditorData::lineDescriptorSetLayout_ = VK_NULL_HANDLE;
-            EditorData::lineDescriptorSets_.clear();
-         }
 
          if (EditorData::linePipeline_ != VK_NULL_HANDLE)
          {

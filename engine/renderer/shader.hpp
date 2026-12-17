@@ -28,11 +28,6 @@ using FragmentShaderInfo = ShaderInfoWrapper;
 
 struct VulkanShader
 {
-   struct PushConstants
-   {
-      glm::vec4 color = {};
-   };
-
    static VkShaderModule
    CreateShaderModule(VkDevice device, std::string_view shaderFile);
 
@@ -42,13 +37,13 @@ struct VulkanShader
 
 struct QuadShader
 {
-   static inline constexpr bool HAS_PUSHCONSTANTS = true;
-   static inline constexpr VkShaderStageFlags SHADER_STAGE_FLAGS = VK_SHADER_STAGE_VERTEX_BIT;
+   static inline constexpr bool HAS_PUSHCONSTANTS = false;
+   static inline constexpr bool HAS_DESCRIPTORS = true;
+   static inline constexpr VkShaderStageFlags SHADER_STAGE_FLAGS = 0;
    static inline constexpr VkPrimitiveTopology TOPOLOGY = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
    struct PushConstants
    {
-      float selectedIdx = {};
    };
 
    static void
@@ -70,22 +65,16 @@ struct QuadShader
 struct LineShader
 {
    static inline constexpr bool HAS_PUSHCONSTANTS = true;
-   static inline constexpr VkShaderStageFlags SHADER_STAGE_FLAGS = VK_SHADER_STAGE_FRAGMENT_BIT;
+   static inline constexpr bool HAS_DESCRIPTORS = false;
+   static inline constexpr VkShaderStageFlags SHADER_STAGE_FLAGS =
+      VkShaderStageFlags{VK_SHADER_STAGE_VERTEX_BIT} | VK_SHADER_STAGE_FRAGMENT_BIT;
    static inline constexpr VkPrimitiveTopology TOPOLOGY = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
 
    struct PushConstants
    {
+      glm::mat4 viewProj = glm::mat4(1.0f);
       glm::vec4 color = {};
    };
-
-   static void
-   CreateDescriptorPool();
-
-   static void
-   CreateDescriptorSetLayout();
-
-   static void
-   CreateDescriptorSets();
 };
 
 } // namespace looper::renderer

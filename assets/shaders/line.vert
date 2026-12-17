@@ -1,19 +1,16 @@
 #version 460
 
-#extension GL_ARB_shader_storage_buffer_object : require
-#extension GL_ARB_gpu_shader_int64 : enable
-
 layout(location = 0) in vec3 a_position;
-layout(set = 0, binding = 0) uniform UniformBufferObject
+
+layout(push_constant) uniform PushConstants
 {
-   mat4 u_projectionMat;
-   mat4 u_viewMat;
-   vec4 u_cameraPos;
+   mat4 viewProj;
+   vec4 color;
 }
-ubo;
+pushConstants;
 
 void
 main(void)
 {
-   gl_Position = ubo.u_projectionMat * ubo.u_viewMat * vec4(a_position, 1.0f);
+   gl_Position = pushConstants.viewProj * vec4(a_position, 1.0f);
 }

@@ -1,8 +1,6 @@
 #version 460
 
-#extension GL_ARB_shader_storage_buffer_object : require
-#extension GL_ARB_shader_image_load_store : require
-#extension GL_ARB_gpu_shader_int64 : enable
+#extension GL_EXT_nonuniform_qualifier : require
 
 layout(set = 0, binding = 2) uniform sampler2D textures[256];
 layout(set = 0, binding = 3) uniform sampler2D irradiance;
@@ -60,12 +58,12 @@ main(void)
     vec2 uv = fs_in.fTexCoord;
     if (fs_in.fIsAtlas > 0.5)
     {
-        vec2 texSize = vec2(textureSize(textures[fs_in.fDiffSampl], 0));
+        vec2 texSize = vec2(textureSize(textures[nonuniformEXT(fs_in.fDiffSampl)], 0));
         vec2 halfTexel = 0.5 / max(texSize, vec2(1.0));
         uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
     }
-    vec4 base = texture(textures[fs_in.fDiffSampl], uv);
-    vec4 mask = texture(textures[fs_in.fExtraSampl], fs_in.fMaskCoord);
+    vec4 base = texture(textures[nonuniformEXT(fs_in.fDiffSampl)], uv);
+    vec4 mask = texture(textures[nonuniformEXT(fs_in.fExtraSampl)], fs_in.fMaskCoord);
     outColor = fs_in.fColor * base * mask;
     if (outColor.a <= 0.001)
         discard;
@@ -84,12 +82,12 @@ main(void)
                 vec2 normalUV = uv;
                 if (fs_in.fIsAtlas > 0.5)
                 {
-                    vec2 normSize = vec2(textureSize(textures[fs_in.fNormalSampl - 1], 0));
+                    vec2 normSize = vec2(textureSize(textures[nonuniformEXT(fs_in.fNormalSampl - 1)], 0));
                     vec2 normHalfTexel = 0.5 / max(normSize, vec2(1.0));
                     normalUV = clamp(fs_in.fTexCoord, fs_in.fAtlasCell.xy + normHalfTexel,
                                      fs_in.fAtlasCell.zw - normHalfTexel);
                 }
-                vec3 n = texture(textures[fs_in.fNormalSampl - 1], normalUV).xyz * 2.0 - 1.0;
+                vec3 n = texture(textures[nonuniformEXT(fs_in.fNormalSampl - 1)], normalUV).xyz * 2.0 - 1.0;
                 float nLen = length(n);
                 n = nLen > 1e-4 ? (n / nLen) : vec3(0.0, 0.0, 1.0);
                 vec2 screenN = n.x * fs_in.fScreenTangent + n.y * fs_in.fScreenBitangent;

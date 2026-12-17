@@ -268,9 +268,6 @@ struct EditorData
    // Lines
    inline static VkPipeline linePipeline_ = VK_NULL_HANDLE;
    inline static VkPipelineLayout linePipelineLayout_ = VK_NULL_HANDLE;
-   inline static VkDescriptorPool lineDescriptorPool = VK_NULL_HANDLE;
-   inline static VkDescriptorSetLayout lineDescriptorSetLayout_ = VK_NULL_HANDLE;
-   inline static std::vector< VkDescriptorSet > lineDescriptorSets_ = {};
    inline static Buffer lineVertexBuffer = {};
    inline static Buffer lineIndexBuffer = {};
    inline static std::vector< LineVertex > lineVertices_ = {};
