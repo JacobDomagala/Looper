@@ -212,10 +212,11 @@ EditorGUI::KeyCallback(KeyEvent& event)
 {
    auto& io = ImGui::GetIO();
    const bool pressed = event.action_ != GLFW_RELEASE;
-   io.AddKeyEvent(ImGuiMod_Ctrl, (event.mods_ & GLFW_MOD_CONTROL) != 0);
-   io.AddKeyEvent(ImGuiMod_Shift, (event.mods_ & GLFW_MOD_SHIFT) != 0);
-   io.AddKeyEvent(ImGuiMod_Alt, (event.mods_ & GLFW_MOD_ALT) != 0);
-   io.AddKeyEvent(ImGuiMod_Super, (event.mods_ & GLFW_MOD_SUPER) != 0);
+   const auto mods = static_cast< uint32_t >(event.mods_);
+   io.AddKeyEvent(ImGuiMod_Ctrl, (mods & static_cast< uint32_t >(GLFW_MOD_CONTROL)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Shift, (mods & static_cast< uint32_t >(GLFW_MOD_SHIFT)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Alt, (mods & static_cast< uint32_t >(GLFW_MOD_ALT)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Super, (mods & static_cast< uint32_t >(GLFW_MOD_SUPER)) != 0U);
 
    const auto imguiKey = KeyToImGuiKey(event.key_);
    if (imguiKey != ImGuiKey_None)
@@ -240,10 +241,11 @@ void
 EditorGUI::MouseButtonCallback(MouseButtonEvent& event)
 {
    auto& io = ImGui::GetIO();
-   io.AddKeyEvent(ImGuiMod_Ctrl, (event.mods_ & GLFW_MOD_CONTROL) != 0);
-   io.AddKeyEvent(ImGuiMod_Shift, (event.mods_ & GLFW_MOD_SHIFT) != 0);
-   io.AddKeyEvent(ImGuiMod_Alt, (event.mods_ & GLFW_MOD_ALT) != 0);
-   io.AddKeyEvent(ImGuiMod_Super, (event.mods_ & GLFW_MOD_SUPER) != 0);
+   const auto mods = static_cast< uint32_t >(event.mods_);
+   io.AddKeyEvent(ImGuiMod_Ctrl, (mods & static_cast< uint32_t >(GLFW_MOD_CONTROL)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Shift, (mods & static_cast< uint32_t >(GLFW_MOD_SHIFT)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Alt, (mods & static_cast< uint32_t >(GLFW_MOD_ALT)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Super, (mods & static_cast< uint32_t >(GLFW_MOD_SUPER)) != 0U);
 
    if (event.button_ >= 0 && event.button_ < ImGuiMouseButton_COUNT)
    {

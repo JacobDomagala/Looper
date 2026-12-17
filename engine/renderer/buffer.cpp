@@ -36,6 +36,10 @@ void
 Buffer::CopyData(const void* data) const
 {
    utils::Assert(mapped_ && mappedMemory_ != nullptr, "Buffer is not mapped!");
+   if (!mapped_ || mappedMemory_ == nullptr)
+   {
+      return;
+   }
    memcpy(mappedMemory_, data, bufferSize_);
 }
 

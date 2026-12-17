@@ -509,7 +509,7 @@ EditorGUI::RenderGameObjectContent()
    {
       auto& baseObject = currentLevel_->GetObjectRef(currentlySelectedGameObject_);
       auto& animatable = dynamic_cast< Animatable& >(baseObject);
-      auto& gameObject = dynamic_cast< GameObject& >(baseObject);
+      const auto& gameObject = dynamic_cast< const GameObject& >(baseObject);
 
       BlankLine();
 

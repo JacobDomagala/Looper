@@ -1475,7 +1475,7 @@ Editor::ToggleAnimateObject(Object::ID objectID)
    }
 
    auto& baseObject = currentLevel_->GetObjectRef(objectID);
-   auto* animatable = dynamic_cast< Animatable* >(&baseObject);
+   const auto* animatable = dynamic_cast< const Animatable* >(&baseObject);
    auto* gameObject = dynamic_cast< GameObject* >(&baseObject);
    if (animatable == nullptr || gameObject == nullptr || !animatable->HasAnimation())
    {
