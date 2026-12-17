@@ -39,6 +39,15 @@ Editor::Editor(const glm::ivec2& screenSize) : gui_(*this)
    InputManager::RegisterForInput(window_.GetWindowHandle(), this);
 }
 
+Editor::~Editor()
+{
+   InputManager::UnregisterFromInput(window_.GetWindowHandle(), this);
+   InputManager::UnregisterFromInput(window_.GetWindowHandle(), &gui_);
+   FreeLevelData();
+   EditorGUI::Shutdown();
+   renderer::Shutdown();
+}
+
 void
 Editor::ShowCursor(bool choice)
 {
@@ -1033,19 +1042,6 @@ Editor::Render(VkCommandBuffer cmdBuffer)
                                  renderData.pipelineLayout, 0, 1,
                                  &renderData.descriptorSets.at(renderer::Data::currentFrame_), 0,
                                  nullptr);
-         renderer::QuadShader::PushConstants pushConstants = {};
-         pushConstants.selectedIdx = -1.0f;
-
-         if (currentSelectedGameObject_ != Object::INVALID_ID)
-         {
-            const auto tmpIdx = currentLevel_->GetGameObjectRef(currentSelectedGameObject_)
-                                   .GetSprite()
-                                   .GetRenderIdx();
-            pushConstants.selectedIdx = static_cast< float >(tmpIdx);
-         }
-
-         vkCmdPushConstants(cmdBuffer, renderData.pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0,
-                            sizeof(renderer::QuadShader::PushConstants), &pushConstants);
 
          const auto renderAllLayers = renderLayerToDraw_ == -1;
          for (int32_t layer = renderer::NUM_LAYERS - 1; layer >= 0; --layer)
@@ -1085,16 +1081,12 @@ Editor::Render(VkCommandBuffer cmdBuffer)
          vkCmdBindIndexBuffer(cmdBuffer, renderer::EditorData::lineIndexBuffer.buffer_, 0,
                               VK_INDEX_TYPE_UINT32);
 
-         vkCmdBindDescriptorSets(
-            cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderer::EditorData::linePipelineLayout_,
-            0, 1, &renderer::EditorData::lineDescriptorSets_.at(renderer::Data::currentFrame_), 0,
-            nullptr);
-
          renderer::LineShader::PushConstants linePushConstants = {};
+         linePushConstants.viewProj = renderData.projMat * renderData.viewMat;
          linePushConstants.color = glm::vec4(0.4f, 0.5f, 0.6f, static_cast< float >(drawGrid_));
 
          vkCmdPushConstants(cmdBuffer, renderer::EditorData::linePipelineLayout_,
-                            VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+                            renderer::LineShader::SHADER_STAGE_FLAGS, 0,
                             sizeof(renderer::LineShader::PushConstants), &linePushConstants);
 
          vkCmdDrawIndexed(cmdBuffer,
@@ -1104,7 +1096,7 @@ Editor::Render(VkCommandBuffer cmdBuffer)
          // DYNAMIC LINES
          linePushConstants.color = glm::vec4(0.5f, 0.0f, 0.0f, 1.0f);
          vkCmdPushConstants(cmdBuffer, renderer::EditorData::linePipelineLayout_,
-                            VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+                            renderer::LineShader::SHADER_STAGE_FLAGS, 0,
                             sizeof(renderer::LineShader::PushConstants), &linePushConstants);
          vkCmdDrawIndexed(cmdBuffer, renderer::EditorData::curDynLineIdx, 1,
                           renderer::EditorData::numGridLines * renderer::INDICES_PER_LINE, 0, 0);
@@ -1252,7 +1244,7 @@ Editor::FreeLevelData()
 {
    if (levelLoaded_)
    {
-      if (currentSelectedEditorObject_)
+      if (currentSelectedEditorObject_ != Object::INVALID_ID)
       {
          UnselectEditorObject(currentSelectedEditorObject_);
       }
@@ -1262,9 +1254,11 @@ Editor::FreeLevelData()
       }
 
       pathAnimationController_.Clear();
+      gui_.LevelUnloaded();
       currentLevel_.reset();
       pathfinderNodes_.clear();
       animationPoints_.clear();
+      levelLoaded_ = false;
 
       renderer::FreeData(renderer::ApplicationType::EDITOR, false);
    }
@@ -1481,7 +1475,7 @@ Editor::ToggleAnimateObject(Object::ID objectID)
    }
 
    auto& baseObject = currentLevel_->GetObjectRef(objectID);
-   auto* animatable = dynamic_cast< Animatable* >(&baseObject);
+   const auto* animatable = dynamic_cast< const Animatable* >(&baseObject);
    auto* gameObject = dynamic_cast< GameObject* >(&baseObject);
    if (animatable == nullptr || gameObject == nullptr || !animatable->HasAnimation())
    {

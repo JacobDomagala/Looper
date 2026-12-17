@@ -4,6 +4,7 @@
 #include "game_object.hpp"
 #include "helpers.hpp"
 #include "icons.hpp"
+#include "renderer/pipeline_builder.hpp"
 #include "renderer/renderer.hpp"
 #include "renderer/shader.hpp"
 #include "renderer/texture.hpp"
@@ -117,7 +118,6 @@ EditorGUI::Render(VkCommandBuffer commandBuffer)
    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                      renderer::EditorData::pipeline_);
 
-   // Re-apply dynamic viewport because preceding scene/line pipelines use static viewports.
    const VkViewport viewport = {
       .x = 0.0f,
       .y = 0.0f,
@@ -208,7 +208,7 @@ EditorGUI::PrepareResources()
       VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
       VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
    renderer::EditorData::fontImage_ = image.textureImage_;
-   renderer::EditorData::fontMemory_ = image.textureImageMemory_;
+   renderer::EditorData::fontAllocation_ = image.allocation_;
 
    renderer::EditorData::m_fontView = renderer::Texture::CreateImageView(
       renderer::EditorData::fontImage_, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT, 1);
@@ -306,8 +306,7 @@ void
 EditorGUI::PreparePipeline()
 {
    const auto& renderData = renderer::Data::renderData_.at(renderer::GetCurrentlyBoundType());
-   // Pipeline layout
-   // Push constants for UI rendering parameters
+
    VkPushConstantRange pushConstantRange{};
    pushConstantRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
    pushConstantRange.offset = 0;
@@ -317,166 +316,38 @@ EditorGUI::PreparePipeline()
    pipelineLayoutCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
    pipelineLayoutCreateInfo.setLayoutCount = 1;
    pipelineLayoutCreateInfo.pSetLayouts = &renderer::EditorData::descriptorSetLayout_;
-
    pipelineLayoutCreateInfo.pushConstantRangeCount = 1;
    pipelineLayoutCreateInfo.pPushConstantRanges = &pushConstantRange;
    renderer::vk_check_error(vkCreatePipelineLayout(renderer::Data::vk_device,
                                                    &pipelineLayoutCreateInfo, nullptr,
                                                    &renderer::EditorData::pipelineLayout_),
-                            "");
+                            "Failed to create UI pipeline layout!");
 
-   // Setup graphics pipeline for UI rendering
-   VkPipelineInputAssemblyStateCreateInfo pipelineInputAssemblyStateCreateInfo{};
-   pipelineInputAssemblyStateCreateInfo.sType =
-      VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-   pipelineInputAssemblyStateCreateInfo.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-   pipelineInputAssemblyStateCreateInfo.flags = 0;
-   pipelineInputAssemblyStateCreateInfo.primitiveRestartEnable = VK_FALSE;
-
-   VkPipelineRasterizationStateCreateInfo pipelineRasterizationStateCreateInfo{};
-   pipelineRasterizationStateCreateInfo.sType =
-      VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-   pipelineRasterizationStateCreateInfo.polygonMode = VK_POLYGON_MODE_FILL;
-   pipelineRasterizationStateCreateInfo.cullMode = VK_CULL_MODE_NONE;
-   pipelineRasterizationStateCreateInfo.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-   pipelineRasterizationStateCreateInfo.flags = 0;
-   pipelineRasterizationStateCreateInfo.depthClampEnable = VK_FALSE;
-   pipelineRasterizationStateCreateInfo.lineWidth = 1.0f;
-
-
-   // Enable blending
-   VkPipelineColorBlendAttachmentState blendAttachmentState{};
-   blendAttachmentState.blendEnable = VK_TRUE;
-   blendAttachmentState.colorWriteMask = VkColorComponentFlags{VK_COLOR_COMPONENT_R_BIT}
-                                         | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT
-                                         | VK_COLOR_COMPONENT_A_BIT;
-   blendAttachmentState.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-   blendAttachmentState.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-   blendAttachmentState.colorBlendOp = VK_BLEND_OP_ADD;
-   blendAttachmentState.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-   blendAttachmentState.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-   blendAttachmentState.alphaBlendOp = VK_BLEND_OP_ADD;
-
-   VkPipelineColorBlendStateCreateInfo pipelineColorBlendStateCreateInfo{};
-   pipelineColorBlendStateCreateInfo.sType =
-      VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-   pipelineColorBlendStateCreateInfo.attachmentCount = 1;
-   pipelineColorBlendStateCreateInfo.pAttachments = &blendAttachmentState;
-
-   VkPipelineDepthStencilStateCreateInfo pipelineDepthStencilStateCreateInfo{};
-   pipelineDepthStencilStateCreateInfo.sType =
-      VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-   pipelineDepthStencilStateCreateInfo.depthTestEnable = VK_FALSE;
-   pipelineDepthStencilStateCreateInfo.depthWriteEnable = VK_FALSE;
-   pipelineDepthStencilStateCreateInfo.depthCompareOp = VK_COMPARE_OP_ALWAYS;
-   pipelineDepthStencilStateCreateInfo.back.compareOp = VK_COMPARE_OP_ALWAYS;
-
-   VkPipelineViewportStateCreateInfo pipelineViewportStateCreateInfo{};
-   pipelineViewportStateCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-   pipelineViewportStateCreateInfo.viewportCount = 1;
-   pipelineViewportStateCreateInfo.scissorCount = 1;
-   pipelineViewportStateCreateInfo.flags = 0;
-
-   VkPipelineMultisampleStateCreateInfo const pipelineMultisampleStateCreateInfo = {
-      .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-      .pNext = {},
-      .flags = 0,
-      .rasterizationSamples = renderer::Data::msaaSamples,
-      .sampleShadingEnable = {},
-      .minSampleShading = {},
-      .pSampleMask = {},
-      .alphaToCoverageEnable = {},
-      .alphaToOneEnable = {},
+   const VkVertexInputBindingDescription vertexBinding = {
+      .binding = 0,
+      .stride = sizeof(ImDrawVert),
+      .inputRate = VK_VERTEX_INPUT_RATE_VERTEX,
    };
+   const std::array< VkVertexInputAttributeDescription, 3 > vertexAttributes = {{
+      {.location = 0, .binding = 0, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(ImDrawVert, pos)},
+      {.location = 1, .binding = 0, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(ImDrawVert, uv)},
+      {.location = 2, .binding = 0, .format = VK_FORMAT_R8G8B8A8_UNORM, .offset = offsetof(ImDrawVert, col)},
+   }};
 
-
-   std::vector< VkDynamicState > dynamicStateEnables = {
-      VK_DYNAMIC_STATE_VIEWPORT,
-      VK_DYNAMIC_STATE_SCISSOR,
-   };
-
-   VkPipelineDynamicStateCreateInfo pipelineDynamicStateCreateInfo{};
-   pipelineDynamicStateCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-   pipelineDynamicStateCreateInfo.pDynamicStates = dynamicStateEnables.data();
-   pipelineDynamicStateCreateInfo.dynamicStateCount =
-      static_cast< uint32_t >(dynamicStateEnables.size());
-   pipelineDynamicStateCreateInfo.flags = 0;
-
-   auto [vertexInfo, fragmentInfo] =
-      renderer::VulkanShader::CreateShader(renderer::Data::vk_device, "ui.vert.spv", "ui.frag.spv");
-   std::array< VkPipelineShaderStageCreateInfo, 2 > shaderStages = {
-      vertexInfo.shaderInfo,
-      fragmentInfo.shaderInfo,
-   };
-
-   VkGraphicsPipelineCreateInfo pipelineCreateInfo{};
-   pipelineCreateInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-   pipelineCreateInfo.layout = renderer::EditorData::pipelineLayout_;
-   pipelineCreateInfo.renderPass = renderData.renderPass;
-   pipelineCreateInfo.flags = 0;
-   pipelineCreateInfo.basePipelineIndex = -1;
-   pipelineCreateInfo.basePipelineHandle = VK_NULL_HANDLE;
-   pipelineCreateInfo.pInputAssemblyState = &pipelineInputAssemblyStateCreateInfo;
-   pipelineCreateInfo.pRasterizationState = &pipelineRasterizationStateCreateInfo;
-   pipelineCreateInfo.pColorBlendState = &pipelineColorBlendStateCreateInfo;
-   pipelineCreateInfo.pMultisampleState = &pipelineMultisampleStateCreateInfo;
-   pipelineCreateInfo.pViewportState = &pipelineViewportStateCreateInfo;
-   pipelineCreateInfo.pDepthStencilState = &pipelineDepthStencilStateCreateInfo;
-   pipelineCreateInfo.pDynamicState = &pipelineDynamicStateCreateInfo;
-   pipelineCreateInfo.stageCount = 2;
-   pipelineCreateInfo.pStages = shaderStages.data();
-   pipelineCreateInfo.subpass = renderer::EditorData::subpass_;
-
-   // Vertex bindings an attributes based on ImGui vertex definition
-   VkVertexInputBindingDescription vInputBindDescription{};
-   vInputBindDescription.binding = 0;
-   vInputBindDescription.stride = sizeof(ImDrawVert);
-   vInputBindDescription.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
-
-   std::vector< VkVertexInputBindingDescription > vertexInputBindings = {vInputBindDescription};
-
-   VkVertexInputAttributeDescription pos{};
-   pos.location = 0;
-   pos.binding = 0;
-   pos.format = VK_FORMAT_R32G32_SFLOAT;
-   pos.offset = offsetof(ImDrawVert, pos);
-
-   VkVertexInputAttributeDescription uv{};
-   uv.location = 1;
-   uv.binding = 0;
-   uv.format = VK_FORMAT_R32G32_SFLOAT;
-   uv.offset = offsetof(ImDrawVert, uv);
-
-   VkVertexInputAttributeDescription color{};
-   color.location = 2;
-   color.binding = 0;
-   color.format = VK_FORMAT_R8G8B8A8_UNORM;
-   color.offset = offsetof(ImDrawVert, col);
-
-
-   std::vector< VkVertexInputAttributeDescription > vertexInputAttributes = {
-      pos,   // Location 0: Position
-      uv,    // Location 1: UV
-      color, // Location 2: Color
-   };
-
-   VkPipelineVertexInputStateCreateInfo pipelineVertexInputStateCreateInfo{};
-   pipelineVertexInputStateCreateInfo.sType =
-      VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-
-   pipelineVertexInputStateCreateInfo.vertexBindingDescriptionCount =
-      static_cast< uint32_t >(vertexInputBindings.size());
-   pipelineVertexInputStateCreateInfo.pVertexBindingDescriptions = vertexInputBindings.data();
-   pipelineVertexInputStateCreateInfo.vertexAttributeDescriptionCount =
-      static_cast< uint32_t >(vertexInputAttributes.size());
-   pipelineVertexInputStateCreateInfo.pVertexAttributeDescriptions = vertexInputAttributes.data();
-
-   pipelineCreateInfo.pVertexInputState = &pipelineVertexInputStateCreateInfo;
-
-   renderer::vk_check_error(
-      vkCreateGraphicsPipelines(renderer::Data::vk_device, renderData.pipelineCache, 1,
-                                &pipelineCreateInfo, nullptr, &renderer::EditorData::pipeline_),
-      "");
+   renderer::EditorData::pipeline_ =
+      renderer::GraphicsPipelineBuilder()
+         .SetShaders("ui.vert.spv", "ui.frag.spv")
+         .SetVertexInput(vertexBinding, vertexAttributes)
+         .SetTopology(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST)
+         .SetRasterizer(VK_CULL_MODE_NONE, VK_FRONT_FACE_COUNTER_CLOCKWISE)
+         .SetMultisampling(renderer::Data::msaaSamples)
+         .SetDepthTest(false, false, VK_COMPARE_OP_ALWAYS)
+         .SetAlphaBlend(VK_BLEND_FACTOR_SRC_ALPHA, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+                        VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, VK_BLEND_FACTOR_ZERO)
+         .SetColorFormat(renderData.swapChainImageFormat)
+         .SetDepthFormat(renderData.depthImageFormat)
+         .SetLayout(renderer::EditorData::pipelineLayout_)
+         .Build(renderer::Data::vk_device, renderData.pipelineCache);
 }
 
 } // namespace looper

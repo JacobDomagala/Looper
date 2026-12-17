@@ -58,6 +58,9 @@ class EditorGUI : public InputListener
    LevelLoaded(const std::shared_ptr< Level >& loadedLevel);
 
    void
+   LevelUnloaded();
+
+   void
    ObjectSelected(Object::ID ID, bool groupSelect);
 
    void

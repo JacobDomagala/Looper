@@ -8,35 +8,38 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 
 namespace looper::renderer {
-namespace {
 
 VkShaderModule
-CreateShaderModule(VkDevice device, const std::vector< char >& shaderByteCode)
+VulkanShader::CreateShaderModule(VkDevice device, std::string_view shaderFile)
 {
+   const auto bytes = FileManager::ReadBinaryFile(SHADERS_DIR / shaderFile);
+   utils::Assert(!bytes.empty() && (bytes.size() % sizeof(uint32_t) == 0U),
+                 "Invalid SPIR-V shader bytecode!");
+
+   // Copy to aligned uint32_t storage because std::vector<char> does not guarantee 4-byte alignment.
+   std::vector< uint32_t > words(bytes.size() / sizeof(uint32_t));
+   memcpy(words.data(), bytes.data(), bytes.size());
+
    VkShaderModuleCreateInfo createInfo = {};
    createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-   createInfo.codeSize = shaderByteCode.size();
-   // NOLINTNEXTLINE
-   createInfo.pCode = reinterpret_cast< const uint32_t* >(shaderByteCode.data());
+   createInfo.codeSize = bytes.size();
+   createInfo.pCode = words.data();
 
-   VkShaderModule shaderModule = {};
+   VkShaderModule shaderModule = VK_NULL_HANDLE;
    vk_check_error(vkCreateShaderModule(device, &createInfo, nullptr, &shaderModule),
                   "Failed to create shader module!");
 
    return shaderModule;
 }
 
-} // namespace
-
 std::pair< VertexShaderInfo, FragmentShaderInfo >
 VulkanShader::CreateShader(VkDevice device, std::string_view vertex, std::string_view fragment)
 {
-   auto* vertShaderModule =
-      CreateShaderModule(device, FileManager::ReadBinaryFile(SHADERS_DIR / vertex));
-   auto* fragShaderModule =
-      CreateShaderModule(device, FileManager::ReadBinaryFile(SHADERS_DIR / fragment));
+   auto* vertShaderModule = CreateShaderModule(device, vertex);
+   auto* fragShaderModule = CreateShaderModule(device, fragment);
 
    VkPipelineShaderStageCreateInfo const vertShaderStageInfo = {
       .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -80,6 +83,7 @@ QuadShader::CreateDescriptorPool()
 
    VkDescriptorPoolCreateInfo poolInfo = {};
    poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+   poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
    poolInfo.poolSizeCount = static_cast< uint32_t >(poolSizes.size());
    poolInfo.pPoolSizes = poolSizes.data();
    poolInfo.maxSets = MAX_FRAMES_IN_FLIGHT;
@@ -135,8 +139,25 @@ QuadShader::CreateDescriptorSetLayout()
       {uboLayoutBinding, perInstanceBinding, texturesLayoutBinding, irradianceBinding,
        irradianceDirXBinding, irradianceDirYBinding});
 
+   const std::array< VkDescriptorBindingFlags, 6 > bindingFlags = {
+      0U,
+      0U,
+      VkDescriptorBindingFlags{VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT}
+         | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT,
+      0U,
+      0U,
+      0U,
+   };
+
+   VkDescriptorSetLayoutBindingFlagsCreateInfo bindingFlagsInfo = {};
+   bindingFlagsInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO;
+   bindingFlagsInfo.bindingCount = static_cast< uint32_t >(bindingFlags.size());
+   bindingFlagsInfo.pBindingFlags = bindingFlags.data();
+
    VkDescriptorSetLayoutCreateInfo layoutInfo = {};
    layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+   layoutInfo.pNext = &bindingFlagsInfo;
+   layoutInfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
    layoutInfo.bindingCount = static_cast< uint32_t >(bindings.size());
    layoutInfo.pBindings = bindings.data();
 
@@ -179,29 +200,25 @@ QuadShader::UpdateDescriptorSet(uint32_t frame)
       return;
    }
 
-   // Explicit copy
-   auto viewAndSamplers = TextureLibrary::GetViewSamplerPairs();
+   const auto& viewAndSamplers = TextureLibrary::GetViewSamplerPairs();
    if (viewAndSamplers.empty())
    {
       return;
    }
 
-   // Fill all MAX_NUM_TEXTURES ImageViews
-   for (size_t i = viewAndSamplers.size(); i < MAX_NUM_TEXTURES; ++i)
-   {
-      viewAndSamplers.push_back(viewAndSamplers.front());
-   }
+   utils::Assert(viewAndSamplers.size() <= MAX_NUM_TEXTURES,
+                 "Loaded texture count exceeds MAX_NUM_TEXTURES!");
 
    std::vector< VkDescriptorImageInfo > descriptorImageInfos(viewAndSamplers.size(),
                                                              VkDescriptorImageInfo{});
 
    std::ranges::transform(descriptorImageInfos, viewAndSamplers, descriptorImageInfos.begin(),
-                          [](auto& descriptoInfo, const auto& viewAndSampler) {
-                             descriptoInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-                             descriptoInfo.imageView = viewAndSampler.first;
-                             descriptoInfo.sampler = viewAndSampler.second;
+                          [](auto& descriptorInfo, const auto& viewAndSampler) {
+                             descriptorInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                             descriptorInfo.imageView = viewAndSampler.first;
+                             descriptorInfo.sampler = viewAndSampler.second;
 
-                             return descriptoInfo;
+                             return descriptorInfo;
                           });
 
    VkDescriptorBufferInfo bufferInfo{};
@@ -276,92 +293,6 @@ QuadShader::UpdateDescriptorSets()
    {
       WaitForFence(frame);
       UpdateDescriptorSet(frame);
-   }
-}
-
-///////////////////////////////////////////////////////////////////
-///////////////////////    LINE SHADER      ///////////////////////
-///////////////////////////////////////////////////////////////////
-
-void
-LineShader::CreateDescriptorPool()
-{
-   const auto& renderData = Data::renderData_.at(GetCurrentlyBoundType());
-   std::array< VkDescriptorPoolSize, 1 > poolSizes{};
-   poolSizes.at(0).type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-   poolSizes.at(0).descriptorCount = static_cast< uint32_t >(renderData.swapChainImages.size());
-
-   VkDescriptorPoolCreateInfo poolInfo = {};
-   poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-   poolInfo.poolSizeCount = static_cast< uint32_t >(poolSizes.size());
-   poolInfo.pPoolSizes = poolSizes.data();
-   poolInfo.maxSets = static_cast< uint32_t >(renderData.swapChainImages.size());
-
-   vk_check_error(
-      vkCreateDescriptorPool(Data::vk_device, &poolInfo, nullptr, &EditorData::lineDescriptorPool),
-      "Failed to create line descriptor pool!");
-}
-
-void
-LineShader::CreateDescriptorSetLayout()
-{
-   VkDescriptorSetLayoutBinding uboLayoutBinding = {};
-   uboLayoutBinding.binding = 0;
-   uboLayoutBinding.descriptorCount = 1;
-   uboLayoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-   uboLayoutBinding.pImmutableSamplers = nullptr;
-   uboLayoutBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
-
-   std::array< VkDescriptorSetLayoutBinding, 1 > bindings = {uboLayoutBinding};
-
-   VkDescriptorSetLayoutCreateInfo lineLayoutInfo = {};
-   lineLayoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-   lineLayoutInfo.bindingCount = 1;
-   lineLayoutInfo.pBindings = bindings.data();
-
-   vk_check_error(vkCreateDescriptorSetLayout(Data::vk_device, &lineLayoutInfo, nullptr,
-                                              &EditorData::lineDescriptorSetLayout_),
-                  "Failed to create line descriptor set layout!");
-}
-
-void
-LineShader::CreateDescriptorSets()
-{
-   const auto& renderData = Data::renderData_.at(GetCurrentlyBoundType());
-
-   const auto size = MAX_FRAMES_IN_FLIGHT;
-   std::vector< VkDescriptorSetLayout > layouts(size, EditorData::lineDescriptorSetLayout_);
-
-   VkDescriptorSetAllocateInfo allocInfo = {};
-   allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-   allocInfo.descriptorPool = EditorData::lineDescriptorPool;
-   allocInfo.descriptorSetCount = static_cast< uint32_t >(size);
-   allocInfo.pSetLayouts = layouts.data();
-
-   EditorData::lineDescriptorSets_.resize(size);
-   vk_check_error(
-      vkAllocateDescriptorSets(Data::vk_device, &allocInfo, EditorData::lineDescriptorSets_.data()),
-      "Failed to allocate descriptor sets!");
-
-   for (size_t i = 0; i < size; i++)
-   {
-      VkDescriptorBufferInfo bufferInfo{};
-      bufferInfo.buffer = renderData.uniformBuffers.at(i).buffer_;
-      bufferInfo.offset = 0;
-      bufferInfo.range = sizeof(UniformBufferObject);
-
-      std::array< VkWriteDescriptorSet, 1 > descriptorWrites = {};
-
-      descriptorWrites.at(0).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-      descriptorWrites.at(0).dstSet = EditorData::lineDescriptorSets_.at(i);
-      descriptorWrites.at(0).dstBinding = 0;
-      descriptorWrites.at(0).dstArrayElement = 0;
-      descriptorWrites.at(0).descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-      descriptorWrites.at(0).descriptorCount = 1;
-      descriptorWrites.at(0).pBufferInfo = &bufferInfo;
-
-      vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(descriptorWrites.size()),
-                             descriptorWrites.data(), 0, nullptr);
    }
 }
 

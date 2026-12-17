@@ -1,4 +1,6 @@
 #include "renderer/command.hpp"
+#include "renderer/helpers.hpp"
+#include "renderer/pipeline_builder.hpp"
 #include "renderer/renderer.hpp"
 #include "renderer/shader.hpp"
 #include "renderer/texture.hpp"
@@ -49,11 +51,8 @@ Require(bool condition, const char* message)
 void
 Upload(const Buffer& buffer, const void* source, size_t bytes)
 {
-   void* mapped = nullptr;
-   vk_check_error(vmaMapMemory(Data::vk_hAllocator, buffer.allocation_, &mapped),
-                  "Map test buffer");
-   memcpy(mapped, source, bytes);
-   vmaUnmapMemory(Data::vk_hAllocator, buffer.allocation_);
+   Require(buffer.mappedMemory_ != nullptr, "Test buffer is not mapped");
+   memcpy(buffer.mappedMemory_, source, bytes);
 }
 
 Buffer
@@ -61,31 +60,6 @@ HostBuffer(size_t size, VkBufferUsageFlags usage)
 {
    return Buffer::CreateBuffer(
       size, usage, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-}
-
-void
-ImageBarrier(VkCommandBuffer command, VkImage image, VkImageLayout before, VkImageLayout after,
-             VkAccessFlags source, VkAccessFlags destination, VkPipelineStageFlags sourceStage,
-             VkPipelineStageFlags destinationStage)
-{
-   VkImageMemoryBarrier barrier = {};
-   barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-   barrier.oldLayout = before;
-   barrier.newLayout = after;
-   barrier.srcAccessMask = source;
-   barrier.dstAccessMask = destination;
-   barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-   barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-   barrier.image = image;
-   barrier.subresourceRange = {
-      .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-      .baseMipLevel = 0,
-      .levelCount = 1,
-      .baseArrayLayer = 0,
-      .layerCount = 1,
-   };
-   vkCmdPipelineBarrier(command, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, 1,
-                        &barrier);
 }
 
 glm::vec3
@@ -120,56 +94,7 @@ CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
                            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
    auto* const view =
       Texture::CreateImageView(image.textureImage_, format, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-   VkAttachmentDescription const attachment = {
-      .flags = {},
-      .format = format,
-      .samples = VK_SAMPLE_COUNT_1_BIT,
-      .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-      .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-      .stencilLoadOp = {},
-      .stencilStoreOp = {},
-      .initialLayout = {},
-      .finalLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-   };
-   const VkAttachmentReference reference = {
-      .attachment = 0,
-      .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-   };
-   VkSubpassDescription subpass = {};
-   subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-   subpass.colorAttachmentCount = 1;
-   subpass.pColorAttachments = &reference;
-   const VkSubpassDependency dependency = {
-      .srcSubpass = 0,
-      .dstSubpass = VK_SUBPASS_EXTERNAL,
-      .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-      .dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT,
-      .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-      .dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT,
-      .dependencyFlags = 0,
-   };
-   VkRenderPassCreateInfo passInfo = {};
-   passInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-   passInfo.attachmentCount = 1;
-   passInfo.pAttachments = &attachment;
-   passInfo.subpassCount = 1;
-   passInfo.pSubpasses = &subpass;
-   passInfo.dependencyCount = 1;
-   passInfo.pDependencies = &dependency;
-   VkRenderPass pass = VK_NULL_HANDLE;
-   vk_check_error(vkCreateRenderPass(Data::vk_device, &passInfo, nullptr, &pass),
-                  "Create receiver render pass");
-   VkFramebufferCreateInfo framebufferInfo = {};
-   framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-   framebufferInfo.renderPass = pass;
-   framebufferInfo.attachmentCount = 1;
-   framebufferInfo.pAttachments = &view;
-   framebufferInfo.width = width;
-   framebufferInfo.height = height;
-   framebufferInfo.layers = 1;
-   VkFramebuffer framebuffer = VK_NULL_HANDLE;
-   vk_check_error(vkCreateFramebuffer(Data::vk_device, &framebufferInfo, nullptr, &framebuffer),
-                  "Create receiver framebuffer");
+
    VkPipelineLayoutCreateInfo layoutInfo = {};
    layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
    layoutInfo.setLayoutCount = 1;
@@ -177,91 +102,60 @@ CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
    vk_check_error(vkCreatePipelineLayout(Data::vk_device, &layoutInfo, nullptr, &pipelineLayout),
                   "Create receiver pipeline layout");
-   auto [vertex, fragment] = VulkanShader::CreateShader(Data::vk_device, "vert.spv", "frag.spv");
-   const auto stages = std::to_array({vertex.shaderInfo, fragment.shaderInfo});
+
    const auto binding = Vertex::getBindingDescription();
    const auto attributes = Vertex::getAttributeDescriptions();
-   VkPipelineVertexInputStateCreateInfo vertexInput = {};
-   vertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-   vertexInput.vertexBindingDescriptionCount = 1;
-   vertexInput.pVertexBindingDescriptions = &binding;
-   vertexInput.vertexAttributeDescriptionCount = static_cast< uint32_t >(attributes.size());
-   vertexInput.pVertexAttributeDescriptions = attributes.data();
-   VkPipelineInputAssemblyStateCreateInfo assembly = {};
-   assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-   assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-   const VkViewport viewport = {
-      .x = 0,
-      .y = 0,
-      .width = static_cast< float >(width),
-      .height = static_cast< float >(height),
-      .minDepth = 0,
-      .maxDepth = 1,
-   };
-   const VkRect2D scissor = {
-      .offset = {.x = 0, .y = 0},
-      .extent = {.width = width, .height = height},
-   };
-   VkPipelineViewportStateCreateInfo viewportState = {};
-   viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-   viewportState.viewportCount = 1;
-   viewportState.pViewports = &viewport;
-   viewportState.scissorCount = 1;
-   viewportState.pScissors = &scissor;
-   VkPipelineRasterizationStateCreateInfo raster = {};
-   raster.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-   raster.polygonMode = VK_POLYGON_MODE_FILL;
-   raster.lineWidth = 1.0f;
-   VkPipelineMultisampleStateCreateInfo const samples = {
-      .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-      .pNext = {},
-      .flags = {},
-      .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
-      .sampleShadingEnable = {},
-      .minSampleShading = {},
-      .pSampleMask = {},
-      .alphaToCoverageEnable = {},
-      .alphaToOneEnable = {},
-   };
-   VkPipelineColorBlendAttachmentState blendAttachment = {};
-   blendAttachment.colorWriteMask = VkColorComponentFlags{VK_COLOR_COMPONENT_R_BIT}
-                                    | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT
-                                    | VK_COLOR_COMPONENT_A_BIT;
-   VkPipelineColorBlendStateCreateInfo blend = {};
-   blend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-   blend.attachmentCount = 1;
-   blend.pAttachments = &blendAttachment;
-   VkGraphicsPipelineCreateInfo pipelineInfo = {};
-   pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-   pipelineInfo.stageCount = static_cast< uint32_t >(stages.size());
-   pipelineInfo.pStages = stages.data();
-   pipelineInfo.pVertexInputState = &vertexInput;
-   pipelineInfo.pInputAssemblyState = &assembly;
-   pipelineInfo.pViewportState = &viewportState;
-   pipelineInfo.pRasterizationState = &raster;
-   pipelineInfo.pMultisampleState = &samples;
-   pipelineInfo.pColorBlendState = &blend;
-   pipelineInfo.layout = pipelineLayout;
-   pipelineInfo.renderPass = pass;
-   VkPipeline pipeline = VK_NULL_HANDLE;
-   vk_check_error(vkCreateGraphicsPipelines(Data::vk_device, VK_NULL_HANDLE, 1, &pipelineInfo,
-                                            nullptr, &pipeline),
-                  "Create receiver pipeline");
-   vertex.Destroy();
-   fragment.Destroy();
+   auto* const pipeline =
+      GraphicsPipelineBuilder()
+         .SetShaders("vert.spv", "frag.spv")
+         .SetVertexInput(binding, attributes)
+         .SetTopology(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST)
+         .SetRasterizer(VK_CULL_MODE_NONE, VK_FRONT_FACE_COUNTER_CLOCKWISE)
+         .SetMultisampling(VK_SAMPLE_COUNT_1_BIT)
+         .SetBlendDisabled()
+         .SetColorFormat(format)
+         .SetLayout(pipelineLayout)
+         .Build(Data::vk_device);
 
    auto readback =
       HostBuffer(static_cast< size_t >(width) * height * 8, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
    auto* const command = Command::BeginSingleTimeCommands();
-   VkRenderPassBeginInfo begin = {};
-   begin.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-   begin.renderPass = pass;
-   begin.framebuffer = framebuffer;
-   begin.renderArea = scissor;
-   const VkClearValue clear = {};
-   begin.clearValueCount = 1;
-   begin.pClearValues = &clear;
-   vkCmdBeginRenderPass(command, &begin, VK_SUBPASS_CONTENTS_INLINE);
+   Command::TransitionImage(command, image.textureImage_, VK_IMAGE_LAYOUT_UNDEFINED,
+                            VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
+                            VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                            VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+
+   VkRenderingAttachmentInfo colorAttachment = {};
+   colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+   colorAttachment.imageView = view;
+   colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+   colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+   colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+   colorAttachment.clearValue = {};
+
+   const VkRect2D scissor = {
+      .offset = {.x = 0, .y = 0},
+      .extent = {.width = width, .height = height},
+   };
+   const VkViewport viewport = {
+      .x = 0.0f,
+      .y = 0.0f,
+      .width = static_cast< float >(width),
+      .height = static_cast< float >(height),
+      .minDepth = 0.0f,
+      .maxDepth = 1.0f,
+   };
+
+   VkRenderingInfo renderingInfo = {};
+   renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+   renderingInfo.renderArea = scissor;
+   renderingInfo.layerCount = 1;
+   renderingInfo.colorAttachmentCount = 1;
+   renderingInfo.pColorAttachments = &colorAttachment;
+
+   vkCmdBeginRendering(command, &renderingInfo);
+   vkCmdSetViewport(command, 0, 1, &viewport);
+   vkCmdSetScissor(command, 0, 1, &scissor);
    vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
    vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1,
                            &data.descriptorSets.at(frame), 0, nullptr);
@@ -269,7 +163,14 @@ CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
    vkCmdBindVertexBuffers(command, 0, 1, &data.vertexBuffer.at(2).buffer_, &offset);
    vkCmdBindIndexBuffer(command, data.indexBuffer.at(2).buffer_, 0, VK_INDEX_TYPE_UINT32);
    vkCmdDrawIndexed(command, 6, 1, 12, 0, 0); // Draw only the white receiver.
-   vkCmdEndRenderPass(command);
+   vkCmdEndRendering(command);
+
+   Command::TransitionImage(command, image.textureImage_, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                            VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                            VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                            VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COPY_BIT,
+                            VK_ACCESS_2_TRANSFER_READ_BIT);
+
    VkBufferImageCopy copy = {};
    copy.imageSubresource = {
       .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
@@ -281,10 +182,8 @@ CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
    vkCmdCopyImageToBuffer(command, image.textureImage_, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                           readback.buffer_, 1, &copy);
    Command::EndSingleTimeCommands(command);
-   void* mapped = nullptr;
-   vk_check_error(vmaMapMemory(Data::vk_hAllocator, readback.allocation_, &mapped),
-                  "Read visible receiver");
-   const auto* pixels = static_cast< const uint16_t* >(mapped);
+   Require(readback.mappedMemory_ != nullptr, "Read visible receiver");
+   const auto* pixels = static_cast< const uint16_t* >(readback.mappedMemory_);
    const auto layout = GetCascadeLayout(width, height);
    for (const auto fraction : {
            glm::vec2{0.05f, 0.05f},
@@ -331,12 +230,9 @@ CheckVisibleReceiver(const RenderData& data, const UniformBufferObject& uniform,
       Require(glm::unpackHalf1x16(pixels[index + 3]) == 1.0f,
               "Expanding lighting must not shrink visible sprites");
    }
-   vmaUnmapMemory(Data::vk_hAllocator, readback.allocation_);
    readback.Destroy();
    vkDestroyPipeline(Data::vk_device, pipeline, nullptr);
    vkDestroyPipelineLayout(Data::vk_device, pipelineLayout, nullptr);
-   vkDestroyFramebuffer(Data::vk_device, framebuffer, nullptr);
-   vkDestroyRenderPass(Data::vk_device, pass, nullptr);
    vkDestroyImageView(Data::vk_device, view, nullptr);
    vmaDestroyImage(Data::vk_hAllocator, image.textureImage_, image.allocation_);
 }
@@ -395,8 +291,24 @@ RunScene(uint32_t width, uint32_t height)
          },
       },
    };
+   const std::array< VkDescriptorBindingFlags, 6 > bindingFlags = {
+      0U,
+      0U,
+      VkDescriptorBindingFlags{VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT}
+         | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT,
+      0U,
+      0U,
+      0U,
+   };
+   VkDescriptorSetLayoutBindingFlagsCreateInfo bindingFlagsInfo = {};
+   bindingFlagsInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO;
+   bindingFlagsInfo.bindingCount = static_cast< uint32_t >(bindingFlags.size());
+   bindingFlagsInfo.pBindingFlags = bindingFlags.data();
+
    VkDescriptorSetLayoutCreateInfo layoutInfo = {};
    layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+   layoutInfo.pNext = &bindingFlagsInfo;
+   layoutInfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
    layoutInfo.bindingCount = static_cast< uint32_t >(bindings.size());
    layoutInfo.pBindings = bindings.data();
    vk_check_error(
@@ -416,9 +328,10 @@ RunScene(uint32_t width, uint32_t height)
    vk_check_error(vkCreateSampler(Data::vk_device, &samplerInfo, nullptr, &sampler),
                   "Create sampler");
    auto* command = Command::BeginSingleTimeCommands();
-   ImageBarrier(command, white.textureImage_, VK_IMAGE_LAYOUT_UNDEFINED,
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+   Command::TransitionImage(command, white.textureImage_, VK_IMAGE_LAYOUT_UNDEFINED,
+                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
+                            VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_CLEAR_BIT,
+                            VK_ACCESS_2_TRANSFER_WRITE_BIT);
    const VkClearColorValue whiteColor = {{1.0f, 1.0f, 1.0f, 1.0f}};
    const VkImageSubresourceRange range = {
       .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
@@ -429,10 +342,11 @@ RunScene(uint32_t width, uint32_t height)
    };
    vkCmdClearColorImage(command, white.textureImage_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                         &whiteColor, 1, &range);
-   ImageBarrier(command, white.textureImage_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT,
-                VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+   Command::TransitionImage(command, white.textureImage_, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_CLEAR_BIT,
+                            VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                            VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                            VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
    Command::EndSingleTimeCommands(command);
 
    UniformBufferObject uniform = {};
@@ -488,6 +402,7 @@ RunScene(uint32_t width, uint32_t height)
    };
    VkDescriptorPoolCreateInfo poolInfo = {};
    poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+   poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
    poolInfo.maxSets = 2;
    poolInfo.poolSizeCount = static_cast< uint32_t >(sizes.size());
    poolInfo.pPoolSizes = sizes.data();
@@ -505,12 +420,11 @@ RunScene(uint32_t width, uint32_t height)
    data.descriptorSets.resize(2);
    vk_check_error(vkAllocateDescriptorSets(Data::vk_device, &allocate, data.descriptorSets.data()),
                   "Allocate test descriptors");
-   std::array< VkDescriptorImageInfo, MAX_NUM_TEXTURES > textures = {};
-   textures.fill({
+   const VkDescriptorImageInfo whiteTexture = {
       .sampler = sampler,
       .imageView = whiteView,
       .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-   });
+   };
    const VkDescriptorBufferInfo uniformInfo = {
       .buffer = uniformBuffer.buffer_,
       .offset = 0,
@@ -533,11 +447,11 @@ RunScene(uint32_t width, uint32_t height)
          writes.at(binding).dstSet = data.descriptorSets.at(frame);
          writes.at(binding).dstBinding = binding;
          writes.at(binding).descriptorType = bindings.at(binding).descriptorType;
-         writes.at(binding).descriptorCount = bindings.at(binding).descriptorCount;
+         writes.at(binding).descriptorCount = 1;
       }
       writes.at(0).pBufferInfo = &uniformInfo;
       writes.at(1).pBufferInfo = &instanceInfo;
-      writes.at(2).pImageInfo = textures.data();
+      writes.at(2).pImageInfo = &whiteTexture;
       writes.at(3).pImageInfo = &irradiance;
       writes.at(4).pImageInfo = &irradianceDirX;
       writes.at(5).pImageInfo = &irradianceDirY;
@@ -551,10 +465,10 @@ RunScene(uint32_t width, uint32_t height)
    auto readback = HostBuffer(readbackSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
    const auto readImage = [&](VkImage image, bool requireNonnegative) {
       auto* const cmd = Command::BeginSingleTimeCommands();
-      ImageBarrier(cmd, image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                   VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
-                   VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                   VK_PIPELINE_STAGE_TRANSFER_BIT);
+      Command::TransitionImage(cmd, image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                               VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_NONE,
+                               VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
       VkBufferImageCopy copy = {};
       copy.imageSubresource = {
          .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
@@ -565,19 +479,17 @@ RunScene(uint32_t width, uint32_t height)
       copy.imageExtent = {.width = layout.width, .height = layout.height, .depth = 1};
       vkCmdCopyImageToBuffer(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer_, 1,
                              &copy);
-      ImageBarrier(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT,
-                   VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+      Command::TransitionImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_NONE,
+                               VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                               VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
       Command::EndSingleTimeCommands(cmd);
-      void* mapped = nullptr;
-      vk_check_error(vmaMapMemory(Data::vk_hAllocator, readback.allocation_, &mapped),
-                     "Read irradiance");
-      const auto* halves = static_cast< const uint16_t* >(mapped);
+      Require(readback.mappedMemory_ != nullptr, "Read irradiance");
+      const auto* halves = static_cast< const uint16_t* >(readback.mappedMemory_);
       std::vector< float > pixels(readbackSize / sizeof(uint16_t));
       std::transform(halves, halves + pixels.size(), pixels.begin(),
                      [](uint16_t value) { return glm::unpackHalf1x16(value); });
-      vmaUnmapMemory(Data::vk_hAllocator, readback.allocation_);
       for (const auto value : pixels)
       {
          Require(std::isfinite(value) && (!requireNonnegative || value >= 0.0f),
@@ -883,9 +795,10 @@ int
 main()
 try
 {
+   const uint32_t apiVersion = QueryInstanceApiVersion();
    VkApplicationInfo application = {};
    application.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-   application.apiVersion = VK_API_VERSION_1_2;
+   application.apiVersion = apiVersion;
    uint32_t count = 0;
    vkEnumerateInstanceLayerProperties(&count, nullptr);
    std::vector< VkLayerProperties > layers(count);
@@ -923,12 +836,7 @@ try
       info.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
                          | VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT;
       info.pfnUserCallback = ValidationCallback;
-      // Vulkan returns a generic function pointer that must be cast to the entry-point type.
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      const auto createMessenger = reinterpret_cast< PFN_vkCreateDebugUtilsMessengerEXT >(
-         vkGetInstanceProcAddr(Data::vk_instance, "vkCreateDebugUtilsMessengerEXT"));
-      vk_check_error(createMessenger(Data::vk_instance, &info, nullptr, &messenger),
-                     "Debug messenger");
+      messenger = CreateDebugUtilsMessenger(Data::vk_instance, info);
    }
    vkEnumeratePhysicalDevices(Data::vk_instance, &count, nullptr);
    if (count == 0)
@@ -957,8 +865,21 @@ try
    queueInfo.queueFamilyIndex = family;
    queueInfo.queueCount = 1;
    queueInfo.pQueuePriorities = &priority;
+   VkPhysicalDeviceVulkan13Features vulkan13Features = {};
+   vulkan13Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+   vulkan13Features.dynamicRendering = VK_TRUE;
+   vulkan13Features.synchronization2 = VK_TRUE;
+
+   VkPhysicalDeviceVulkan12Features vulkan12Features = {};
+   vulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+   vulkan12Features.pNext = &vulkan13Features;
+   vulkan12Features.descriptorBindingPartiallyBound = VK_TRUE;
+   vulkan12Features.descriptorBindingSampledImageUpdateAfterBind = VK_TRUE;
+   vulkan12Features.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
+
    VkDeviceCreateInfo deviceInfo = {};
    deviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+   deviceInfo.pNext = &vulkan12Features;
    deviceInfo.queueCreateInfoCount = 1;
    deviceInfo.pQueueCreateInfos = &queueInfo;
    vk_check_error(vkCreateDevice(Data::vk_physicalDevice, &deviceInfo, nullptr, &Data::vk_device),
@@ -968,7 +889,7 @@ try
    allocatorInfo.instance = Data::vk_instance;
    allocatorInfo.physicalDevice = Data::vk_physicalDevice;
    allocatorInfo.device = Data::vk_device;
-   allocatorInfo.vulkanApiVersion = VK_API_VERSION_1_2;
+   allocatorInfo.vulkanApiVersion = apiVersion;
    vk_check_error(vmaCreateAllocator(&allocatorInfo, &Data::vk_hAllocator),
                   "Create test allocator");
    VkCommandPoolCreateInfo poolInfo = {};
@@ -983,14 +904,7 @@ try
    vmaDestroyAllocator(Data::vk_hAllocator);
    vkDestroyCommandPool(Data::vk_device, Data::commandPool, nullptr);
    vkDestroyDevice(Data::vk_device, nullptr);
-   if (messenger != VK_NULL_HANDLE)
-   {
-      // Vulkan returns a generic function pointer that must be cast to the entry-point type.
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      const auto destroyMessenger = reinterpret_cast< PFN_vkDestroyDebugUtilsMessengerEXT >(
-         vkGetInstanceProcAddr(Data::vk_instance, "vkDestroyDebugUtilsMessengerEXT"));
-      destroyMessenger(Data::vk_instance, messenger, nullptr);
-   }
+   DestroyDebugUtilsMessenger(Data::vk_instance, messenger);
    vkDestroyInstance(Data::vk_instance, nullptr);
    Require(validationErrors == 0, "Vulkan validation errors occurred");
    std::cout << "Radiance cascades GPU tests passed (validation "

@@ -1,13 +1,14 @@
 #include "radiance_cascades.hpp"
 
 #include "command.hpp"
+#include "pipeline_builder.hpp"
 #include "shader.hpp"
 #include "texture.hpp"
-#include "utils/file_manager.hpp"
 #include "vulkan_common.hpp"
 
 #include <algorithm>
-#include <cstring>
+#include <array>
+#include <iterator>
 #include <vector>
 
 namespace looper::renderer {
@@ -36,30 +37,6 @@ struct SceneCapturePushConstants
    glm::vec4 lightingExtent = {1.0f, 1.0f, 0.0f, 0.0f};
 };
 static_assert(sizeof(SceneCapturePushConstants) == 96);
-
-void
-TransitionImage(VkCommandBuffer commandBuffer, VkImage image, VkImageLayout oldLayout,
-                VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess,
-                VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage)
-{
-   VkImageMemoryBarrier barrier = {};
-   barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-   barrier.oldLayout = oldLayout;
-   barrier.newLayout = newLayout;
-   barrier.srcAccessMask = srcAccess;
-   barrier.dstAccessMask = dstAccess;
-   barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-   barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-   barrier.image = image;
-   barrier.subresourceRange = {
-      .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-      .baseMipLevel = 0,
-      .levelCount = 1,
-      .baseArrayLayer = 0,
-      .layerCount = 1,
-   };
-   vkCmdPipelineBarrier(commandBuffer, srcStage, dstStage, 0, 0, nullptr, 0, nullptr, 1, &barrier);
-}
 } // namespace
 
 RadianceCascades::Image
@@ -107,49 +84,6 @@ RadianceCascades::DestroyImage(Image& image)
 void
 RadianceCascades::CreateScenePipeline(const RenderData& renderData)
 {
-   VkAttachmentDescription const attachment = {
-      .flags = {},
-      .format = RADIANCE_FORMAT,
-      .samples = VK_SAMPLE_COUNT_1_BIT,
-      .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-      .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-      .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-      .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-      .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-      .finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-   };
-   VkAttachmentReference const colorReference = {
-      .attachment = 0,
-      .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-   };
-   VkSubpassDescription subpass = {};
-   subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-   subpass.colorAttachmentCount = 1;
-   subpass.pColorAttachments = &colorReference;
-   std::array< VkSubpassDependency, 2 > dependencies = {};
-   dependencies.at(0).srcSubpass = VK_SUBPASS_EXTERNAL;
-   dependencies.at(0).dstSubpass = 0;
-   dependencies.at(0).srcStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-   dependencies.at(0).dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-   dependencies.at(0).srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-   dependencies.at(0).dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-   dependencies.at(1).srcSubpass = 0;
-   dependencies.at(1).dstSubpass = VK_SUBPASS_EXTERNAL;
-   dependencies.at(1).srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-   dependencies.at(1).dstStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-   dependencies.at(1).srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-   dependencies.at(1).dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-   VkRenderPassCreateInfo passInfo = {};
-   passInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-   passInfo.attachmentCount = 1;
-   passInfo.pAttachments = &attachment;
-   passInfo.subpassCount = 1;
-   passInfo.pSubpasses = &subpass;
-   passInfo.dependencyCount = static_cast< uint32_t >(dependencies.size());
-   passInfo.pDependencies = dependencies.data();
-   vk_check_error(vkCreateRenderPass(Data::vk_device, &passInfo, nullptr, &scenePass_),
-                  "Failed to create lighting scene render pass");
-
    const VkDescriptorSetLayoutBinding historyBinding = {
       .binding = 0,
       .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
@@ -183,95 +117,27 @@ RadianceCascades::CreateScenePipeline(const RenderData& renderData)
    vk_check_error(vkCreatePipelineLayout(Data::vk_device, &layoutInfo, nullptr, &sceneLayout_),
                   "Failed to create lighting scene pipeline layout");
 
-   auto [vertexShader, fragmentShader] = VulkanShader::CreateShader(
-      Data::vk_device, "radiance_scene.vert.spv", "radiance_scene.frag.spv");
-   const auto stages = std::to_array({vertexShader.shaderInfo, fragmentShader.shaderInfo});
    const auto binding = Vertex::getBindingDescription();
    const auto attributes = Vertex::getAttributeDescriptions();
-   VkPipelineVertexInputStateCreateInfo vertexInput = {};
-   vertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-   vertexInput.vertexBindingDescriptionCount = 1;
-   vertexInput.pVertexBindingDescriptions = &binding;
-   vertexInput.vertexAttributeDescriptionCount = static_cast< uint32_t >(attributes.size());
-   vertexInput.pVertexAttributeDescriptions = attributes.data();
-   VkPipelineInputAssemblyStateCreateInfo assembly = {};
-   assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-   assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-   VkPipelineViewportStateCreateInfo viewport = {};
-   viewport.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-   viewport.viewportCount = 1;
-   viewport.scissorCount = 1;
-   const auto dynamicStates = std::to_array({VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR});
-   VkPipelineDynamicStateCreateInfo dynamic = {};
-   dynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-   dynamic.dynamicStateCount = static_cast< uint32_t >(dynamicStates.size());
-   dynamic.pDynamicStates = dynamicStates.data();
-   VkPipelineRasterizationStateCreateInfo raster = {};
-   raster.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-   raster.polygonMode = VK_POLYGON_MODE_FILL;
-   raster.cullMode = VK_CULL_MODE_NONE;
-   raster.lineWidth = 1.0f;
-   VkPipelineMultisampleStateCreateInfo const samples = {
-      .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-      .pNext = {},
-      .flags = {},
-      .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
-      .sampleShadingEnable = {},
-      .minSampleShading = {},
-      .pSampleMask = {},
-      .alphaToCoverageEnable = {},
-      .alphaToOneEnable = {},
-   };
-   VkPipelineColorBlendAttachmentState blend = {};
-   blend.blendEnable = VK_TRUE;
-   blend.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
-   blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-   blend.colorBlendOp = VK_BLEND_OP_ADD;
-   blend.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-   blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-   blend.alphaBlendOp = VK_BLEND_OP_ADD;
-   blend.colorWriteMask = VkColorComponentFlags{VK_COLOR_COMPONENT_R_BIT} | VK_COLOR_COMPONENT_G_BIT
-                          | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-   VkPipelineColorBlendStateCreateInfo blending = {};
-   blending.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-   blending.attachmentCount = 1;
-   blending.pAttachments = &blend;
-   VkGraphicsPipelineCreateInfo pipelineInfo = {};
-   pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-   pipelineInfo.stageCount = static_cast< uint32_t >(stages.size());
-   pipelineInfo.pStages = stages.data();
-   pipelineInfo.pVertexInputState = &vertexInput;
-   pipelineInfo.pInputAssemblyState = &assembly;
-   pipelineInfo.pViewportState = &viewport;
-   pipelineInfo.pRasterizationState = &raster;
-   pipelineInfo.pMultisampleState = &samples;
-   pipelineInfo.pColorBlendState = &blending;
-   pipelineInfo.pDynamicState = &dynamic;
-   pipelineInfo.layout = sceneLayout_;
-   pipelineInfo.renderPass = scenePass_;
-   vk_check_error(vkCreateGraphicsPipelines(Data::vk_device, VK_NULL_HANDLE, 1, &pipelineInfo,
-                                            nullptr, &scenePipeline_),
-                  "Failed to create lighting scene pipeline");
-   vertexShader.Destroy();
-   fragmentShader.Destroy();
+
+   scenePipeline_ =
+      GraphicsPipelineBuilder()
+         .SetShaders("radiance_scene.vert.spv", "radiance_scene.frag.spv")
+         .SetVertexInput(binding, attributes)
+         .SetTopology(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST)
+         .SetRasterizer(VK_CULL_MODE_NONE, VK_FRONT_FACE_COUNTER_CLOCKWISE)
+         .SetMultisampling(VK_SAMPLE_COUNT_1_BIT)
+         .SetAlphaBlend(VK_BLEND_FACTOR_ONE, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+                        VK_BLEND_FACTOR_ONE, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+         .SetColorFormat(RADIANCE_FORMAT)
+         .SetLayout(sceneLayout_)
+         .Build(Data::vk_device, renderData.pipelineCache);
 }
 
 VkPipeline
-RadianceCascades::CreateComputePipeline(const char* shader) const
+RadianceCascades::CreateComputePipeline(const char* shader, VkPipelineCache pipelineCache) const
 {
-   const auto bytes = FileManager::ReadBinaryFile(SHADERS_DIR / shader);
-   // Copy to aligned storage: vector<char> does not guarantee uint32_t alignment.
-   utils::Assert(!bytes.empty() && bytes.size() % sizeof(uint32_t) == 0,
-                 "Invalid radiance cascades shader");
-   std::vector< uint32_t > words(bytes.size() / sizeof(uint32_t));
-   memcpy(words.data(), bytes.data(), bytes.size());
-   VkShaderModuleCreateInfo moduleInfo = {};
-   moduleInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-   moduleInfo.codeSize = bytes.size();
-   moduleInfo.pCode = words.data();
-   VkShaderModule module = VK_NULL_HANDLE;
-   vk_check_error(vkCreateShaderModule(Data::vk_device, &moduleInfo, nullptr, &module),
-                  "Failed to load radiance cascades shader");
+   auto* const module = VulkanShader::CreateShaderModule(Data::vk_device, shader);
    const VkComputePipelineCreateInfo info = {
       .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
       .pNext = {},
@@ -292,7 +158,7 @@ RadianceCascades::CreateComputePipeline(const char* shader) const
    };
    VkPipeline result = VK_NULL_HANDLE;
    const auto status =
-      vkCreateComputePipelines(Data::vk_device, VK_NULL_HANDLE, 1, &info, nullptr, &result);
+      vkCreateComputePipelines(Data::vk_device, pipelineCache, 1, &info, nullptr, &result);
    vkDestroyShaderModule(Data::vk_device, module, nullptr);
    vk_check_error(status, "Failed to create radiance cascades compute pipeline");
    return result;
@@ -438,10 +304,10 @@ RadianceCascades::Create(const RenderData& renderData)
    vk_check_error(
       vkCreatePipelineLayout(Data::vk_device, &pipelineLayoutInfo, nullptr, &computeLayout_),
       "Failed to create radiance cascades pipeline layout");
-   distancePipeline_ = CreateComputePipeline("radiance_distance.comp.spv");
-   sdfPipeline_ = CreateComputePipeline("radiance_sdf.comp.spv");
-   cascadePipeline_ = CreateComputePipeline("radiance_cascade.comp.spv");
-   resolvePipeline_ = CreateComputePipeline("radiance_resolve.comp.spv");
+   distancePipeline_ = CreateComputePipeline("radiance_distance.comp.spv", renderData.pipelineCache);
+   sdfPipeline_ = CreateComputePipeline("radiance_sdf.comp.spv", renderData.pipelineCache);
+   cascadePipeline_ = CreateComputePipeline("radiance_cascade.comp.spv", renderData.pipelineCache);
+   resolvePipeline_ = CreateComputePipeline("radiance_resolve.comp.spv", renderData.pipelineCache);
    constexpr uint32_t computeSetCount = MAX_FRAMES_IN_FLIGHT * 6;
    constexpr uint32_t totalSetCount = computeSetCount + 1; // +1 for bounce history set.
    const std::array< VkDescriptorPoolSize, 2 > sizes = {
@@ -488,9 +354,10 @@ RadianceCascades::Create(const RenderData& renderData)
    vkUpdateDescriptorSets(Data::vk_device, 1, &historyWrite, 0, nullptr);
 
    auto* const commandBuffer = Command::BeginSingleTimeCommands();
-   TransitionImage(commandBuffer, historyIrradiance_.image, VK_IMAGE_LAYOUT_UNDEFINED,
-                   VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                   VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+   Command::TransitionImage(commandBuffer, historyIrradiance_.image, VK_IMAGE_LAYOUT_UNDEFINED,
+                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
+                            VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_CLEAR_BIT,
+                            VK_ACCESS_2_TRANSFER_WRITE_BIT);
    const VkClearColorValue black = {{0.0f, 0.0f, 0.0f, 0.0f}};
    const VkImageSubresourceRange colorRange = {
       .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
@@ -501,10 +368,14 @@ RadianceCascades::Create(const RenderData& renderData)
    };
    vkCmdClearColorImage(commandBuffer, historyIrradiance_.image,
                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &colorRange);
-   TransitionImage(commandBuffer, historyIrradiance_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT,
-                   VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+
+   std::vector< VkImageMemoryBarrier2 > initBarriers;
+   initBarriers.reserve(1 + (frames_.size() * 9));
+   initBarriers.push_back(Command::MakeImageBarrier(
+      historyIrradiance_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_CLEAR_BIT,
+      VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+      VK_ACCESS_2_SHADER_SAMPLED_READ_BIT));
 
    for (auto& frame : frames_)
    {
@@ -528,35 +399,27 @@ RadianceCascades::Create(const RenderData& renderData)
       frame.irradianceDirY = CreateImage(
          layout_.width, layout_.height, RADIANCE_FORMAT,
          VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
-      for (const auto* image : {
-              &frame.scene,
-              frame.seeds.data(),
-              &frame.seeds.at(1),
-              &frame.sdf,
-              frame.cascades.data(),
-              &frame.cascades.at(1),
-              &frame.irradiance,
-              &frame.irradianceDirX,
-              &frame.irradianceDirY,
-           })
-      {
-         TransitionImage(commandBuffer, image->image, VK_IMAGE_LAYOUT_UNDEFINED,
-                         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 0, VK_ACCESS_SHADER_READ_BIT,
-                         VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT
-                            | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-      }
-      VkFramebufferCreateInfo framebufferInfo = {};
-      framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-      framebufferInfo.renderPass = scenePass_;
-      framebufferInfo.attachmentCount = 1;
-      framebufferInfo.pAttachments = &frame.scene.view;
-      framebufferInfo.width = layout_.width;
-      framebufferInfo.height = layout_.height;
-      framebufferInfo.layers = 1;
-      vk_check_error(
-         vkCreateFramebuffer(Data::vk_device, &framebufferInfo, nullptr, &frame.framebuffer),
-         "Failed to create lighting framebuffer");
+      const std::array< const Image*, 9 > frameImages = {
+         &frame.scene,
+         frame.seeds.data(),
+         &frame.seeds.at(1),
+         &frame.sdf,
+         frame.cascades.data(),
+         &frame.cascades.at(1),
+         &frame.irradiance,
+         &frame.irradianceDirX,
+         &frame.irradianceDirY,
+      };
+      std::ranges::transform(frameImages, std::back_inserter(initBarriers),
+                             [](const Image* image) {
+                                return Command::MakeImageBarrier(
+                                   image->image, VK_IMAGE_LAYOUT_UNDEFINED,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
+                                      | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+                             });
       for (uint32_t i = 0; i < 2; ++i)
       {
          frame.distanceSets.at(i) =
@@ -572,6 +435,7 @@ RadianceCascades::Create(const RenderData& renderData)
       frame.resolveSet = CreateSet(frame.scene, frame.cascades.at(0), frame.irradiance, frame.sdf,
                                    frame.irradianceDirX, frame.irradianceDirY);
    }
+   Command::PipelineBarrier(commandBuffer, initBarriers);
    Command::EndSingleTimeCommands(commandBuffer);
    hasHistory_ = false;
 }
@@ -596,15 +460,28 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
    {
       const GpuProfiler::ScopedPass scenePass(gpuProfiler, commandBuffer, frameIndex,
                                               "RC: Scene Capture");
-      const VkClearValue clear = {};
-      VkRenderPassBeginInfo begin = {};
-      begin.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-      begin.renderPass = scenePass_;
-      begin.framebuffer = frame.framebuffer;
-      begin.renderArea.extent = {.width = layout_.width, .height = layout_.height};
-      begin.clearValueCount = 1;
-      begin.pClearValues = &clear;
-      vkCmdBeginRenderPass(commandBuffer, &begin, VK_SUBPASS_CONTENTS_INLINE);
+      Command::TransitionImage(commandBuffer, frame.scene.image, VK_IMAGE_LAYOUT_UNDEFINED,
+                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_NONE,
+                               VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+
+      VkRenderingAttachmentInfo colorAttachment = {};
+      colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+      colorAttachment.imageView = frame.scene.view;
+      colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+      colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+      colorAttachment.clearValue = {};
+
+      VkRenderingInfo renderingInfo = {};
+      renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+      renderingInfo.renderArea.extent = {.width = layout_.width, .height = layout_.height};
+      renderingInfo.layerCount = 1;
+      renderingInfo.colorAttachmentCount = 1;
+      renderingInfo.pColorAttachments = &colorAttachment;
+
+      vkCmdBeginRendering(commandBuffer, &renderingInfo);
       const VkViewport viewport = {
          .x = 0.0f,
          .y = 0.0f,
@@ -662,7 +539,14 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
          vkCmdDrawIndexed(commandBuffer, renderData.numMeshes.at(layer) * INDICES_PER_SPRITE, 1, 0,
                           0, 0);
       }
-      vkCmdEndRenderPass(commandBuffer);
+      vkCmdEndRendering(commandBuffer);
+      Command::TransitionImage(commandBuffer, frame.scene.image,
+                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                               VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
    }
 
    CascadePushConstants push = {
@@ -674,20 +558,22 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
    };
    const auto dispatchImage = [&](VkPipeline pipeline, VkDescriptorSet set, VkImage outputImage,
                                   uint32_t width, uint32_t height) {
-      TransitionImage(commandBuffer, outputImage, VK_IMAGE_LAYOUT_UNDEFINED,
-                      VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_READ_BIT,
-                      VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                      VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+      Command::TransitionImage(commandBuffer, outputImage, VK_IMAGE_LAYOUT_UNDEFINED,
+                               VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                               VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                               VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
       vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
       vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, computeLayout_, 0, 1,
                               &set, 0, nullptr);
       vkCmdPushConstants(commandBuffer, computeLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0,
                          sizeof(push), &push);
       vkCmdDispatch(commandBuffer, (width + 7u) / 8u, (height + 7u) / 8u, 1);
-      TransitionImage(commandBuffer, outputImage, VK_IMAGE_LAYOUT_GENERAL,
-                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
-                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                      VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+      Command::TransitionImage(commandBuffer, outputImage, VK_IMAGE_LAYOUT_GENERAL,
+                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                               VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                               VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
    };
 
    // Seed pass + JFA+1 in RG16UI, then convert to R16F Euclidean distance field.
@@ -731,15 +617,25 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
    {
       const GpuProfiler::ScopedPass resolvePass(gpuProfiler, commandBuffer, frameIndex,
                                                 "RC: Irradiance Resolve");
-      for (const auto* outImg : {&frame.irradiance, &frame.irradianceDirX, &frame.irradianceDirY})
-      {
-         TransitionImage(commandBuffer, outImg->image, VK_IMAGE_LAYOUT_UNDEFINED,
-                         VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_READ_BIT,
-                         VK_ACCESS_SHADER_WRITE_BIT,
-                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT
-                            | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
-      }
+      const VkPipelineStageFlags2 resolveSrcStages = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT
+                                                     | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
+                                                     | VK_PIPELINE_STAGE_2_COPY_BIT;
+      const std::array< VkImageMemoryBarrier2, 3 > resolvePreBarriers = {{
+         Command::MakeImageBarrier(frame.irradiance.image, VK_IMAGE_LAYOUT_UNDEFINED,
+                                   VK_IMAGE_LAYOUT_GENERAL, resolveSrcStages, VK_ACCESS_2_NONE,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT),
+         Command::MakeImageBarrier(frame.irradianceDirX.image, VK_IMAGE_LAYOUT_UNDEFINED,
+                                   VK_IMAGE_LAYOUT_GENERAL, resolveSrcStages, VK_ACCESS_2_NONE,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT),
+         Command::MakeImageBarrier(frame.irradianceDirY.image, VK_IMAGE_LAYOUT_UNDEFINED,
+                                   VK_IMAGE_LAYOUT_GENERAL, resolveSrcStages, VK_ACCESS_2_NONE,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT),
+      }};
+      Command::PipelineBarrier(commandBuffer, resolvePreBarriers);
+
       vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, resolvePipeline_);
       vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, computeLayout_, 0, 1,
                               &frame.resolveSet, 0, nullptr);
@@ -748,25 +644,34 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
       vkCmdDispatch(commandBuffer, (layout_.width + 7u) / 8u, (layout_.height + 7u) / 8u, 1);
    }
 
-   for (const auto* outImg : {&frame.irradianceDirX, &frame.irradianceDirY})
-   {
-      TransitionImage(commandBuffer, outImg->image, VK_IMAGE_LAYOUT_GENERAL,
-                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
-                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-   }
-
    if (lighting.bounce > 0.001f)
    {
-      TransitionImage(commandBuffer, frame.irradiance.image, VK_IMAGE_LAYOUT_GENERAL,
-                      VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
-                      VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                      VK_PIPELINE_STAGE_TRANSFER_BIT);
-      TransitionImage(commandBuffer, historyIrradiance_.image,
-                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
-                      VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                      VK_PIPELINE_STAGE_TRANSFER_BIT);
+      const std::array< VkImageMemoryBarrier2, 4 > preCopyBarriers = {{
+         Command::MakeImageBarrier(frame.irradianceDirX.image, VK_IMAGE_LAYOUT_GENERAL,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                                   VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT),
+         Command::MakeImageBarrier(frame.irradianceDirY.image, VK_IMAGE_LAYOUT_GENERAL,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                                   VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT),
+         Command::MakeImageBarrier(frame.irradiance.image, VK_IMAGE_LAYOUT_GENERAL,
+                                   VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                                   VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT),
+         Command::MakeImageBarrier(historyIrradiance_.image,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_NONE,
+                                   VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT),
+      }};
+      Command::PipelineBarrier(commandBuffer, preCopyBarriers);
+
       const VkImageCopy copyRegion = {
          .srcSubresource =
             {
@@ -789,14 +694,21 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
       vkCmdCopyImage(commandBuffer, frame.irradiance.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                      historyIrradiance_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
                      &copyRegion);
-      TransitionImage(commandBuffer, frame.irradiance.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT,
-                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-      TransitionImage(commandBuffer, historyIrradiance_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT,
-                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+
+      const std::array< VkImageMemoryBarrier2, 2 > postCopyBarriers = {{
+         Command::MakeImageBarrier(frame.irradiance.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_NONE,
+                                   VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT),
+         Command::MakeImageBarrier(historyIrradiance_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                                   VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT),
+      }};
+      Command::PipelineBarrier(commandBuffer, postCopyBarriers);
+
       prevViewProj_ = viewProj;
       prevCoverageScale_ = coverageScale;
       prevUvOffset_ = capture.uvOffset;
@@ -804,10 +716,27 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
    }
    else
    {
-      TransitionImage(commandBuffer, frame.irradiance.image, VK_IMAGE_LAYOUT_GENERAL,
-                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
-                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+      const std::array< VkImageMemoryBarrier2, 3 > resolvePostBarriers = {{
+         Command::MakeImageBarrier(frame.irradiance.image, VK_IMAGE_LAYOUT_GENERAL,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                                   VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT),
+         Command::MakeImageBarrier(frame.irradianceDirX.image, VK_IMAGE_LAYOUT_GENERAL,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                                   VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT),
+         Command::MakeImageBarrier(frame.irradianceDirY.image, VK_IMAGE_LAYOUT_GENERAL,
+                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                                   VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT),
+      }};
+      Command::PipelineBarrier(commandBuffer, resolvePostBarriers);
       hasHistory_ = false;
    }
 }
@@ -867,7 +796,6 @@ RadianceCascades::Destroy()
    DestroyImage(historyIrradiance_);
    for (auto& frame : frames_)
    {
-      vkDestroyFramebuffer(Data::vk_device, frame.framebuffer, nullptr);
       DestroyImage(frame.scene);
       DestroyImage(frame.sdf);
       DestroyImage(frame.irradiance);
@@ -891,7 +819,6 @@ RadianceCascades::Destroy()
    vkDestroyPipelineLayout(Data::vk_device, computeLayout_, nullptr);
    vkDestroyDescriptorSetLayout(Data::vk_device, historySetLayout_, nullptr);
    vkDestroyDescriptorSetLayout(Data::vk_device, computeSetLayout_, nullptr);
-   vkDestroyRenderPass(Data::vk_device, scenePass_, nullptr);
    vkDestroySampler(Data::vk_device, sampler_, nullptr);
    vkDestroySampler(Data::vk_device, linearSampler_, nullptr);
    *this = {};

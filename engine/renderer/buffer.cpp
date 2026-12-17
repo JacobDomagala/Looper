@@ -6,46 +6,17 @@
 #define VMA_IMPLEMENTATION
 #include <vk_mem_alloc.h>
 
-#include <fmt/format.h>
+#include <cstring>
 
 namespace looper::renderer {
-namespace {
-bool
-IsMapped(VmaAllocation alloc)
-{
-   VmaAllocationInfo allocInfo;
-   vmaGetAllocationInfo(Data::vk_hAllocator, alloc, &allocInfo);
-
-   return allocInfo.pMappedData != nullptr;
-}
-
-uint32_t
-FindMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties)
-{
-   VkPhysicalDeviceMemoryProperties memProperties = {};
-   vkGetPhysicalDeviceMemoryProperties(Data::vk_physicalDevice, &memProperties);
-
-   for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
-   {
-      if ((typeFilter & (1u << i))
-          // NOLINTNEXTLINE
-          && (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
-      {
-         return i;
-      }
-   }
-
-   utils::Assert(false, "failed to find suitable memory type!");
-   return 1;
-}
-} // namespace
 
 void
 Buffer::Map()
 {
-   if (allocation_ != VK_NULL_HANDLE && not IsMapped(allocation_))
+   if (allocation_ != VK_NULL_HANDLE && !mapped_)
    {
-      vmaMapMemory(Data::vk_hAllocator, allocation_, &mappedMemory_);
+      vk_check_error(vmaMapMemory(Data::vk_hAllocator, allocation_, &mappedMemory_),
+                     "Buffer::Map failed!");
       mapped_ = true;
    }
 }
@@ -53,7 +24,7 @@ Buffer::Map()
 void
 Buffer::Unmap()
 {
-   if (allocation_ != VK_NULL_HANDLE && IsMapped(allocation_))
+   if (allocation_ != VK_NULL_HANDLE && mapped_ && !persistentlyMapped_)
    {
       vmaUnmapMemory(Data::vk_hAllocator, allocation_);
       mapped_ = false;
@@ -64,7 +35,11 @@ Buffer::Unmap()
 void
 Buffer::CopyData(const void* data) const
 {
-   utils::Assert(mapped_, "Buffer is not mapped!");
+   utils::Assert(mapped_ && mappedMemory_ != nullptr, "Buffer is not mapped!");
+   if (!mapped_ || mappedMemory_ == nullptr)
+   {
+      return;
+   }
    memcpy(mappedMemory_, data, bufferSize_);
 }
 
@@ -75,10 +50,7 @@ Buffer::CopyDataWithStaging(const void* data, const size_t dataSize) const
                                              VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
                                                 | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
-   void* mapped_data = {};
-   vmaMapMemory(Data::vk_hAllocator, allocation_, &mapped_data);
-   memcpy(mapped_data, data, dataSize);
-   vmaUnmapMemory(Data::vk_hAllocator, allocation_);
+   memcpy(stagingBuffer.mappedMemory_, data, dataSize);
 
    Buffer::CopyBuffer(stagingBuffer.buffer_, buffer_, dataSize);
    stagingBuffer.Destroy();
@@ -92,11 +64,7 @@ Buffer::CopyDataToImageWithStaging(VkImage image, const void* data, const size_t
                                              VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
                                                 | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
-   void* mapped_data = {};
-   vmaMapMemory(Data::vk_hAllocator, stagingBuffer.allocation_, &mapped_data);
-   // NOLINTNEXTLINE
-   memcpy(mapped_data, data, dataSize);
-   vmaUnmapMemory(Data::vk_hAllocator, stagingBuffer.allocation_);
+   memcpy(stagingBuffer.mappedMemory_, data, dataSize);
 
    auto* commandBuffer = Command::BeginSingleTimeCommands();
 
@@ -117,41 +85,6 @@ Buffer::SetupDescriptor([[maybe_unused]] VkDeviceSize size, VkDeviceSize offset)
    descriptor_.range = bufferSize_;
 }
 
-namespace {
-void
-AllocateMemory(VkMemoryRequirements memReq, VkDeviceMemory& bufferMemory,
-               VkMemoryPropertyFlags properties)
-{
-   VkMemoryAllocateInfo allocInfo = {};
-   allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-   allocInfo.allocationSize = memReq.size;
-   allocInfo.memoryTypeIndex = FindMemoryType(memReq.memoryTypeBits, properties);
-
-   vk_check_error(vkAllocateMemory(Data::vk_device, &allocInfo, nullptr, &bufferMemory),
-                  "failed to allocate buffer memory!");
-}
-} // namespace
-
-void
-Buffer::AllocateImageMemory(VkImage image, VkDeviceMemory& bufferMemory,
-                            VkMemoryPropertyFlags properties)
-{
-   VkMemoryRequirements memRequirements = {};
-   vkGetImageMemoryRequirements(Data::vk_device, image, &memRequirements);
-
-   AllocateMemory(memRequirements, bufferMemory, properties);
-}
-
-void
-Buffer::AllocateBufferMemory(VkBuffer buffer, VkDeviceMemory& bufferMemory,
-                             VkMemoryPropertyFlags properties)
-{
-   VkMemoryRequirements memRequirements = {};
-   vkGetBufferMemoryRequirements(Data::vk_device, buffer, &memRequirements);
-
-   AllocateMemory(memRequirements, bufferMemory, properties);
-}
-
 Buffer
 Buffer::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties)
 {
@@ -166,22 +99,27 @@ Buffer::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryProper
 
    VmaAllocationCreateInfo allocInfo = {};
    allocInfo.usage = VMA_MEMORY_USAGE_AUTO;
-   
-   if (properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
+
+   if ((properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0U)
    {
-      allocInfo.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
+      allocInfo.flags =
+         VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
    }
 
    allocInfo.requiredFlags = properties;
 
-   VmaAllocationInfo allocationInfo;
+   VmaAllocationInfo allocationInfo = {};
    vk_check_error(vmaCreateBuffer(Data::vk_hAllocator, &bufferInfo, &allocInfo, &newBuffer.buffer_,
                                   &newBuffer.allocation_, &allocationInfo),
-                  "");
+                  "Buffer::CreateBuffer failed!");
 
-  newBuffer.bufferMemory_ = allocationInfo.deviceMemory;
+   if (allocationInfo.pMappedData != nullptr)
+   {
+      newBuffer.mappedMemory_ = allocationInfo.pMappedData;
+      newBuffer.mapped_ = true;
+      newBuffer.persistentlyMapped_ = true;
+   }
 
-  //  vkBindBufferMemory(Data::vk_device, newBuffer.buffer_, newBuffer.bufferMemory_, 0);
    newBuffer.SetupDescriptor();
 
    return newBuffer;
@@ -200,25 +138,14 @@ Buffer::CopyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size)
 }
 
 void
-Buffer::FreeMemory(VkBuffer& buffer, VkDeviceMemory& memory)
-{
-   vkDestroyBuffer(Data::vk_device, buffer, nullptr);
-   vkFreeMemory(Data::vk_device, memory, nullptr);
-
-   buffer = VK_NULL_HANDLE;
-   memory = VK_NULL_HANDLE;
-}
-
-void
 Buffer::Flush(VkDeviceSize size, VkDeviceSize offset) const
 {
-   VkMappedMemoryRange mappedRange = {};
-   mappedRange.sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
-   mappedRange.memory = bufferMemory_;
-   mappedRange.offset = offset;
-   mappedRange.size = size;
+   if (allocation_ == VK_NULL_HANDLE)
+   {
+      return;
+   }
 
-   vk_check_error(vkFlushMappedMemoryRanges(Data::vk_device, 1, &mappedRange),
+   vk_check_error(vmaFlushAllocation(Data::vk_hAllocator, allocation_, offset, size),
                   "Buffer::Flush error!");
 }
 
@@ -234,8 +161,10 @@ Buffer::Destroy()
 
    vmaDestroyBuffer(Data::vk_hAllocator, buffer_, allocation_);
    buffer_ = VK_NULL_HANDLE;
-   bufferMemory_ = VK_NULL_HANDLE;
    allocation_ = VK_NULL_HANDLE;
+   mappedMemory_ = nullptr;
+   mapped_ = false;
+   persistentlyMapped_ = false;
    bufferSize_ = 0;
 }
 

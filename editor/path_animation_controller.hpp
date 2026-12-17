@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
-#include <ranges>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -27,9 +26,9 @@ class PathAnimationController
       globalPreview_ = enabled;
       if (!enabled)
       {
-         for (auto& state : std::views::values(previews_))
+         for (auto& entry : previews_)
          {
-            state.active = false;
+            entry.second.active = false;
          }
       }
    }
@@ -132,15 +131,14 @@ class PathAnimationController
    [[nodiscard]] bool
    HasActiveAnimations() const
    {
-      return std::ranges::any_of(std::views::values(previews_),
-                                 [](const auto& state) { return state.active; });
+      return std::ranges::any_of(previews_, [](const auto& entry) { return entry.second.active; });
    }
 
    [[nodiscard]] size_t
    GetActiveCount() const
    {
       return static_cast< size_t >(std::ranges::count_if(
-         std::views::values(previews_), [](const auto& state) { return state.active; }));
+         previews_, [](const auto& entry) { return entry.second.active; }));
    }
 
    [[nodiscard]] std::vector< std::pair< Object::ID, float > >

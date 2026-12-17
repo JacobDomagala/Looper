@@ -32,6 +32,61 @@ struct QueueFamilyIndices
    }
 };
 
+inline uint32_t
+QueryInstanceApiVersion()
+{
+   uint32_t loaderVersion = VK_API_VERSION_1_0;
+   if (vkEnumerateInstanceVersion(&loaderVersion) == VK_SUCCESS)
+   {
+#ifdef VK_API_VERSION_1_4
+      if (loaderVersion >= VK_API_VERSION_1_4)
+      {
+         return VK_API_VERSION_1_4;
+      }
+#endif
+      if (loaderVersion >= VK_API_VERSION_1_3)
+      {
+         return VK_API_VERSION_1_3;
+      }
+   }
+   return VK_API_VERSION_1_3;
+}
+
+inline VkDebugUtilsMessengerEXT
+CreateDebugUtilsMessenger(VkInstance instance,
+                          const VkDebugUtilsMessengerCreateInfoEXT& createInfo)
+{
+   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+   const auto createFn = reinterpret_cast< PFN_vkCreateDebugUtilsMessengerEXT >(
+      vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT"));
+   if (createFn == nullptr)
+   {
+      return VK_NULL_HANDLE;
+   }
+
+   VkDebugUtilsMessengerEXT messenger = VK_NULL_HANDLE;
+   vk_check_error(createFn(instance, &createInfo, nullptr, &messenger),
+                  "Failed to create Vulkan debug messenger!");
+   return messenger;
+}
+
+inline void
+DestroyDebugUtilsMessenger(VkInstance instance, VkDebugUtilsMessengerEXT messenger)
+{
+   if (instance == VK_NULL_HANDLE || messenger == VK_NULL_HANDLE)
+   {
+      return;
+   }
+
+   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+   const auto destroyFn = reinterpret_cast< PFN_vkDestroyDebugUtilsMessengerEXT >(
+      vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT"));
+   if (destroyFn != nullptr)
+   {
+      destroyFn(instance, messenger, nullptr);
+   }
+}
+
 inline std::set< std::string >
 GetSupportedExtensions()
 {
@@ -116,10 +171,8 @@ PopulateDebugMessengerCreateInfo(VkDebugUtilsMessengerCreateInfoEXT& createInfo)
 
    createInfo = {};
    createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-   createInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT
-                                | VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT
-                                | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
-                                | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+   createInfo.messageSeverity =
+      VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
    createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT
                             | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
                             | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
@@ -216,8 +269,14 @@ CheckDeviceExtensionSupport(VkPhysicalDevice device)
 inline bool
 IsDeviceSuitable(VkPhysicalDevice device, VkSurfaceKHR surface)
 {
-   const auto queueFamilies = FindQueueFamilies(device, surface);
+   VkPhysicalDeviceProperties physicalDeviceProperties = {};
+   vkGetPhysicalDeviceProperties(device, &physicalDeviceProperties);
+   if (physicalDeviceProperties.apiVersion < VK_API_VERSION_1_3)
+   {
+      return false;
+   }
 
+   const auto queueFamilies = FindQueueFamilies(device, surface);
    const auto extensionsSupported = CheckDeviceExtensionSupport(device);
 
    bool swapChainAdequate = false;
@@ -228,17 +287,51 @@ IsDeviceSuitable(VkPhysicalDevice device, VkSurfaceKHR surface)
          !swapChainSupport.formats.empty() && !swapChainSupport.presentModes.empty();
    }
 
-   VkPhysicalDeviceFeatures supportedFeatures = {};
-   vkGetPhysicalDeviceFeatures(device, &supportedFeatures);
+   VkPhysicalDeviceVulkan13Features features13 = {};
+   features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
 
-   // Make sure we use discrete GPU
-   VkPhysicalDeviceProperties physicalDeviceProperties = {};
-   vkGetPhysicalDeviceProperties(device, &physicalDeviceProperties);
-   auto isDiscrete = physicalDeviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+   VkPhysicalDeviceVulkan12Features features12 = {};
+   features12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+   features12.pNext = &features13;
 
-   return queueFamilies.IsComplete() && extensionsSupported && swapChainAdequate && isDiscrete
-          && supportedFeatures.samplerAnisotropy && supportedFeatures.multiDrawIndirect
-          && supportedFeatures.wideLines;
+   VkPhysicalDeviceFeatures2 supportedFeatures = {};
+   supportedFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+   supportedFeatures.pNext = &features12;
+   vkGetPhysicalDeviceFeatures2(device, &supportedFeatures);
+
+   return queueFamilies.IsComplete() && extensionsSupported && swapChainAdequate
+          && supportedFeatures.features.samplerAnisotropy && supportedFeatures.features.wideLines
+          && features12.descriptorBindingPartiallyBound
+          && features12.descriptorBindingSampledImageUpdateAfterBind
+          && features12.shaderSampledImageArrayNonUniformIndexing && features13.dynamicRendering
+          && features13.synchronization2;
+}
+
+inline VkPhysicalDevice
+SelectPhysicalDevice(const std::vector< VkPhysicalDevice >& devices, VkSurfaceKHR surface)
+{
+   VkPhysicalDevice fallbackDevice = VK_NULL_HANDLE;
+   for (const auto& device : devices)
+   {
+      if (!IsDeviceSuitable(device, surface))
+      {
+         continue;
+      }
+
+      VkPhysicalDeviceProperties props = {};
+      vkGetPhysicalDeviceProperties(device, &props);
+      if (props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
+      {
+         return device;
+      }
+
+      if (fallbackDevice == VK_NULL_HANDLE)
+      {
+         fallbackDevice = device;
+      }
+   }
+
+   return fallbackDevice;
 }
 
 inline VkSampleCountFlagBits
@@ -317,16 +410,16 @@ ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities, GLFWwindow* windo
 
    VkExtent2D actualExtent = {static_cast< uint32_t >(width), static_cast< uint32_t >(height)};
 
-   actualExtent.width = glm::clamp(actualExtent.width, capabilities.maxImageExtent.width,
-                                   capabilities.minImageExtent.width);
+   actualExtent.width = glm::clamp(actualExtent.width, capabilities.minImageExtent.width,
+                                   capabilities.maxImageExtent.width);
 
-   actualExtent.height = glm::clamp(actualExtent.height, capabilities.maxImageExtent.height,
-                                    capabilities.minImageExtent.height);
+   actualExtent.height = glm::clamp(actualExtent.height, capabilities.minImageExtent.height,
+                                    capabilities.maxImageExtent.height);
 
    return actualExtent;
 }
 
-VkFormat
+inline VkFormat
 FindSupportedFormat(const std::vector< VkFormat >& candidates, VkImageTiling tiling,
                     VkFormatFeatureFlags features)
 {
@@ -349,12 +442,24 @@ FindSupportedFormat(const std::vector< VkFormat >& candidates, VkImageTiling til
    return {};
 }
 
-VkFormat
+inline VkFormat
 FindDepthFormat()
 {
-   return FindSupportedFormat({VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT},
-                              VK_IMAGE_TILING_OPTIMAL,
-                              VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT);
+   return FindSupportedFormat(
+      {VK_FORMAT_D32_SFLOAT, VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT},
+      VK_IMAGE_TILING_OPTIMAL, VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT);
+}
+
+inline VkImageAspectFlags
+DepthAspectMask(VkFormat format)
+{
+   if (format == VK_FORMAT_D32_SFLOAT_S8_UINT || format == VK_FORMAT_D24_UNORM_S8_UINT
+       || format == VK_FORMAT_D16_UNORM_S8_UINT)
+   {
+      return VkImageAspectFlags{VK_IMAGE_ASPECT_DEPTH_BIT} | VK_IMAGE_ASPECT_STENCIL_BIT;
+   }
+
+   return VK_IMAGE_ASPECT_DEPTH_BIT;
 }
 
 } // namespace looper::renderer

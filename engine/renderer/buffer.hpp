@@ -9,22 +9,11 @@ namespace looper::renderer {
 class Buffer
 {
  public:
-   static void
-   AllocateImageMemory(VkImage image, VkDeviceMemory& bufferMemory,
-                       VkMemoryPropertyFlags properties);
-
-   static void
-   AllocateBufferMemory(VkBuffer buffer, VkDeviceMemory& bufferMemory,
-                        VkMemoryPropertyFlags properties);
-
    static Buffer
    CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
 
    static void
    CopyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);
-
-   static void
-   FreeMemory(VkBuffer& buffer, VkDeviceMemory& memory);
 
    void
    Map();
@@ -54,10 +43,10 @@ class Buffer
  public:
    void* mappedMemory_ = nullptr;
    bool mapped_ = false;
-   VkBuffer buffer_ = {};
-   VkDeviceMemory bufferMemory_ = {};
-   VkDeviceSize bufferSize_ = {};
-   VmaAllocation allocation_ = {};
+   bool persistentlyMapped_ = false;
+   VkBuffer buffer_ = VK_NULL_HANDLE;
+   VkDeviceSize bufferSize_ = 0;
+   VmaAllocation allocation_ = VK_NULL_HANDLE;
    VkDescriptorBufferInfo descriptor_ = {};
 };
 

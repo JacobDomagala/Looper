@@ -68,6 +68,9 @@ void
 FreeData(renderer::ApplicationType type, bool destroyPipeline);
 
 void
+Shutdown();
+
+void
 CreateQuadBuffers();
 
 void

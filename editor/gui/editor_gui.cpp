@@ -212,10 +212,11 @@ EditorGUI::KeyCallback(KeyEvent& event)
 {
    auto& io = ImGui::GetIO();
    const bool pressed = event.action_ != GLFW_RELEASE;
-   io.AddKeyEvent(ImGuiMod_Ctrl, (event.mods_ & GLFW_MOD_CONTROL) != 0);
-   io.AddKeyEvent(ImGuiMod_Shift, (event.mods_ & GLFW_MOD_SHIFT) != 0);
-   io.AddKeyEvent(ImGuiMod_Alt, (event.mods_ & GLFW_MOD_ALT) != 0);
-   io.AddKeyEvent(ImGuiMod_Super, (event.mods_ & GLFW_MOD_SUPER) != 0);
+   const auto mods = static_cast< uint32_t >(event.mods_);
+   io.AddKeyEvent(ImGuiMod_Ctrl, (mods & static_cast< uint32_t >(GLFW_MOD_CONTROL)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Shift, (mods & static_cast< uint32_t >(GLFW_MOD_SHIFT)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Alt, (mods & static_cast< uint32_t >(GLFW_MOD_ALT)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Super, (mods & static_cast< uint32_t >(GLFW_MOD_SUPER)) != 0U);
 
    const auto imguiKey = KeyToImGuiKey(event.key_);
    if (imguiKey != ImGuiKey_None)
@@ -240,10 +241,11 @@ void
 EditorGUI::MouseButtonCallback(MouseButtonEvent& event)
 {
    auto& io = ImGui::GetIO();
-   io.AddKeyEvent(ImGuiMod_Ctrl, (event.mods_ & GLFW_MOD_CONTROL) != 0);
-   io.AddKeyEvent(ImGuiMod_Shift, (event.mods_ & GLFW_MOD_SHIFT) != 0);
-   io.AddKeyEvent(ImGuiMod_Alt, (event.mods_ & GLFW_MOD_ALT) != 0);
-   io.AddKeyEvent(ImGuiMod_Super, (event.mods_ & GLFW_MOD_SUPER) != 0);
+   const auto mods = static_cast< uint32_t >(event.mods_);
+   io.AddKeyEvent(ImGuiMod_Ctrl, (mods & static_cast< uint32_t >(GLFW_MOD_CONTROL)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Shift, (mods & static_cast< uint32_t >(GLFW_MOD_SHIFT)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Alt, (mods & static_cast< uint32_t >(GLFW_MOD_ALT)) != 0U);
+   io.AddKeyEvent(ImGuiMod_Super, (mods & static_cast< uint32_t >(GLFW_MOD_SUPER)) != 0U);
 
    if (event.button_ >= 0 && event.button_ < ImGuiMouseButton_COUNT)
    {
@@ -300,7 +302,70 @@ EditorGUI::Init()
 void
 EditorGUI::Shutdown()
 {
-   ImGui::DestroyContext();
+   if (renderer::Data::vk_device != VK_NULL_HANDLE)
+   {
+      vkDeviceWaitIdle(renderer::Data::vk_device);
+
+      for (auto& buffer : renderer::EditorData::vertexBuffer_)
+      {
+         buffer.Destroy();
+      }
+      for (auto& buffer : renderer::EditorData::indexBuffer_)
+      {
+         buffer.Destroy();
+      }
+      renderer::EditorData::vertexBuffer_.clear();
+      renderer::EditorData::indexBuffer_.clear();
+      renderer::EditorData::vertexCount_.clear();
+      renderer::EditorData::indexCount_.clear();
+
+      if (renderer::EditorData::pipeline_ != VK_NULL_HANDLE)
+      {
+         vkDestroyPipeline(renderer::Data::vk_device, renderer::EditorData::pipeline_, nullptr);
+         renderer::EditorData::pipeline_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::pipelineLayout_ != VK_NULL_HANDLE)
+      {
+         vkDestroyPipelineLayout(renderer::Data::vk_device, renderer::EditorData::pipelineLayout_,
+                                 nullptr);
+         renderer::EditorData::pipelineLayout_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::descriptorPool_ != VK_NULL_HANDLE)
+      {
+         vkDestroyDescriptorPool(renderer::Data::vk_device, renderer::EditorData::descriptorPool_,
+                                 nullptr);
+         renderer::EditorData::descriptorPool_ = VK_NULL_HANDLE;
+         renderer::EditorData::descriptorSet_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::descriptorSetLayout_ != VK_NULL_HANDLE)
+      {
+         vkDestroyDescriptorSetLayout(renderer::Data::vk_device,
+                                      renderer::EditorData::descriptorSetLayout_, nullptr);
+         renderer::EditorData::descriptorSetLayout_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::sampler_ != VK_NULL_HANDLE)
+      {
+         vkDestroySampler(renderer::Data::vk_device, renderer::EditorData::sampler_, nullptr);
+         renderer::EditorData::sampler_ = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::m_fontView != VK_NULL_HANDLE)
+      {
+         vkDestroyImageView(renderer::Data::vk_device, renderer::EditorData::m_fontView, nullptr);
+         renderer::EditorData::m_fontView = VK_NULL_HANDLE;
+      }
+      if (renderer::EditorData::fontImage_ != VK_NULL_HANDLE)
+      {
+         vmaDestroyImage(renderer::Data::vk_hAllocator, renderer::EditorData::fontImage_,
+                         renderer::EditorData::fontAllocation_);
+         renderer::EditorData::fontImage_ = VK_NULL_HANDLE;
+         renderer::EditorData::fontAllocation_ = VK_NULL_HANDLE;
+      }
+   }
+
+   if (ImGui::GetCurrentContext() != nullptr)
+   {
+      ImGui::DestroyContext();
+   }
 }
 
 bool
@@ -417,6 +482,19 @@ EditorGUI::LevelLoaded(const std::shared_ptr< Level >& loadedLevel)
    }
 
    LoadConfigFile();
+}
+
+void
+EditorGUI::LevelUnloaded()
+{
+   currentlySelectedGameObject_ = Object::INVALID_ID;
+   setScrollTo_ = Object::INVALID_ID;
+   selectedObjects_.clear();
+   objectsInfo_.clear();
+   groups_.clear();
+   groupNames_ = {"Create New", "Default"};
+   selectedGroup_.clear();
+   currentLevel_.reset();
 }
 
 void

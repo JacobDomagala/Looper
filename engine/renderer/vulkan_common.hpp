@@ -204,7 +204,6 @@ struct RenderData
    std::vector< VkImage > swapChainImages = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
    std::vector< VkSemaphore > renderFinishedSemaphores;
    std::vector< VkImageView > swapChainImageViews = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
-   std::vector< VkFramebuffer > swapChainFramebuffers = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
 
    // Quads and non UI stuff
    VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
@@ -212,8 +211,8 @@ struct RenderData
    std::vector< VkDescriptorSet > descriptorSets = {MAX_FRAMES_IN_FLIGHT, VK_NULL_HANDLE};
 
    VkFormat swapChainImageFormat = VK_FORMAT_UNDEFINED;
+   VkFormat depthImageFormat = VK_FORMAT_UNDEFINED;
 
-   VkRenderPass renderPass = VK_NULL_HANDLE;
    VkPipeline pipeline = VK_NULL_HANDLE;
    VkPipelineCache pipelineCache = VK_NULL_HANDLE;
    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
@@ -242,14 +241,15 @@ struct RenderData
  */
 struct Data
 {
-   inline static VkInstance vk_instance = {};
-   inline static VkDevice vk_device = {};
-   inline static VmaAllocator vk_hAllocator;
+   inline static VkInstance vk_instance = VK_NULL_HANDLE;
+   inline static VkDevice vk_device = VK_NULL_HANDLE;
+   inline static VmaAllocator vk_hAllocator = VK_NULL_HANDLE;
    inline static VkPhysicalDevice vk_physicalDevice = VK_NULL_HANDLE;
-   inline static VkQueue vk_graphicsQueue = {};
+   inline static VkQueue vk_graphicsQueue = VK_NULL_HANDLE;
    inline static VkSampleCountFlagBits msaaSamples = VK_SAMPLE_COUNT_1_BIT;
+   inline static uint32_t vulkanApiVersion_ = VK_API_VERSION_1_3;
 
-   inline static VkCommandPool commandPool = {};
+   inline static VkCommandPool commandPool = VK_NULL_HANDLE;
    inline static std::vector< VkCommandBuffer > commandBuffers = {};
 
    inline static std::unordered_map< ApplicationType, RenderData > renderData_ = {};
@@ -265,47 +265,28 @@ GetNextFrame()
 
 struct EditorData
 {
-   // Pathfinder
-   inline static std::vector< Vertex > pathfinderVertices_ = {};
-   inline static std::vector< uint32_t > pathfinderIndices_ = {};
-   inline static Buffer pathfinderVertexBuffer = {};
-   inline static Buffer pathfinderIndexBuffer = {};
-   inline static uint32_t numNodes_ = {};
-
-   // Animation
-   inline static std::vector< Vertex > animationVertices_ = {};
-   inline static std::vector< uint32_t > animationIndices_ = {};
-   inline static Buffer animationVertexBuffer = {};
-   inline static Buffer animationIndexBuffer = {};
-   inline static uint32_t numPoints_ = {};
-
    // Lines
-   inline static VkPipeline linePipeline_ = {};
-   inline static VkPipelineLayout linePipelineLayout_ = {};
-   inline static VkDescriptorPool lineDescriptorPool = {};
-   inline static VkDescriptorSetLayout lineDescriptorSetLayout_ = {};
-   inline static std::vector< VkDescriptorSet > lineDescriptorSets_ = {};
+   inline static VkPipeline linePipeline_ = VK_NULL_HANDLE;
+   inline static VkPipelineLayout linePipelineLayout_ = VK_NULL_HANDLE;
    inline static Buffer lineVertexBuffer = {};
    inline static Buffer lineIndexBuffer = {};
    inline static std::vector< LineVertex > lineVertices_ = {};
    inline static std::vector< uint32_t > lineIndices_ = {};
-   inline static std::vector< Buffer > lineUniformBuffers_ = {};
    inline static uint32_t numGridLines = {};
    inline static uint32_t numLines = {};
    inline static uint32_t curDynLineIdx = {};
 
    // UI
-   inline static VkImage fontImage_ = {};
-   inline static VkDeviceMemory fontMemory_ = {};
-   inline static VkImageView m_fontView = {};
-   inline static VkSampler sampler_ = {};
-   inline static VkDescriptorPool descriptorPool_ = {};
-   inline static VkDescriptorSetLayout descriptorSetLayout_ = {};
-   inline static VkDescriptorSet descriptorSet_ = {};
+   inline static VkImage fontImage_ = VK_NULL_HANDLE;
+   inline static VmaAllocation fontAllocation_ = VK_NULL_HANDLE;
+   inline static VkImageView m_fontView = VK_NULL_HANDLE;
+   inline static VkSampler sampler_ = VK_NULL_HANDLE;
+   inline static VkDescriptorPool descriptorPool_ = VK_NULL_HANDLE;
+   inline static VkDescriptorSetLayout descriptorSetLayout_ = VK_NULL_HANDLE;
+   inline static VkDescriptorSet descriptorSet_ = VK_NULL_HANDLE;
 
-   inline static VkPipeline pipeline_ = {};
-   inline static VkPipelineLayout pipelineLayout_ = {};
-   inline static uint32_t subpass_ = 0;
+   inline static VkPipeline pipeline_ = VK_NULL_HANDLE;
+   inline static VkPipelineLayout pipelineLayout_ = VK_NULL_HANDLE;
 
    inline static PushConstBlock pushConstant_ = {};
    inline static std::vector< renderer::Buffer > vertexBuffer_ = {};

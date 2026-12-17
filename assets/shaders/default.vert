@@ -1,8 +1,5 @@
 #version 460
 
-#extension GL_ARB_shader_storage_buffer_object : require
-#extension GL_ARB_gpu_shader_int64 : enable
-
 layout(set = 0, binding = 0) uniform UniformBufferObject
 {
    mat4 u_projectionMat;
@@ -46,10 +43,6 @@ layout(location = 0) out VS_OUT
    flat float fReceivesLight;
 }
 vs_out;
-
-layout (push_constant) uniform PushConstants {
-    float selectedIdx;
-} pushConstants;
 
 void
 main(void)
