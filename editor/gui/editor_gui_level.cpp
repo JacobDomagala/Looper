@@ -222,6 +222,14 @@ EditorGUI::RenderLevelMenu() // NOLINT
          }
       });
 
+      CreateActionRowLabel("Animate paths", [this] {
+         auto animatePaths = parent_.GetPreviewPathAnimations();
+         if (ImGui::Checkbox("##Animate paths", &animatePaths))
+         {
+            parent_.SetPreviewPathAnimations(animatePaths);
+         }
+      });
+
       CreateActionRowLabel(
          "RenderLayer", [this] {
             const auto items = std::to_array< std::string >(

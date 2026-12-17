@@ -420,13 +420,14 @@ EditorGUI::RenderGameObjectContent()
          }
       });
 
-      DrawWidget("Rotate", [&gameObject] {
+      DrawWidget("Rotate", [this, &gameObject] {
          auto rotation = gameObject.GetSprite().GetRotation(renderer::RotationType::degrees);
          if (ImGui::InputFloat("##Rotate", &rotation,
                                glm::degrees(renderer::Sprite::ROTATION_RANGE.first),
                                glm::degrees(renderer::Sprite::ROTATION_RANGE.second)))
          {
             gameObject.Rotate(glm::radians(rotation));
+            parent_.OnObjectRotated(currentlySelectedGameObject_);
          }
       });
    }
@@ -530,27 +531,35 @@ EditorGUI::RenderGameObjectContent()
             parent_.SetRenderAnimationPoints(animationVisible);
          }
 
-         if (ImGui::Button("Animate"))
-         {
-            parent_.ToggleAnimateObject();
-         }
+         const bool hasAnimation = animatable.HasAnimation();
+         ImGui::BeginDisabled(!hasAnimation);
 
-         static float timer = 0.0f; // NOLINT
-         const auto animationDuration =
-            time::Timer::ConvertToMs(animatable.GetAnimationDuration()).count();
-         if (parent_.IsObjectAnimated())
+         const bool isAnimated = parent_.IsObjectAnimated(currentlySelectedGameObject_);
+         if (ImGui::Button(isAnimated ? "Pause##PathAnimPlay" : "Play##PathAnimPlay"))
          {
-            // timer += static_cast< float >(parent_.GetDeltaTime().count());
-            // timer = glm::min(animationDuration, timer);
-            timer = animatable.GetTotalTimeElapsed().count();
+            parent_.ToggleAnimateObject(currentlySelectedGameObject_);
          }
 
          ImGui::SameLine();
-         if (ImGui::SliderFloat("##", &timer, 0.0f, animationDuration, "%.3f ms"))
+         if (ImGui::Button("Reset##PathAnimReset"))
          {
-            gameObject.GetSprite().SetTranslateValue(glm::vec3(
-               animatable.SetAnimation(time::milliseconds(static_cast< uint64_t >(timer))), 0.0f));
+            parent_.ResetObjectAnimation(currentlySelectedGameObject_);
          }
+
+         const auto animationDuration =
+            time::Timer::ConvertToMs(animatable.GetAnimationDuration()).count();
+         auto timer = animationDuration > 0.0f
+                         ? std::clamp(animatable.GetTotalTimeElapsed().count(), 0.0f,
+                                      animationDuration)
+                         : 0.0f;
+
+         if (ImGui::SliderFloat("##PathAnimTimer", &timer, 0.0f, animationDuration, "%.3f ms"))
+         {
+            parent_.SetObjectAnimationTime(currentlySelectedGameObject_,
+                                           time::milliseconds(timer));
+         }
+
+         ImGui::EndDisabled();
 
          auto& animationPoints = animatable.GetAnimationKeypoints();
          auto newNodePosition = gameObject.GetPosition();
