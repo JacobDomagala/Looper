@@ -7,6 +7,7 @@
 #include "level.hpp"
 #include "logger.hpp"
 #include "object.hpp"
+#include "path_animation_controller.hpp"
 #include "player.hpp"
 #include "utils/time/time_step.hpp"
 
@@ -93,8 +94,26 @@ class Editor : public Application
    void
    ToggleAnimateObject();
 
+   void
+   ToggleAnimateObject(Object::ID objectID);
+
+   void
+   ResetObjectAnimation(Object::ID objectID);
+
+   void
+   ResetAllObjectAnimations();
+
+   void
+   SetObjectAnimationTime(Object::ID objectID, time::milliseconds time);
+
+   void
+   OnObjectRotated(Object::ID objectID);
+
    [[nodiscard]] bool
    IsObjectAnimated() const;
+
+   [[nodiscard]] bool
+   IsObjectAnimated(Object::ID objectID) const;
 
    void
    PlayLevel();
@@ -115,7 +134,7 @@ class Editor : public Application
    Update();
 
    void
-   UpdateAnimationData(Object::ID object);
+   UpdateAnimationData(Object::ID object, bool updateStartLocation = false);
 
    [[nodiscard]] bool
    GetRenderNodes() const;
@@ -125,6 +144,12 @@ class Editor : public Application
 
    [[nodiscard]] bool
    GetPreviewSpriteAnimations() const;
+
+   void
+   SetPreviewPathAnimations(bool preview);
+
+   [[nodiscard]] bool
+   GetPreviewPathAnimations() const;
 
    void
    DrawGrid() const;
@@ -258,6 +283,9 @@ class Editor : public Application
    void
    FreeLevelData();
 
+   static void
+   RestoreDefaultSpriteClip(GameObject& gameObject);
+
    void
    RecalculateGizmoPos();
 
@@ -281,7 +309,7 @@ class Editor : public Application
    glm::vec2 lastCursorPosition_ = {};
 
    // Handling game objects (which are visible in game)
-   bool animateGameObject_ = false;
+   PathAnimationController pathAnimationController_ = {};
    bool movementOnGameObject_ = false;
    Object::ID currentSelectedGameObject_ = Object::INVALID_ID;
 

@@ -301,6 +301,7 @@ Editor::RotateLogic(const glm::vec2& currentCursorPos)
    {
       auto& object = currentLevel_->GetGameObjectRef(currentSelectedGameObject_);
       object.Rotate(-angle, true);
+      OnObjectRotated(currentSelectedGameObject_);
       gui_.ObjectUpdated(currentSelectedGameObject_);
       gizmo_.Update(object.GetCenteredPosition(), object.GetSprite().GetRotation());
    }
@@ -335,9 +336,10 @@ Editor::MoveLogic(const glm::vec2& axis)
       auto& selectedGameObject = currentLevel_->GetGameObjectRef(currentSelectedGameObject_);
 
       selectedGameObject.Move(camera_.ConvertToCameraVector(moveBy));
+      selectedGameObject.GetSprite().SetInitialPosition(selectedGameObject.GetPosition());
       gui_.ObjectUpdated(currentSelectedGameObject_);
 
-      UpdateAnimationData(currentSelectedGameObject_);
+      UpdateAnimationData(currentSelectedGameObject_, true);
    }
    else
    {
@@ -351,7 +353,7 @@ Editor::MoveLogic(const glm::vec2& axis)
 
          gui_.ObjectUpdated(object);
 
-         UpdateAnimationData(object);
+         UpdateAnimationData(object, true);
       }
    }
 
@@ -679,7 +681,6 @@ void
 Editor::UnselectGameObject(Object::ID object, bool groupSelect)
 {
    movementOnGameObject_ = false;
-   animateGameObject_ = false;
 
    gui_.ObjectUnselected(object);
 
@@ -951,11 +952,19 @@ Editor::ActionOnObject(Editor::ACTION action, Object::ID object)
             UnselectEditorObject(object);
 
             auto& currentySelectedObj = GetEditorObjectRef(object);
-            gui_.ObjectDeleted(currentySelectedObj.GetLinkedObjectID());
+            const auto linkedObjectID = currentySelectedObj.GetLinkedObjectID();
+            Object::ID parentObjectID = Object::INVALID_ID;
+            if (Object::GetTypeFromID(linkedObjectID) == ObjectType::ANIMATION_POINT)
+            {
+               const auto& animationPoint =
+                  dynamic_cast< const AnimationPoint& >(currentLevel_->GetObjectRef(linkedObjectID));
+               parentObjectID = animationPoint.m_parent;
+            }
+
+            gui_.ObjectDeleted(linkedObjectID);
             currentySelectedObj.DeleteLinkedObject();
 
-            if (Object::GetTypeFromID(currentySelectedObj.GetLinkedObjectID())
-                == ObjectType::ANIMATION_POINT)
+            if (Object::GetTypeFromID(linkedObjectID) == ObjectType::ANIMATION_POINT)
             {
                auto const animationIt =
                   stl::find_if(animationPoints_, [object](const auto& animationPoint) {
@@ -963,6 +972,11 @@ Editor::ActionOnObject(Editor::ACTION action, Object::ID object)
                   });
                animationIt->GetSprite().ClearData();
                animationPoints_.erase(animationIt);
+
+               if (parentObjectID != Object::INVALID_ID)
+               {
+                  ResetObjectAnimation(parentObjectID);
+               }
             }
          };
          if (Object::GetTypeFromID(object) == ObjectType::EDITOR_OBJECT)
@@ -975,6 +989,7 @@ Editor::ActionOnObject(Editor::ACTION action, Object::ID object)
          }
          else
          {
+            pathAnimationController_.Remove(object);
             UnselectGameObject(object, true);
             gui_.ObjectDeleted(object);
 
@@ -1246,6 +1261,7 @@ Editor::FreeLevelData()
          UnselectGameObject(currentSelectedGameObject_, false);
       }
 
+      pathAnimationController_.Clear();
       currentLevel_.reset();
       pathfinderNodes_.clear();
       animationPoints_.clear();
@@ -1345,6 +1361,7 @@ Editor::LoadLevel(const std::string& levelPath)
 void
 Editor::SaveLevel(const std::string& levelPath)
 {
+   ResetAllObjectAnimations();
    levelFileName_ = levelPath;
    currentLevel_->Save(levelFileName_);
    gui_.SaveConfigFile();
@@ -1421,6 +1438,8 @@ Editor::AddObject(ObjectType objectType)
       Logger::Warn("Added new Animation point without currently selected object!");
    }
 
+   ResetObjectAnimation(currentSelectedGameObject_);
+
    auto& baseObject = currentLevel_->GetObjectRef(currentSelectedGameObject_);
    auto& animatable = dynamic_cast< Animatable& >(baseObject);
    const auto& gameObject = dynamic_cast< const GameObject& >(baseObject);
@@ -1438,20 +1457,192 @@ Editor::AddObject(ObjectType objectType)
 }
 
 void
+Editor::RestoreDefaultSpriteClip(GameObject& gameObject)
+{
+   if (gameObject.HasSpriteAnimation())
+   {
+      gameObject.GetSpriteAnimator().SetClip(gameObject.GetSpriteAnimationConfig().clip);
+      gameObject.ApplySpriteAnimationFrame();
+   }
+}
+
+void
 Editor::ToggleAnimateObject()
 {
-   animateGameObject_ = not animateGameObject_;
+   ToggleAnimateObject(currentSelectedGameObject_);
+}
+
+void
+Editor::ToggleAnimateObject(Object::ID objectID)
+{
+   if (!levelLoaded_ || !currentLevel_ || objectID == Object::INVALID_ID)
+   {
+      return;
+   }
+
+   auto& baseObject = currentLevel_->GetObjectRef(objectID);
+   auto* animatable = dynamic_cast< Animatable* >(&baseObject);
+   auto* gameObject = dynamic_cast< GameObject* >(&baseObject);
+   if (animatable == nullptr || gameObject == nullptr || !animatable->HasAnimation())
+   {
+      return;
+   }
+
+   const bool isNowActive =
+      pathAnimationController_.ToggleObject(objectID, gameObject->GetSprite().GetRotation());
+   if (!isNowActive)
+   {
+      RestoreDefaultSpriteClip(*gameObject);
+   }
+}
+
+void
+Editor::ResetObjectAnimation(Object::ID objectID)
+{
+   if (!levelLoaded_ || !currentLevel_ || objectID == Object::INVALID_ID)
+   {
+      return;
+   }
+
+   auto& baseObject = currentLevel_->GetObjectRef(objectID);
+   auto* animatable = dynamic_cast< Animatable* >(&baseObject);
+   auto* gameObject = dynamic_cast< GameObject* >(&baseObject);
+   if (animatable == nullptr || gameObject == nullptr)
+   {
+      return;
+   }
+
+   animatable->ResetAnimation();
+   const auto snapDelta = animatable->GetAnimationStartLocation() - gameObject->GetPosition();
+   if (glm::length(snapDelta) > 0.0f)
+   {
+      gameObject->Move(snapDelta);
+   }
+
+   if (const auto initialRotation = pathAnimationController_.TakeResetRotation(objectID);
+       initialRotation.has_value())
+   {
+      gameObject->Rotate(*initialRotation);
+   }
+   RestoreDefaultSpriteClip(*gameObject);
+
+   if (gizmoActive_ && currentSelectedEditorObject_ == Object::INVALID_ID
+       && (currentSelectedGameObject_ == objectID
+           || stl::find(selectedObjects_, objectID) != selectedObjects_.end()))
+   {
+      RecalculateGizmoPos();
+   }
+}
+
+void
+Editor::ResetAllObjectAnimations()
+{
+   const auto trackedObjects = pathAnimationController_.TakeAllForReset();
+   if (!levelLoaded_ || !currentLevel_)
+   {
+      return;
+   }
+
+   bool selectedObjectMoved = false;
+   for (const auto& [objectID, initialRotation] : trackedObjects)
+   {
+      auto& baseObject = currentLevel_->GetObjectRef(objectID);
+      auto* animatable = dynamic_cast< Animatable* >(&baseObject);
+      auto* gameObject = dynamic_cast< GameObject* >(&baseObject);
+      if (animatable == nullptr || gameObject == nullptr)
+      {
+         continue;
+      }
+
+      animatable->ResetAnimation();
+      const auto snapDelta = animatable->GetAnimationStartLocation() - gameObject->GetPosition();
+      if (glm::length(snapDelta) > 0.0f)
+      {
+         gameObject->Move(snapDelta);
+      }
+      gameObject->Rotate(initialRotation);
+      RestoreDefaultSpriteClip(*gameObject);
+
+      if (currentSelectedGameObject_ == objectID
+          || stl::find(selectedObjects_, objectID) != selectedObjects_.end())
+      {
+         selectedObjectMoved = true;
+      }
+   }
+
+   if (selectedObjectMoved && gizmoActive_ && currentSelectedEditorObject_ == Object::INVALID_ID)
+   {
+      RecalculateGizmoPos();
+   }
+}
+
+void
+Editor::SetObjectAnimationTime(Object::ID objectID, time::milliseconds time)
+{
+   if (!levelLoaded_ || !currentLevel_ || objectID == Object::INVALID_ID)
+   {
+      return;
+   }
+
+   auto& baseObject = currentLevel_->GetObjectRef(objectID);
+   auto* animatable = dynamic_cast< Animatable* >(&baseObject);
+   auto* gameObject = dynamic_cast< GameObject* >(&baseObject);
+   if (animatable == nullptr || gameObject == nullptr || !animatable->HasAnimation())
+   {
+      return;
+   }
+
+   pathAnimationController_.TrackForScrub(objectID, gameObject->GetSprite().GetRotation());
+
+   const auto offset = animatable->SetAnimation(time);
+   const auto targetPos = animatable->GetAnimationStartLocation() + offset;
+   const auto moveDelta = targetPos - gameObject->GetPosition();
+   if (glm::length(moveDelta) > 0.0f)
+   {
+      gameObject->Move(moveDelta);
+   }
+
+   if (gizmoActive_ && currentSelectedEditorObject_ == Object::INVALID_ID
+       && (currentSelectedGameObject_ == objectID
+           || stl::find(selectedObjects_, objectID) != selectedObjects_.end()))
+   {
+      RecalculateGizmoPos();
+   }
+}
+
+void
+Editor::OnObjectRotated(Object::ID objectID)
+{
+   if (!levelLoaded_ || !currentLevel_ || objectID == Object::INVALID_ID)
+   {
+      return;
+   }
+
+   auto& gameObject = currentLevel_->GetGameObjectRef(objectID);
+   const bool wasActive = pathAnimationController_.IsActive(objectID);
+   pathAnimationController_.UpdateInitialRotation(objectID, gameObject.GetSprite().GetRotation());
+   if (wasActive)
+   {
+      RestoreDefaultSpriteClip(gameObject);
+   }
 }
 
 bool
 Editor::IsObjectAnimated() const
 {
-   return animateGameObject_;
+   return IsObjectAnimated(currentSelectedGameObject_);
+}
+
+bool
+Editor::IsObjectAnimated(Object::ID objectID) const
+{
+   return objectID != Object::INVALID_ID && pathAnimationController_.IsActive(objectID);
 }
 
 void
 Editor::PlayLevel()
 {
+   ResetAllObjectAnimations();
    // TODO: For future we'd want to check if anything got changed,
    //       so we don't always save (this can get costly later!)
    currentLevel_->Save(levelFileName_);
@@ -1502,6 +1693,36 @@ Editor::GetPreviewSpriteAnimations() const
 }
 
 void
+Editor::SetPreviewPathAnimations(bool preview)
+{
+   if (!preview)
+   {
+      ResetAllObjectAnimations();
+      return;
+   }
+
+   pathAnimationController_.SetGlobalPreview(true);
+   if (!levelLoaded_ || !currentLevel_)
+   {
+      return;
+   }
+
+   for (auto& enemy : currentLevel_->GetEnemies())
+   {
+      if (enemy.HasAnimation())
+      {
+         pathAnimationController_.StartObject(enemy.GetID(), enemy.GetSprite().GetRotation());
+      }
+   }
+}
+
+bool
+Editor::GetPreviewPathAnimations() const
+{
+   return pathAnimationController_.IsGlobalPreviewEnabled();
+}
+
+void
 Editor::SetRenderAnimationPoints(bool render)
 {
    auto& animatable =
@@ -1529,44 +1750,69 @@ Editor::Update()
       currentLevel_->UpdateSpriteAnimations(clampedDelta);
    }
 
-   if (animateGameObject_ && currentSelectedGameObject_ != Object::INVALID_ID)
+   if (levelLoaded_ && currentLevel_ && pathAnimationController_.HasActiveAnimations())
    {
-      auto& objectBase = currentLevel_->GetObjectRef(currentSelectedGameObject_);
-      auto& animatable = dynamic_cast< Animatable& >(objectBase);
-      auto& gameObject = dynamic_cast< GameObject& >(objectBase);
-      auto const moveBy = animatable.SingleAnimate(deltaTime_);
+      bool selectedObjectMoved = false;
 
-      if (glm::length(moveBy) > 0.0f)
+      for (auto& enemy : currentLevel_->GetEnemies())
       {
-         const float rawAngle =
-            glm::atan(moveBy.y, moveBy.x) - gameObject.GetForwardAngleOffset();
-         const float viewAngle = std::remainder(rawAngle, 2.0f * std::numbers::pi_v< float >);
-
-         gameObject.Rotate(viewAngle);
-         gameObject.Move(moveBy);
-
-         if (gameObject.HasSpriteAnimation())
+         const auto enemyID = enemy.GetID();
+         if (!pathAnimationController_.IsActive(enemyID))
          {
-            if (!gameObject.GetSpriteAnimator().SetClip("Walk"))
-            {
-               gameObject.GetSpriteAnimator().SetClip("Cruise");
-            }
-            gameObject.ApplySpriteAnimationFrame();
+            continue;
          }
 
-         if (currentSelectedEditorObject_ == Object::INVALID_ID)
+         if (!enemy.HasAnimation())
          {
-            gizmo_.Move(moveBy);
+            pathAnimationController_.Remove(enemyID);
+            RestoreDefaultSpriteClip(enemy);
+            continue;
+         }
+
+         const auto moveBy = enemy.Animate(clampedDelta);
+
+         if (glm::length(moveBy) > 0.0f)
+         {
+            const float rawAngle = glm::atan(moveBy.y, moveBy.x) - enemy.GetForwardAngleOffset();
+            const float viewAngle = std::remainder(rawAngle, 2.0f * std::numbers::pi_v< float >);
+
+            enemy.Rotate(viewAngle);
+            enemy.Move(moveBy);
+
+            if (enemy.HasSpriteAnimation())
+            {
+               if (!enemy.GetSpriteAnimator().SetClip("Walk"))
+               {
+                  enemy.GetSpriteAnimator().SetClip("Cruise");
+               }
+               enemy.ApplySpriteAnimationFrame();
+            }
+
+            if (currentSelectedGameObject_ == enemyID
+                || stl::find(selectedObjects_, enemyID) != selectedObjects_.end())
+            {
+               selectedObjectMoved = true;
+            }
+         }
+
+         if (enemy.AnimationFinished())
+         {
+            const auto snapDelta = enemy.GetAnimationStartLocation() - enemy.GetPosition();
+            if (glm::length(snapDelta) > 0.0f)
+            {
+               enemy.Move(snapDelta);
+               if (currentSelectedGameObject_ == enemyID
+                   || stl::find(selectedObjects_, enemyID) != selectedObjects_.end())
+               {
+                  selectedObjectMoved = true;
+               }
+            }
          }
       }
-      else if (animatable.AnimationFinished())
+
+      if (selectedObjectMoved && gizmoActive_ && currentSelectedEditorObject_ == Object::INVALID_ID)
       {
-         animateGameObject_ = false;
-         if (gameObject.HasSpriteAnimation())
-         {
-            gameObject.GetSpriteAnimator().SetClip(gameObject.GetSpriteAnimationConfig().clip);
-            gameObject.ApplySpriteAnimationFrame();
-         }
+         RecalculateGizmoPos();
       }
    }
 
@@ -1593,15 +1839,24 @@ Editor::Update()
 }
 
 void
-Editor::UpdateAnimationData(Object::ID object)
+Editor::UpdateAnimationData(Object::ID object, bool updateStartLocation)
 {
    auto& baseObject = currentLevel_->GetObjectRef(object);
-   const auto& gameObject = dynamic_cast< const GameObject& >(baseObject);
+   auto& gameObject = dynamic_cast< GameObject& >(baseObject);
 
    auto* animatable = dynamic_cast< Animatable* >(&baseObject);
    if (animatable)
    {
-      animatable->SetAnimationStartLocation(gameObject.GetPosition());
+      if (updateStartLocation)
+      {
+         if (pathAnimationController_.IsActive(object))
+         {
+            RestoreDefaultSpriteClip(gameObject);
+         }
+         pathAnimationController_.Remove(object);
+         animatable->SetAnimationStartLocation(gameObject.GetPosition());
+         animatable->ResetAnimation();
+      }
       animatable->UpdateAnimationData();
    }
 }
