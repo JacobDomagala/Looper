@@ -92,6 +92,9 @@ class Animatable
    [[nodiscard]] const std::vector< AnimationPoint >&
    GetAnimationKeypoints() const;
 
+   [[nodiscard]] bool
+   HasAnimation() const;
+
    [[nodiscard]] time::seconds
    GetAnimationDuration() const;
 

@@ -1091,6 +1091,12 @@ Level::GetEnemies() const
    return enemies_;
 }
 
+std::vector< Enemy >&
+Level::GetEnemies()
+{
+   return enemies_;
+}
+
 void
 Level::SetPlayersPosition([[maybe_unused]] const glm::vec2& position)
 {

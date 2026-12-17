@@ -26,6 +26,11 @@ Animatable::GetAnimationType() const
 void
 Animatable::UpdateAnimationPoint()
 {
+   if (animationPoints_.empty())
+   {
+      return;
+   }
+
    if (animatableCurrentState_.isReverse_
        and animatableCurrentState_.currentAnimationPoint_ == animationPoints_.begin())
    {
@@ -96,16 +101,37 @@ Animatable::SetCorrectAnimationPoint(time::milliseconds& updateTime)
 
    ResetAnimation();
 
+   if (animationPoints_.empty())
+   {
+      updateTime = time::milliseconds(0);
+      return animationValue;
+   }
+
    auto animationDurationMs =
       time::Timer::ConvertToMs(animatableCurrentState_.currentAnimationPoint_->m_timeDuration);
 
-   while (updateTime >= animationDurationMs)
+   while ((updateTime.count() > 0.0f) && (updateTime >= animationDurationMs))
    {
       updateTime -= animationDurationMs;
       animationValue += animatableCurrentState_.currentAnimationEnd_
                         - animatableCurrentState_.currentAnimationBegin_;
 
+      if (animatableCurrentState_.isReverse_
+          && animatableCurrentState_.currentAnimationPoint_ == animationPoints_.begin())
+      {
+         ResetAnimation();
+         animatableCurrentState_.animationFinished_ = true;
+         updateTime = time::milliseconds(0);
+         break;
+      }
+
       UpdateAnimationPoint();
+      if (animatableCurrentState_.animationFinished_)
+      {
+         updateTime = time::milliseconds(0);
+         break;
+      }
+
       animationDurationMs =
          time::Timer::ConvertToMs(animatableCurrentState_.currentAnimationPoint_->m_timeDuration);
    }
@@ -116,6 +142,12 @@ Animatable::SetCorrectAnimationPoint(time::milliseconds& updateTime)
 glm::vec2
 Animatable::CalculateNextStep(time::milliseconds updateTime) const
 {
+   if (animationPoints_.empty()
+       || animatableCurrentState_.currentAnimationPoint_ == animationPoints_.end())
+   {
+      return {};
+   }
+
    const auto startPosition = animatableCurrentState_.currentAnimationBegin_;
    const auto destination = animatableCurrentState_.currentAnimationEnd_;
    const auto animationDurationMs =
@@ -124,9 +156,10 @@ Animatable::CalculateNextStep(time::milliseconds updateTime) const
    const auto timeLeft = static_cast< float >(
       (animationDurationMs - animatableCurrentState_.currentTimeElapsed_).count());
 
-   // Make sure we don't divide by 0
+   // Make sure we don't divide by 0 and clamp step to [0, 1] so segments do not overshoot
    const auto sizeOfStep =
-      (timeLeft > 0.0f) ? (static_cast< float >(updateTime.count()) / timeLeft) : 0.0f;
+      (timeLeft > 0.0f) ? std::clamp(static_cast< float >(updateTime.count()) / timeLeft, 0.0f, 1.0f)
+                        : 1.0f;
 
    const auto currentAnimationSectonLength = destination - startPosition;
    const auto currentAnimationStepSize =
@@ -152,8 +185,31 @@ Animatable::AnimateInCurrentSection(time::milliseconds updateTime)
 glm::vec2
 Animatable::SetAnimation(time::milliseconds updateTime)
 {
-   auto animationValue = SetCorrectAnimationPoint(updateTime);
-   animationValue += AnimateInCurrentSection(updateTime);
+   if (animationPoints_.empty())
+   {
+      ResetAnimation();
+      return {};
+   }
+
+   const auto totalDurationMs = time::Timer::ConvertToMs(GetAnimationDuration());
+   if (totalDurationMs.count() <= 0.0f)
+   {
+      ResetAnimation();
+      return {};
+   }
+
+   const auto clampedTime =
+      time::milliseconds(std::clamp(updateTime.count(), 0.0f, totalDurationMs.count()));
+   auto remainingTime = clampedTime;
+
+   auto animationValue = SetCorrectAnimationPoint(remainingTime);
+   if (!animatableCurrentState_.animationFinished_ && remainingTime.count() > 0.0f)
+   {
+      animationValue += AnimateInCurrentSection(remainingTime);
+   }
+
+   animatableCurrentState_.totalTimeElapsed_ = clampedTime;
+   animatableCurrentState_.currentAnimationPosition_ = animationStartPosition_ + animationValue;
 
    return animationValue;
 }
@@ -161,18 +217,17 @@ Animatable::SetAnimation(time::milliseconds updateTime)
 glm::vec2
 Animatable::Animate(time::milliseconds updateTime)
 {
-   auto animateBy = glm::vec2();
+   if (animationPoints_.empty() || GetAnimationDuration().count() <= 0)
+   {
+      return {};
+   }
 
    animatableCurrentState_.animationFinished_ = false;
    animatableCurrentState_.totalTimeElapsed_ += updateTime;
 
-   auto const currentAnimationStepSize = AnimateInCurrentSection(updateTime);
+   auto const animateBy = AnimateInCurrentSection(updateTime);
    if (animatableCurrentState_.currentTimeElapsed_
-       < animatableCurrentState_.currentAnimationPoint_->m_timeDuration)
-   {
-      animateBy = currentAnimationStepSize;
-   }
-   else
+       >= animatableCurrentState_.currentAnimationPoint_->m_timeDuration)
    {
       animatableCurrentState_.currentTimeElapsed_ = time::milliseconds(0);
       animatableCurrentState_.currentAnimationDistance_ = glm::vec2(0.0f, 0.0f);
@@ -225,6 +280,7 @@ void
 Animatable::AddAnimationNode(const AnimationPoint& newAnimationPoint)
 {
    animationPoints_.push_back(newAnimationPoint);
+   ResetAnimation();
 }
 
 void
@@ -254,6 +310,7 @@ Animatable::DeleteAnimationNode(Object::ID animationID)
    if (it != animationPoints_.end())
    {
       animationPoints_.erase(it);
+      ResetAnimation();
    }
    else
    {
@@ -278,6 +335,12 @@ const std::vector< AnimationPoint >&
 Animatable::GetAnimationKeypoints() const
 {
    return animationPoints_;
+}
+
+bool
+Animatable::HasAnimation() const
+{
+   return !animationPoints_.empty();
 }
 
 time::seconds
@@ -338,6 +401,12 @@ Animatable::GetTotalTimeElapsed() const
 void
 Animatable::UpdateAnimationData()
 {
+   if (animationPoints_.empty())
+   {
+      ResetAnimation();
+      return;
+   }
+
    if (animatableCurrentState_.isReverse_)
    {
       if (animatableCurrentState_.currentAnimationPoint_ != animationPoints_.begin())

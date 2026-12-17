@@ -81,8 +81,11 @@ class Level
    const std::vector< GameObject >&
    GetObjects() const;
 
-   const std::vector< Enemy >&
+   [[nodiscard]] const std::vector< Enemy >&
    GetEnemies() const;
+
+   [[nodiscard]] std::vector< Enemy >&
+   GetEnemies();
 
    void
    Update(bool isReverse);
