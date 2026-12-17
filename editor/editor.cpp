@@ -1900,29 +1900,22 @@ Editor::Shutdown()
 void
 Editor::MainLoop()
 {
-   auto singleFrameTimer = time::microseconds(0);
+   auto frameAccumulator = time::microseconds(TARGET_TIME_MICRO);
    time::Stopwatch watch;
    timer_.ToggleTimer();
 
    while (IsRunning())
    {
       timer_.ToggleTimer();
-      singleFrameTimer += timer_.GetMicroDeltaTime();
+      frameAccumulator += timer_.GetMicroDeltaTime();
 
-      // Prevent spiral-of-death after heavy operations such as loading a level or dragging the window.
-      constexpr float maxAccumulatedMicro = TARGET_TIME_MICRO * 4.0f;
-      if (singleFrameTimer.count() > maxAccumulatedMicro)
+      if (frameAccumulator.count() < TARGET_TIME_MICRO)
       {
-         singleFrameTimer = time::microseconds(TARGET_TIME_MICRO);
-      }
-
-      if (singleFrameTimer.count() < TARGET_TIME_MICRO)
-      {
-         const auto remainingMicro =
-            static_cast< int64_t >(TARGET_TIME_MICRO - singleFrameTimer.count());
-         if (remainingMicro > 1500)
+         const double remainingSeconds =
+            static_cast< double >(TARGET_TIME_MICRO - frameAccumulator.count()) * 1e-6;
+         if (remainingSeconds > 0.001)
          {
-            std::this_thread::sleep_for(std::chrono::microseconds(remainingMicro - 1000));
+            glfwWaitEventsTimeout(remainingSeconds);
          }
          else
          {
@@ -1931,66 +1924,62 @@ Editor::MainLoop()
          continue;
       }
 
-      while (IsRunning() and (singleFrameTimer.count() >= TARGET_TIME_MICRO))
+      const float elapsedMicro = frameAccumulator.count();
+      frameAccumulator = time::microseconds(0);
+
+      Profiler::BeginFrame();
+      watch.Start();
+      const time::ScopedTimer frameTimer(&timeLastFrame_);
+
+      deltaTime_ = time::milliseconds(std::clamp(elapsedMicro * 1e-3f, 0.1f, 100.0f));
       {
-         Profiler::BeginFrame();
-         watch.Start();
-         const time::ScopedTimer frameTimer(&timeLastFrame_);
+         LOOPER_PROFILE_SCOPE_CAT("Input Poll", ProfileCategory::General);
+         InputManager::PollEvents();
+      }
 
-         deltaTime_ = time::milliseconds(TARGET_TIME_MS);
+      if (windowInFocus_)
+      {
          {
-            LOOPER_PROFILE_SCOPE_CAT("Input Poll", ProfileCategory::General);
-            InputManager::PollEvents();
+            LOOPER_PROFILE_SCOPE_CAT("Work Queue", ProfileCategory::General);
+            // Run all deffered work units
+            workQueue_.RunWorkUnits();
          }
 
-         if (windowInFocus_)
          {
-            {
-               LOOPER_PROFILE_SCOPE_CAT("Work Queue", ProfileCategory::General);
-               // Run all deffered work units
-               workQueue_.RunWorkUnits();
-            }
-
-            {
-               LOOPER_PROFILE_SCOPE_CAT("Editor Update", ProfileCategory::Simulation);
-               Update();
-            }
-
-            const time::ScopedTimer renderTimer(&renderTime_);
-            renderer::Render(this);
+            LOOPER_PROFILE_SCOPE_CAT("Editor Update", ProfileCategory::Simulation);
+            Update();
          }
 
-         timeLastFrame_ = watch.Stop();
+         const time::ScopedTimer renderTimer(&renderTime_);
+         renderer::Render(this);
+      }
 
-         if (frameTimer_ > 1.0f)
-         {
-            framesLastSecond_ = frames_;
-            frameTimer_ = 0.0f;
-            frames_ = 0;
-         }
+      timeLastFrame_ = watch.Stop();
 
-         ++frames_;
-         frameTimer_ += TARGET_TIME_S;
+      frameTimer_ += elapsedMicro * 1e-6f;
+      ++frames_;
+      if (frameTimer_ >= 1.0f)
+      {
+         framesLastSecond_ = frames_;
+         frameTimer_ = 0.0f;
+         frames_ = 0;
+      }
 
-         renderer::EditorData::curDynLineIdx = 0;
-         if (levelLoaded_ and currentLevel_->GetPathfinder().IsInitialized())
-         {
-            LOOPER_PROFILE_SCOPE_CAT("Collision Texture", ProfileCategory::Render);
-            currentLevel_->UpdateCollisionTexture();
-            currentLevel_->GetPathfinder().ClearPerFrameData();
-         }
+      renderer::EditorData::curDynLineIdx = 0;
+      if (levelLoaded_ and currentLevel_->GetPathfinder().IsInitialized())
+      {
+         LOOPER_PROFILE_SCOPE_CAT("Collision Texture", ProfileCategory::Render);
+         currentLevel_->UpdateCollisionTexture();
+         currentLevel_->GetPathfinder().ClearPerFrameData();
+      }
 
-         Profiler::EndFrame();
+      Profiler::EndFrame();
 
-         if (playGame_)
-         {
-            LaunchGameLoop();
-            singleFrameTimer = time::microseconds(0);
-            timer_.ToggleTimer();
-            break;
-         }
-
-         singleFrameTimer -= time::microseconds(TARGET_TIME_MICRO);
+      if (playGame_)
+      {
+         LaunchGameLoop();
+         frameAccumulator = time::microseconds(TARGET_TIME_MICRO);
+         timer_.ToggleTimer();
       }
    }
 }
