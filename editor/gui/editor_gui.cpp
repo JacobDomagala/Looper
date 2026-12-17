@@ -483,6 +483,19 @@ EditorGUI::LevelLoaded(const std::shared_ptr< Level >& loadedLevel)
 }
 
 void
+EditorGUI::LevelUnloaded()
+{
+   currentlySelectedGameObject_ = Object::INVALID_ID;
+   setScrollTo_ = Object::INVALID_ID;
+   selectedObjects_.clear();
+   objectsInfo_.clear();
+   groups_.clear();
+   groupNames_ = {"Create New", "Default"};
+   selectedGroup_.clear();
+   currentLevel_.reset();
+}
+
+void
 EditorGUI::LoadConfigFile()
 {
    auto const fileName = parent_.GetLevelFileName();

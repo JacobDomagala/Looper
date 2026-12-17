@@ -45,7 +45,10 @@ GameObject::GameObject(Application* application, const glm::vec2& position, cons
 
 GameObject::~GameObject()
 {
-   appHandle_->GetLevel().FreeNodes(id_, currentGameObjectState_.nodes_, hasCollision_);
+   if (appHandle_ != nullptr && appHandle_->HasLevel())
+   {
+      appHandle_->GetLevel().FreeNodes(id_, currentGameObjectState_.nodes_, hasCollision_);
+   }
 }
 
 void

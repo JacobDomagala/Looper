@@ -41,6 +41,12 @@ class Application : public InputListener
    [[nodiscard]] renderer::Window&
    GetWindow();
 
+   [[nodiscard]] bool
+   HasLevel() const
+   {
+      return currentLevel_ != nullptr;
+   }
+
    [[nodiscard]] Level&
    GetLevel();
 

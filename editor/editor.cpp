@@ -1254,6 +1254,7 @@ Editor::FreeLevelData()
       }
 
       pathAnimationController_.Clear();
+      gui_.LevelUnloaded();
       currentLevel_.reset();
       pathfinderNodes_.clear();
       animationPoints_.clear();
