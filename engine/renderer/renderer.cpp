@@ -97,7 +97,7 @@ CreatePipeline(std::string_view vertexShader, std::string_view fragmentShader, P
 
    if (type == PrimitiveType::LINE)
    {
-      builder.AddDynamicState(VK_DYNAMIC_STATE_LINE_WIDTH);
+      builder.SetLineWidth(2.0f);
    }
 
    pipeline = builder.Build(Data::vk_device, renderData.pipelineCache);
@@ -590,7 +590,6 @@ CreateCommandBuffers(Application* app, uint32_t imageIndex)
          scissor.offset.y = 0;
 
          vkCmdSetScissor(cmdBuffer, 0, 1, &scissor);
-         vkCmdSetLineWidth(cmdBuffer, 2.0f);
 
          app->Render(cmdBuffer);
 

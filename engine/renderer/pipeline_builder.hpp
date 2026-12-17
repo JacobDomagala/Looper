@@ -79,6 +79,13 @@ class GraphicsPipelineBuilder
    }
 
    GraphicsPipelineBuilder&
+   SetLineWidth(float lineWidth)
+   {
+      rasterizer_.lineWidth = lineWidth;
+      return *this;
+   }
+
+   GraphicsPipelineBuilder&
    SetMultisampling(VkSampleCountFlagBits samples)
    {
       multisampling_.rasterizationSamples = samples;
