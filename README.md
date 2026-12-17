@@ -26,10 +26,10 @@ The script creates or reuses `build/` and runs Conan and CMake there. It builds 
 On Linux, if you extracted the Vulkan SDK manually, you can link the directory containing `setup-env.sh` once per checkout. Replace the example path with your SDK directory.
 
 ```bash
-ln -s /path/to/VulkanSDK/1.4.363.0 .vulkan-sdk
+ln -s /path/to/VulkanSDK/1.4.370.0 .vulkan-sdk
 ```
 
-When `VULKAN_SDK` is unset, the script sources `.vulkan-sdk/setup-env.sh` for the build. The link is ignored by Git. To set up the SDK for the current shell instead, run `source /path/to/VulkanSDK/1.4.363.0/setup-env.sh`.
+When `VULKAN_SDK` is unset, the script sources `.vulkan-sdk/setup-env.sh` for the build. The link is ignored by Git. To set up the SDK for the current shell instead, run `source /path/to/VulkanSDK/1.4.370.0/setup-env.sh`.
 
 For a manual build with Ninja, use the following commands from the repository root.
 

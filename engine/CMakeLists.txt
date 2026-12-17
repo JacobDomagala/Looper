@@ -15,6 +15,11 @@ target_include_directories(${MODULE_NAME} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "
 
 
 # Load all TPLs
+# Prefer the installed Vulkan SDK headers over Conan's transitive VulkanHeaders package
+# so modern Vulkan 1.3/1.4 APIs from the SDK are always visible.
+if(DEFINED ENV{VULKAN_SDK} AND EXISTS "$ENV{VULKAN_SDK}/include/vulkan/vulkan.h")
+    set(Vulkan_INCLUDE_DIR "$ENV{VULKAN_SDK}/include" CACHE PATH "Vulkan SDK include directory" FORCE)
+endif()
 find_package(Vulkan REQUIRED)
 # fmt 11.1 fixes C++20 consteval compilation with Clang 20.
 find_package(fmt 11.1.4 REQUIRED)
@@ -25,6 +30,9 @@ find_package(nlohmann_json REQUIRED)
 find_package(stb REQUIRED)
 find_package(VulkanMemoryAllocator REQUIRED)
 
+if(Vulkan_INCLUDE_DIR)
+    target_include_directories(${MODULE_NAME} SYSTEM BEFORE PUBLIC "${Vulkan_INCLUDE_DIR}")
+endif()
 target_link_libraries(${MODULE_NAME} PUBLIC project_warnings project_options Vulkan::Vulkan)
 target_link_libraries_system(${MODULE_NAME} PUBLIC stb::stb fmt::fmt glfw imgui::imgui glm::glm nlohmann_json::nlohmann_json GPUOpen::VulkanMemoryAllocator)
 target_compile_features(${MODULE_NAME} PRIVATE cxx_std_20)
