@@ -1244,7 +1244,7 @@ Editor::FreeLevelData()
 {
    if (levelLoaded_)
    {
-      if (currentSelectedEditorObject_)
+      if (currentSelectedEditorObject_ != Object::INVALID_ID)
       {
          UnselectEditorObject(currentSelectedEditorObject_);
       }
@@ -1257,6 +1257,7 @@ Editor::FreeLevelData()
       currentLevel_.reset();
       pathfinderNodes_.clear();
       animationPoints_.clear();
+      levelLoaded_ = false;
 
       renderer::FreeData(renderer::ApplicationType::EDITOR, false);
    }
