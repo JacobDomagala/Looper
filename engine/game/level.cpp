@@ -19,6 +19,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <numbers>
 #include <set>
 #include <utility>
 
@@ -837,6 +838,125 @@ Level::IsCircleBlocked(const glm::vec2& center, float radius) const
    return false;
 }
 
+bool
+Level::IsShapeBlocked(const SpriteCollisionShape& shape, Object::ID ignoreObjectID) const
+{
+   if (!IsInLevelBoundaries(shape.position))
+   {
+      return true;
+   }
+   if (!shape.IsValid() || !pathFinder_.IsInitialized())
+   {
+      return false;
+   }
+
+   const auto [worldMin, worldMax] = shape.GetWorldAabb();
+   const auto tileF = static_cast< float >(tileWidth_);
+   const int32_t maxTileX = pathFinder_.GetGridWidth() - 1;
+   const int32_t maxTileY = pathFinder_.GetGridHeight() - 1;
+   const int32_t minX =
+      std::clamp(static_cast< int32_t >(std::floor(worldMin.x / tileF)), 0, maxTileX);
+   const int32_t maxX =
+      std::clamp(static_cast< int32_t >(std::floor(worldMax.x / tileF)), 0, maxTileX);
+   const int32_t minY =
+      std::clamp(static_cast< int32_t >(std::floor(worldMin.y / tileF)), 0, maxTileY);
+   const int32_t maxY =
+      std::clamp(static_cast< int32_t >(std::floor(worldMax.y / tileF)), 0, maxTileY);
+
+   std::vector< Object::ID > tested;
+   for (int32_t ty = minY; ty <= maxY; ++ty)
+   {
+      for (int32_t tx = minX; tx <= maxX; ++tx)
+      {
+         const auto& node = pathFinder_.GetNodeFromTile({tx, ty});
+         if (!node.occupied_)
+         {
+            continue;
+         }
+
+         for (const auto objectID : node.objectsOccupyingThisNode_)
+         {
+            if (objectID == ignoreObjectID || std::ranges::find(tested, objectID) != tested.end())
+            {
+               continue;
+            }
+            tested.push_back(objectID);
+
+            const auto& object = GetGameObjectRef(objectID);
+            if (object.GetHasCollision()
+                && DoShapesOverlapOpaque(shape, object.GetSprite().GetCollisionShape()))
+            {
+               return true;
+            }
+         }
+      }
+   }
+
+   return false;
+}
+
+std::optional< glm::vec2 >
+Level::FindNearestFreePosition(const SpriteCollisionShape& shape, Object::ID ignoreObjectID,
+                               float maxDistance) const
+{
+   if (!IsShapeBlocked(shape, ignoreObjectID))
+   {
+      return shape.position;
+   }
+
+   constexpr uint32_t numDirections = 16U;
+   static constexpr std::array< float, 9 > probeRadii = {1.0f, 2.0f,  4.0f,  6.0f, 8.0f,
+                                                         12.0f, 16.0f, 24.0f, 32.0f};
+
+   float prevRadius = 0.0f;
+   for (const float rawRadius : probeRadii)
+   {
+      const float radius = std::min(rawRadius, maxDistance);
+      if (radius <= prevRadius)
+      {
+         continue;
+      }
+
+      for (uint32_t d = 0; d < numDirections; ++d)
+      {
+         const float theta = (static_cast< float >(d) * 2.0f * std::numbers::pi_v< float >)
+                             / static_cast< float >(numDirections);
+         const glm::vec2 dir{std::cos(theta), std::sin(theta)};
+
+         auto probe = shape;
+         probe.position = shape.position + (dir * radius);
+         if (!IsShapeBlocked(probe, ignoreObjectID))
+         {
+            // Refine along this escape ray for flush contact with zero unnecessary gap.
+            float lo = prevRadius;
+            float hi = radius;
+            for (int32_t iter = 0; iter < 5; ++iter)
+            {
+               const float mid = 0.5f * (lo + hi);
+               probe.position = shape.position + (dir * mid);
+               if (IsShapeBlocked(probe, ignoreObjectID))
+               {
+                  lo = mid;
+               }
+               else
+               {
+                  hi = mid;
+               }
+            }
+            return shape.position + (dir * hi);
+         }
+      }
+
+      prevRadius = radius;
+      if (radius >= maxDistance)
+      {
+         break;
+      }
+   }
+
+   return std::nullopt;
+}
+
 glm::vec2
 Level::GetCollidedPosition(const glm::vec2& fromPos, const glm::vec2& toPos, float collisionRadius)
 {
@@ -892,6 +1012,99 @@ Level::GetCollidedPosition(const glm::vec2& fromPos, const glm::vec2& toPos, flo
    {
       const glm::vec2 slideX = sweepSegment(resolved, {toPos.x, resolved.y}, effectiveRadius);
       resolved = sweepSegment(slideX, {slideX.x, toPos.y}, effectiveRadius);
+   }
+
+   return clampToLevel(resolved);
+}
+
+glm::vec2
+Level::GetCollidedPosition(const SpriteCollisionShape& movingShape, const glm::vec2& toPos,
+                           Object::ID ignoreObjectID)
+{
+   if (!movingShape.IsValid())
+   {
+      return GetCollidedPosition(movingShape.position, toPos, 0.0f);
+   }
+
+   const auto clampToLevel = [this](const glm::vec2& pos) {
+      return glm::clamp(pos, glm::vec2{0.0f, 0.0f},
+                        glm::max(glm::vec2{0.0f, 0.0f}, static_cast< glm::vec2 >(levelSize_ - 1)));
+   };
+
+   const auto isBlockedAt = [this, &movingShape, ignoreObjectID](const glm::vec2& pos) {
+      auto candidate = movingShape;
+      candidate.position = pos;
+      return IsShapeBlocked(candidate, ignoreObjectID);
+   };
+
+   glm::vec2 startPos = movingShape.position;
+   if (isBlockedAt(startPos))
+   {
+      // If rotation or animation pushed a limb slightly into a wall, depenetrate first so the
+      // player never gets stuck.
+      if (const auto freePos = FindNearestFreePosition(movingShape, ignoreObjectID, 24.0f);
+          freePos.has_value())
+      {
+         startPos = *freePos;
+      }
+      else if (!isBlockedAt(toPos))
+      {
+         return clampToLevel(toPos);
+      }
+      else
+      {
+         return GetCollidedPosition(movingShape.position, toPos, 0.0f);
+      }
+   }
+
+   const auto sweepSegment = [&isBlockedAt](const glm::vec2& start, const glm::vec2& end) {
+      const glm::vec2 delta = end - start;
+      const float distance = glm::length(delta);
+      if (distance < 1e-4f)
+      {
+         return start;
+      }
+
+      constexpr float stepSize = 2.0f;
+      const uint32_t numSteps =
+         std::max< uint32_t >(1U, static_cast< uint32_t >(std::ceil(distance / stepSize)));
+
+      float lastFreeT = 0.0f;
+      for (uint32_t i = 1; i <= numSteps; ++i)
+      {
+         const float curT = static_cast< float >(i) / static_cast< float >(numSteps);
+         if (isBlockedAt(start + (delta * curT)))
+         {
+            // Sub-pixel binary search so textures stick flush with zero visible gap or overlap.
+            float lo = lastFreeT;
+            float hi = curT;
+            for (int32_t iter = 0; iter < 5; ++iter)
+            {
+               const float mid = 0.5f * (lo + hi);
+               if (isBlockedAt(start + (delta * mid)))
+               {
+                  hi = mid;
+               }
+               else
+               {
+                  lo = mid;
+               }
+            }
+            return start + (delta * lo);
+         }
+         lastFreeT = curT;
+      }
+
+      return end;
+   };
+
+   glm::vec2 resolved = sweepSegment(startPos, toPos);
+
+   // Smooth axis-separated wall sliding while staying flush against the obstacle texture.
+   if (glm::length(toPos - resolved) > 1e-3f)
+   {
+      const glm::vec2 slideX = sweepSegment(resolved, {toPos.x, resolved.y});
+      resolved = sweepSegment(slideX, {slideX.x, toPos.y});
    }
 
    return clampToLevel(resolved);

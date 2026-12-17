@@ -509,6 +509,153 @@ struct RasterizedTileSet
    std::vector< Tile > solidTiles;
 };
 
+[[nodiscard]] inline bool
+DoShapesOverlapObb(const SpriteCollisionShape& a, const SpriteCollisionShape& b)
+{
+   if (!a.IsValid() || !b.IsValid())
+   {
+      return false;
+   }
+
+   constexpr float eps = 1e-3f;
+   const auto [minA, maxA] = a.GetWorldAabb();
+   const auto [minB, maxB] = b.GetWorldAabb();
+   if (maxA.x <= (minB.x + eps) || minA.x >= (maxB.x - eps) || maxA.y <= (minB.y + eps)
+       || minA.y >= (maxB.y - eps))
+   {
+      return false;
+   }
+
+   const auto testAxesOf = [](const SpriteCollisionShape& ref, const SpriteCollisionShape& other) {
+      const glm::vec2 halfRef = ref.size * 0.5f;
+      const glm::vec2 halfOther = other.size * 0.5f;
+      const glm::vec2 centerLocal = ref.WorldToLocalSpace(other.position);
+      const float relAngle = other.angle - ref.angle;
+      const float absCos = std::abs(std::cos(relAngle));
+      const float absSin = std::abs(std::sin(relAngle));
+      const glm::vec2 projHalf = {
+         (halfOther.x * absCos) + (halfOther.y * absSin),
+         (halfOther.x * absSin) + (halfOther.y * absCos),
+      };
+      return std::abs(centerLocal.x) < ((halfRef.x + projHalf.x) - eps)
+             && std::abs(centerLocal.y) < ((halfRef.y + projHalf.y) - eps);
+   };
+
+   return testAxesOf(a, b) && testAxesOf(b, a);
+}
+
+[[nodiscard]] inline bool
+DoShapesOverlapOpaque(const SpriteCollisionShape& a, const SpriteCollisionShape& b)
+{
+   if (!DoShapesOverlapObb(a, b))
+   {
+      return false;
+   }
+
+   const bool aHasAlpha = a.alphaMask != nullptr && a.alphaMask->HasTransparency();
+   const bool bHasAlpha = b.alphaMask != nullptr && b.alphaMask->HasTransparency();
+   const bool aAnyOpaque = a.alphaMask == nullptr || a.alphaMask->HasAnyOpaque();
+   const bool bAnyOpaque = b.alphaMask == nullptr || b.alphaMask->HasAnyOpaque();
+   if (!aAnyOpaque || !bAnyOpaque)
+   {
+      return false;
+   }
+   if (!aHasAlpha && !bHasAlpha)
+   {
+      return true;
+   }
+
+   const auto [minA, maxA] = a.GetWorldAabb();
+   const auto [minB, maxB] = b.GetWorldAabb();
+   const glm::vec2 overlapMin = glm::max(minA, minB);
+   const glm::vec2 overlapMax = glm::min(maxA, maxB);
+   const glm::vec2 overlapSize = overlapMax - overlapMin;
+   if (overlapSize.x <= 1e-4f || overlapSize.y <= 1e-4f)
+   {
+      return false;
+   }
+
+   const auto texelWorldSize = [](const SpriteCollisionShape& shape) {
+      if (shape.alphaMask == nullptr || !shape.alphaMask->IsValid())
+      {
+         return 2.0f;
+      }
+      const float uvSpanX = std::max(std::abs(shape.uvRect.z - shape.uvRect.x), 1e-4f);
+      const float uvSpanY = std::max(std::abs(shape.uvRect.w - shape.uvRect.y), 1e-4f);
+      const float tx =
+         shape.size.x / (static_cast< float >(shape.alphaMask->GetWidth()) * uvSpanX);
+      const float ty =
+         shape.size.y / (static_cast< float >(shape.alphaMask->GetHeight()) * uvSpanY);
+      return std::min(tx, ty);
+   };
+
+   const float desiredStep = std::max(std::min(texelWorldSize(a), texelWorldSize(b)), 1.0f);
+   const uint32_t stepsX =
+      std::clamp(static_cast< uint32_t >(std::ceil(overlapSize.x / desiredStep)), 1U, 64U);
+   const uint32_t stepsY =
+      std::clamp(static_cast< uint32_t >(std::ceil(overlapSize.y / desiredStep)), 1U, 64U);
+
+   const float dx = overlapSize.x / static_cast< float >(stepsX);
+   const float dy = overlapSize.y / static_cast< float >(stepsY);
+   const glm::vec2 startWorld = {overlapMin.x + (dx * 0.5f), overlapMin.y + (dy * 0.5f)};
+
+   const float cosA = std::cos(-a.angle);
+   const float sinA = std::sin(-a.angle);
+   const float cosB = std::cos(-b.angle);
+   const float sinB = std::sin(-b.angle);
+
+   const glm::vec2 stepXA = {dx * cosA, dx * sinA};
+   const glm::vec2 stepYA = {-dy * sinA, dy * cosA};
+   const glm::vec2 stepXB = {dx * cosB, dx * sinB};
+   const glm::vec2 stepYB = {-dy * sinB, dy * cosB};
+
+   const glm::vec2 halfA = a.size * 0.5f;
+   const glm::vec2 halfB = b.size * 0.5f;
+
+   glm::vec2 rowLocalA = a.WorldToLocalSpace(startWorld);
+   glm::vec2 rowLocalB = b.WorldToLocalSpace(startWorld);
+
+   for (uint32_t sy = 0; sy < stepsY; ++sy)
+   {
+      glm::vec2 localA = rowLocalA;
+      glm::vec2 localB = rowLocalB;
+
+      for (uint32_t sx = 0; sx < stepsX; ++sx)
+      {
+         if (std::abs(localA.x) <= halfA.x && std::abs(localA.y) <= halfA.y
+             && std::abs(localB.x) <= halfB.x && std::abs(localB.y) <= halfB.y)
+         {
+            bool opaqueA = true;
+            if (aHasAlpha)
+            {
+               const glm::vec2 uvA = a.LocalSpaceToUV(localA);
+               opaqueA = a.alphaMask->IsOpaqueAtUV(uvA.x, uvA.y);
+            }
+            if (opaqueA)
+            {
+               if (!bHasAlpha)
+               {
+                  return true;
+               }
+               const glm::vec2 uvB = b.LocalSpaceToUV(localB);
+               if (b.alphaMask->IsOpaqueAtUV(uvB.x, uvB.y))
+               {
+                  return true;
+               }
+            }
+         }
+
+         localA += stepXA;
+         localB += stepXB;
+      }
+
+      rowLocalA += stepYA;
+      rowLocalB += stepYB;
+   }
+
+   return false;
+}
+
 inline RasterizedTileSet
 RasterizeSpriteTiles(const SpriteCollisionShape& shape, uint32_t tileSize, int32_t gridWidth,
                      int32_t gridHeight, bool computeSolidTiles)

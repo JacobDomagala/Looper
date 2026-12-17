@@ -6,6 +6,7 @@
 #include "enemy.hpp"
 
 #include <glm/glm.hpp>
+#include <optional>
 #include <unordered_map>
 
 namespace looper {
@@ -132,6 +133,15 @@ class Level
    [[nodiscard]] bool
    IsCircleBlocked(const glm::vec2& center, float radius) const;
 
+   [[nodiscard]] bool
+   IsShapeBlocked(const SpriteCollisionShape& shape,
+                  Object::ID ignoreObjectID = Object::INVALID_ID) const;
+
+   [[nodiscard]] std::optional< glm::vec2 >
+   FindNearestFreePosition(const SpriteCollisionShape& shape,
+                           Object::ID ignoreObjectID = Object::INVALID_ID,
+                           float maxDistance = 32.0f) const;
+
    /**
     * \brief Get collided position along the line (from-to) with smooth wall sliding.
     *
@@ -140,6 +150,10 @@ class Level
    glm::vec2
    GetCollidedPosition(const glm::vec2& fromPos, const glm::vec2& toPos,
                        float collisionRadius = 0.0f);
+
+   glm::vec2
+   GetCollidedPosition(const SpriteCollisionShape& movingShape, const glm::vec2& toPos,
+                       Object::ID ignoreObjectID = Object::INVALID_ID);
 
    /**
     * \brief Checks collision along the line (fromPos - toPos)
