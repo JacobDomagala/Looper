@@ -38,3 +38,8 @@ target_compile_features(path_animation_tests PRIVATE cxx_std_20)
 target_include_directories(path_animation_tests PRIVATE "${PROJECT_SOURCE_DIR}/editor")
 target_link_libraries(path_animation_tests PRIVATE Engine)
 add_test(NAME path_animation_multi_object COMMAND path_animation_tests)
+
+add_executable(collision_tests collision_tests.cpp)
+target_compile_features(collision_tests PRIVATE cxx_std_20)
+target_link_libraries(collision_tests PRIVATE Engine)
+add_test(NAME collision_alpha_and_pathfinding COMMAND collision_tests)
