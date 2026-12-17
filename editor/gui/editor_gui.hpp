@@ -43,6 +43,9 @@ class EditorGUI : public InputListener
    MouseScrollCallback(MouseScrollEvent& event) override;
 
    void
+   WindowFocusCallback(WindowFocusEvent& event) override;
+
+   void
    Init();
 
    static void

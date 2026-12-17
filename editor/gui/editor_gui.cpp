@@ -211,11 +211,20 @@ void
 EditorGUI::KeyCallback(KeyEvent& event)
 {
    auto& io = ImGui::GetIO();
+   const bool pressed = event.action_ != GLFW_RELEASE;
+   io.AddKeyEvent(ImGuiMod_Ctrl, (event.mods_ & GLFW_MOD_CONTROL) != 0);
+   io.AddKeyEvent(ImGuiMod_Shift, (event.mods_ & GLFW_MOD_SHIFT) != 0);
+   io.AddKeyEvent(ImGuiMod_Alt, (event.mods_ & GLFW_MOD_ALT) != 0);
+   io.AddKeyEvent(ImGuiMod_Super, (event.mods_ & GLFW_MOD_SUPER) != 0);
+
+   const auto imguiKey = KeyToImGuiKey(event.key_);
+   if (imguiKey != ImGuiKey_None)
+   {
+      io.AddKeyEvent(imguiKey, pressed);
+   }
 
    if (io.WantCaptureKeyboard)
    {
-      const auto imguiKey = KeyToImGuiKey(event.key_);
-      io.AddKeyEvent(imguiKey, (event.action_ == GLFW_PRESS));
       event.handled_ = true;
    }
 }
@@ -231,32 +240,43 @@ void
 EditorGUI::MouseButtonCallback(MouseButtonEvent& event)
 {
    auto& io = ImGui::GetIO();
+   io.AddKeyEvent(ImGuiMod_Ctrl, (event.mods_ & GLFW_MOD_CONTROL) != 0);
+   io.AddKeyEvent(ImGuiMod_Shift, (event.mods_ & GLFW_MOD_SHIFT) != 0);
+   io.AddKeyEvent(ImGuiMod_Alt, (event.mods_ & GLFW_MOD_ALT) != 0);
+   io.AddKeyEvent(ImGuiMod_Super, (event.mods_ & GLFW_MOD_SUPER) != 0);
 
-   io.MouseDown[0] = (event.button_ == GLFW_MOUSE_BUTTON_1) && event.action_;
-   io.MouseDown[1] = (event.button_ == GLFW_MOUSE_BUTTON_2) && event.action_;
+   if (event.button_ >= 0 && event.button_ < ImGuiMouseButton_COUNT)
+   {
+      io.AddMouseButtonEvent(event.button_, event.action_ == GLFW_PRESS);
+   }
 }
 
 void
 EditorGUI::CursorPositionCallback(CursorPositionEvent& event)
 {
    auto& io = ImGui::GetIO();
-   io.MousePos = ImVec2(static_cast< float >(event.xPos_), static_cast< float >(event.yPos_));
+   io.AddMousePosEvent(static_cast< float >(event.xPos_), static_cast< float >(event.yPos_));
 }
 
 void
 EditorGUI::MouseScrollCallback(MouseScrollEvent& event)
 {
    auto& io = ImGui::GetIO();
-   io.MouseWheelH += static_cast< float >(event.xOffset_);
-   io.MouseWheel += static_cast< float >(event.yOffset_);
+   io.AddMouseWheelEvent(static_cast< float >(event.xOffset_),
+                         static_cast< float >(event.yOffset_));
+}
+
+void
+EditorGUI::WindowFocusCallback(WindowFocusEvent& event)
+{
+   auto& io = ImGui::GetIO();
+   io.AddFocusEvent(event.focus_ != 0);
 }
 
 void
 EditorGUI::Init()
 {
-   InputManager::RegisterForInput(parent_.GetWindow().GetWindowHandle(), this);
-
-   // Setup Dear ImGui context
+   // Setup Dear ImGui context before registering input callbacks
    IMGUI_CHECKVERSION();
    ImGui::CreateContext();
 
@@ -264,6 +284,17 @@ EditorGUI::Init()
 
    PrepareResources();
    PreparePipeline();
+
+   auto* window = parent_.GetWindow().GetWindowHandle();
+   auto& io = ImGui::GetIO();
+   io.AddFocusEvent(glfwGetWindowAttrib(window, GLFW_FOCUSED) != 0);
+
+   double mouseX = 0.0;
+   double mouseY = 0.0;
+   glfwGetCursorPos(window, &mouseX, &mouseY);
+   io.AddMousePosEvent(static_cast< float >(mouseX), static_cast< float >(mouseY));
+
+   InputManager::RegisterForInput(window, this);
 }
 
 void
@@ -283,11 +314,30 @@ void
 EditorGUI::UpdateUI()
 {
    ImGuiIO& io = ImGui::GetIO();
-   io.DisplaySize = ImVec2(parent_.GetWindowSize().x, parent_.GetWindowSize().y);
+   auto* window = parent_.GetWindow().GetWindowHandle();
+   int32_t windowW = 0;
+   int32_t windowH = 0;
+   int32_t fbW = 0;
+   int32_t fbH = 0;
+   glfwGetWindowSize(window, &windowW, &windowH);
+   glfwGetFramebufferSize(window, &fbW, &fbH);
+   if (windowW > 0 && windowH > 0)
+   {
+      io.DisplaySize = ImVec2(static_cast< float >(windowW), static_cast< float >(windowH));
+      io.DisplayFramebufferScale = ImVec2(static_cast< float >(fbW) / static_cast< float >(windowW),
+                                          static_cast< float >(fbH) / static_cast< float >(windowH));
+   }
+   else
+   {
+      io.DisplaySize = ImVec2(parent_.GetWindowSize().x, parent_.GetWindowSize().y);
+   }
+
+   const float deltaSec = parent_.GetDeltaTime().count() * 1e-3f;
+   io.DeltaTime = deltaSec > 0.0f ? deltaSec : (1.0f / 60.0f);
 
    ImGui::NewFrame();
 
-   windowSize_ = parent_.GetWindowSize();
+   windowSize_ = {io.DisplaySize.x, io.DisplaySize.y};
 
    windowWidth_ = windowSize_.x / 7;
    toolsWindowHeight_ = std::max(windowSize_.y / 20.0f, 64.0f);
