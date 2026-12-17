@@ -475,15 +475,21 @@ EditorGUI::RenderGameObjectContent()
                ImGui::InputText("##Texture", sprite.GetTextureName().data(),
                                 sprite.GetTextureName().size(), ImGuiInputTextFlags_ReadOnly);
             },
-            [&gameObject] {
+            [this] {
                if (ImGui::Button(ICON_FA_PENCIL "##ChangeTextureButton"))
                {
-                  auto const textureName = FileManager::FileDialog(
-                     IMAGES_DIR, {{"PNG texture", "png"}, {"JPEG texture", "jpg"}}, false);
-                  if (!textureName.empty())
-                  {
-                     gameObject.SetBaseTexture(textureName);
-                  }
+                  const auto objectID = currentlySelectedGameObject_;
+                  parent_.AddToWorkQueue([this, objectID] {
+                     auto const textureName = FileManager::FileDialog(
+                        IMAGES_DIR, {{"PNG texture", "png"}, {"JPEG texture", "jpg"}}, false);
+                     ImGui::GetIO().ClearEventsQueue();
+                     ImGui::GetIO().ClearInputKeys();
+                     parent_.GetWindow().MakeFocus();
+                     if (!textureName.empty() && currentLevel_)
+                     {
+                        currentLevel_->GetGameObjectRef(objectID).SetBaseTexture(textureName);
+                     }
+                  });
                }
             }
 

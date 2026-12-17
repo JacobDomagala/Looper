@@ -216,15 +216,51 @@ FileManager::FileDialog(const std::filesystem::path& defaultPath,
 #else
 
 
-   const auto cmd = fmt::format("zenity --file-selection --filename={} {} --file-filter=\"{}\"",
-                                defaultPath.string(), save ? "--save " : "", [&fileTypes] {
-                                   std::string types;
-                                   for ([[maybe_unused]] const auto& [_, extension] : fileTypes)
-                                   {
-                                      types.append(fmt::format("\"*.{}\" ", extension));
-                                   }
-                                   return types;
-                                }());
+   auto const shellSingleQuote = [](const std::string& value) {
+      std::string quoted = "'";
+      for (const char ch : value)
+      {
+         if (ch == '\'')
+         {
+            quoted.append("'\\''");
+         }
+         else
+         {
+            quoted.push_back(ch);
+         }
+      }
+      quoted.push_back('\'');
+      return quoted;
+   };
+
+   std::string initialPath = defaultPath.string();
+   if (std::filesystem::is_directory(defaultPath) && !initialPath.empty()
+       && initialPath.back() != '/')
+   {
+      initialPath.push_back('/');
+   }
+
+   std::string filterArgs;
+   if (!save && fileTypes.size() > 1U)
+   {
+      std::string allPatterns;
+      for (const auto& [description, extension] : fileTypes)
+      {
+         (void)description;
+         allPatterns.append(fmt::format(" *.{}", extension));
+      }
+      filterArgs.append(
+         fmt::format(" --file-filter={}", shellSingleQuote("Supported files |" + allPatterns)));
+   }
+   for (const auto& [description, extension] : fileTypes)
+   {
+      filterArgs.append(fmt::format(" --file-filter={}",
+                                    shellSingleQuote(fmt::format("{} | *.{}", description, extension))));
+   }
+
+   const auto cmd = fmt::format(
+      "GSK_RENDERER=cairo zenity --file-selection --filename={} {}{} 2>/dev/null",
+      shellSingleQuote(initialPath), save ? "--save" : "", filterArgs);
 
    // NOLINTNEXTLINE
    auto* output = popen(cmd.c_str(), "r");

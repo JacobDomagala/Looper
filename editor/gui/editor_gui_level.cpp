@@ -148,12 +148,17 @@ EditorGUI::RenderMainPanel()
          [this] {
             if (ImGui::Button("Save", ImVec2(-FLT_MIN, -FLT_MIN)))
             {
-               auto const levelName =
-                  FileManager::FileDialog(LEVELS_DIR, {{"DGame Level file", "dgl"}}, true);
-               if (!levelName.empty())
-               {
-                  parent_.AddToWorkQueue([this, levelName] { parent_.SaveLevel(levelName); });
-               }
+               parent_.AddToWorkQueue([this] {
+                  auto const levelName =
+                     FileManager::FileDialog(LEVELS_DIR, {{"DGame Level file", "dgl"}}, true);
+                  ImGui::GetIO().ClearEventsQueue();
+                  ImGui::GetIO().ClearInputKeys();
+                  parent_.GetWindow().MakeFocus();
+                  if (!levelName.empty())
+                  {
+                     parent_.SaveLevel(levelName);
+                  }
+               });
             }
             ImGui::EndDisabled();
          },
@@ -161,12 +166,17 @@ EditorGUI::RenderMainPanel()
          [this] {
             if (ImGui::Button("Load", ImVec2(-FLT_MIN, -FLT_MIN)))
             {
-               auto const levelName =
-                  FileManager::FileDialog(LEVELS_DIR, {{"DGame Level file", "dgl"}}, false);
-               if (!levelName.empty())
-               {
-                  parent_.AddToWorkQueue([this, levelName] { parent_.LoadLevel(levelName); });
-               }
+               parent_.AddToWorkQueue([this] {
+                  auto const levelName =
+                     FileManager::FileDialog(LEVELS_DIR, {{"DGame Level file", "dgl"}}, false);
+                  ImGui::GetIO().ClearEventsQueue();
+                  ImGui::GetIO().ClearInputKeys();
+                  parent_.GetWindow().MakeFocus();
+                  if (!levelName.empty())
+                  {
+                     parent_.LoadLevel(levelName);
+                  }
+               });
             }
          },
 
