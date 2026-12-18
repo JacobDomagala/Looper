@@ -1219,6 +1219,7 @@ RecreateQuadPipeline()
    DestroyPipeline();
 
    CreateRenderPipeline();
+   CreateUniformBuffer();
    CreateQuadBuffers();
 
    QuadShader::CreateDescriptorPool();
@@ -1255,7 +1256,10 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
 
       for (size_t i = 0; i < renderData.uniformBuffers.size(); ++i)
       {
-         renderData.uniformBuffers.at(i).Destroy();
+         if (destroyPipeline)
+         {
+            renderData.uniformBuffers.at(i).Destroy();
+         }
          renderData.ssbo.at(i).Destroy();
          renderData.dirtyInstances.at(i).clear();
       }

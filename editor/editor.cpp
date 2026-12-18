@@ -1244,14 +1244,17 @@ Editor::FreeLevelData()
 {
    if (levelLoaded_)
    {
-      if (currentSelectedEditorObject_ != Object::INVALID_ID)
-      {
-         UnselectEditorObject(currentSelectedEditorObject_);
-      }
-      if (currentSelectedGameObject_ != Object::INVALID_ID)
-      {
-         UnselectGameObject(currentSelectedGameObject_, false);
-      }
+      UnselectAll();
+      selectedObjects_.clear();
+      copiedGameObjects_.clear();
+      currentSelectedEditorObject_ = Object::INVALID_ID;
+      currentSelectedGameObject_ = Object::INVALID_ID;
+      editorObjectSelected_ = false;
+      movementOnEditorObject_ = false;
+      movementOnGameObject_ = false;
+      selectingObjects_ = false;
+      gizmoActive_ = false;
+      renderPathfinderNodes_ = false;
 
       pathAnimationController_.Clear();
       gui_.LevelUnloaded();
