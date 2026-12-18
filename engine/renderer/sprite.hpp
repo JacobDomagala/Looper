@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common.hpp"
+#include "game/collision.hpp"
 #include "state_list.hpp"
 #include "texture.hpp"
 #include "types.hpp"
@@ -55,6 +56,9 @@ class Sprite
 
    [[nodiscard]] glm::vec2
    GetSize() const;
+
+   [[nodiscard]] glm::vec2
+   GetEffectiveSize() const;
 
    void
    SetSize(const glm::vec2& newSize);
@@ -111,7 +115,13 @@ class Sprite
    [[nodiscard]] const std::array< glm::vec2, 4 >&
    GetTransformedRectangle() const;
 
-   bool
+   void
+   UpdateBoundingBox();
+
+   [[nodiscard]] SpriteCollisionShape
+   GetCollisionShape() const;
+
+   [[nodiscard]] bool
    CheckIfCollidedScreenPosion(const glm::vec3& cameraPosition,
                                const glm::vec2& globalPosition) const;
 

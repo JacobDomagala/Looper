@@ -15,10 +15,13 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <numbers>
 #include <set>
+#include <utility>
 
 namespace looper {
 namespace {
@@ -178,6 +181,7 @@ Level::Load(Application* context, const std::string& pathToLevel)
       {
          player_.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
       }
+      player_.SyncCollision();
    }
 
    // ENEMIES
@@ -235,6 +239,7 @@ Level::Load(Application* context, const std::string& pathToLevel)
          {
             object.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
          }
+         object.SyncCollision();
       }
    }
 
@@ -263,7 +268,6 @@ Level::Load(Application* context, const std::string& pathToLevel)
          {
             gameObject.Rotate(rotation);
          }
-         gameObject.SetHasCollision(object.at("has collision"));
          gameObject.editorGroup_ = object.at("editor_group");
          gameObject.GetSprite().SetLightingMaterial(
             renderer::ReadLightingMaterial(object.value("lighting", nlohmann::json::object()),
@@ -276,6 +280,8 @@ Level::Load(Application* context, const std::string& pathToLevel)
          {
             gameObject.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
          }
+         gameObject.SetHasCollision(object.at("has collision"));
+         gameObject.SyncCollision();
       }
    }
 }
@@ -543,14 +549,73 @@ Level::GameObjectMoved(const std::array< glm::vec2, 4 >& box,
 {
    auto newTiles = GetTilesFromBoundingBox(box);
 
-   if (pathFinder_.IsInitialized())
+   if (pathFinder_.IsInitialized() && newTiles != currentTiles)
    {
-      // TODO: Discard common tiles and only free/occupy unique ones
       FreeNodes(objectID, currentTiles, hasCollision);
       OccupyNodes(objectID, newTiles, hasCollision);
    }
 
    return newTiles;
+}
+
+RasterizedTileSet
+Level::UpdateObjectCollision(const SpriteCollisionShape& shape,
+                             const std::vector< Tile >& currentBoundingTiles,
+                             const std::vector< Tile >& currentSolidTiles, Object::ID objectID,
+                             bool hasCollision)
+{
+   if (!pathFinder_.IsInitialized())
+   {
+      return {};
+   }
+
+   auto updated = RasterizeSpriteTiles(shape, tileWidth_, pathFinder_.GetGridWidth(),
+                                       pathFinder_.GetGridHeight(), hasCollision);
+
+   if (updated.boundingTiles != currentBoundingTiles)
+   {
+      for (const auto& tileID : currentBoundingTiles)
+      {
+         pathFinder_.SetObjectOffNode(tileID, objectID);
+      }
+      for (const auto& tileID : updated.boundingTiles)
+      {
+         pathFinder_.SetObjectOnNode(tileID, objectID);
+      }
+   }
+
+   if (updated.solidTiles != currentSolidTiles)
+   {
+      for (const auto& tileID : currentSolidTiles)
+      {
+         pathFinder_.SetNodeFreed(tileID, objectID);
+      }
+      for (const auto& tileID : updated.solidTiles)
+      {
+         pathFinder_.SetNodeOccupied(tileID, objectID);
+      }
+   }
+
+   return updated;
+}
+
+void
+Level::FreeObjectTiles(Object::ID objectID, const std::vector< Tile >& boundingTiles,
+                       const std::vector< Tile >& solidTiles)
+{
+   if (!pathFinder_.IsInitialized())
+   {
+      return;
+   }
+
+   for (const auto& tileID : solidTiles)
+   {
+      pathFinder_.SetNodeFreed(tileID, objectID);
+   }
+   for (const auto& tileID : boundingTiles)
+   {
+      pathFinder_.SetObjectOffNode(tileID, objectID);
+   }
 }
 
 void
@@ -613,35 +678,38 @@ std::vector< Tile >
 Level::GetTilesFromRectangle(const std::array< glm::vec2, 4 >& rect) const
 {
    std::vector< Tile > tiles;
-
-   auto const CustomGetTileFromPosition = [](const glm::ivec2& levelSize, uint32_t tileWidth,
-                                             const glm::vec2& position) -> Tile {
-      const auto w =
-         static_cast< int32_t >(glm::floor(position.x / static_cast< float >(tileWidth)));
-      const auto h =
-         static_cast< int32_t >(glm::ceil(position.y / static_cast< float >(tileWidth)));
-
-      return {glm::clamp(w, 0, (levelSize.x / static_cast< int32_t >(tileWidth)) - 1),
-              glm::clamp(h, 0, (levelSize.y / static_cast< int32_t >(tileWidth))) - 1};
-   };
-
-   // 'rect' is not rotated so we can assume left/right top/down boundaries
-   const std::array< Tile, 4 > tileRect = {
-      CustomGetTileFromPosition(levelSize_, tileWidth_, rect.at(0)),
-      CustomGetTileFromPosition(levelSize_, tileWidth_, rect.at(1)),
-      CustomGetTileFromPosition(levelSize_, tileWidth_, rect.at(2)),
-      CustomGetTileFromPosition(levelSize_, tileWidth_, rect.at(3)),
-   };
-
-   // 'y' tiles go bottom to top
-   for (auto y = tileRect.at(2).second; y <= tileRect.at(0).second; ++y)
+   if (!pathFinder_.IsInitialized())
    {
-      for (auto x = tileRect.at(0).first; x <= tileRect.at(1).first; ++x)
+      return tiles;
+   }
+
+   const int32_t maxTileX = pathFinder_.GetGridWidth() - 1;
+   const int32_t maxTileY = pathFinder_.GetGridHeight() - 1;
+   const auto tileF = static_cast< float >(tileWidth_);
+
+   glm::vec2 rectMin = rect.at(0);
+   glm::vec2 rectMax = rect.at(0);
+   for (size_t i = 1; i < rect.size(); ++i)
+   {
+      rectMin = glm::min(rectMin, rect.at(i));
+      rectMax = glm::max(rectMax, rect.at(i));
+   }
+
+   const int32_t minX = std::clamp(static_cast< int32_t >(std::floor(rectMin.x / tileF)), 0,
+                                   maxTileX);
+   const int32_t maxX = std::clamp(static_cast< int32_t >(std::floor(rectMax.x / tileF)), 0,
+                                   maxTileX);
+   const int32_t minY = std::clamp(static_cast< int32_t >(std::floor(rectMin.y / tileF)), 0,
+                                   maxTileY);
+   const int32_t maxY = std::clamp(static_cast< int32_t >(std::floor(rectMax.y / tileF)), 0,
+                                   maxTileY);
+
+   tiles.reserve(static_cast< size_t >(maxX - minX + 1) * static_cast< size_t >(maxY - minY + 1));
+   for (int32_t y = minY; y <= maxY; ++y)
+   {
+      for (int32_t x = minX; x <= maxX; ++x)
       {
-         if (x != -1 and y != -1)
-         {
-            tiles.emplace_back(x, y);
-         }
+         tiles.emplace_back(x, y);
       }
    }
 
@@ -656,8 +724,15 @@ Level::GetTileFromPosition(const glm::vec2& local) const
       return INVALID_TILE;
    }
 
-   const auto w = static_cast< int32_t >(glm::floor(local.x / static_cast< float >(tileWidth_)));
-   const auto h = static_cast< int32_t >(glm::floor(local.y / static_cast< float >(tileWidth_)));
+   const auto tileF = static_cast< float >(tileWidth_);
+   const auto w = static_cast< int32_t >(std::floor(local.x / tileF));
+   const auto h = static_cast< int32_t >(std::floor(local.y / tileF));
+
+   if (pathFinder_.IsInitialized())
+   {
+      return {std::clamp(w, 0, pathFinder_.GetGridWidth() - 1),
+              std::clamp(h, 0, pathFinder_.GetGridHeight() - 1)};
+   }
 
    return {w, h};
 }
@@ -669,55 +744,394 @@ Level::IsInLevelBoundaries(const glm::vec2& position) const
           && position.y < static_cast< float >(levelSize_.y);
 }
 
-glm::vec2
-Level::GetCollidedPosition(const glm::vec2& fromPos, const glm::vec2& toPos)
+bool
+Level::IsPointBlocked(const glm::vec2& position) const
 {
-   constexpr auto numSteps = 100;
-   constexpr auto singleStep = 1 / static_cast< float >(numSteps);
-
-   const auto pathVec = toPos - fromPos;
-   const auto stepSize = pathVec * singleStep;
-
-   glm::vec2 returnPosition = fromPos;
-
-   for (int i = 0; i < numSteps; ++i)
+   if (!IsInLevelBoundaries(position))
    {
-      auto const curPos = fromPos + (stepSize * static_cast< float >(i));
-
-      if (!IsInLevelBoundaries(curPos) or pathFinder_.GetNodeFromPosition(curPos).occupied_)
-      {
-         break;
-      }
-
-      returnPosition = curPos;
+      return true;
+   }
+   if (!pathFinder_.IsInitialized())
+   {
+      return false;
    }
 
-   return glm::clamp(returnPosition, glm::vec2{0.0f, 0.0f},
-                     static_cast< glm::vec2 >(levelSize_ - 1));
+   const auto tile = GetTileFromPosition(position);
+   if (!pathFinder_.IsValidTile(tile))
+   {
+      return true;
+   }
+
+   const auto& node = pathFinder_.GetNodeFromTile(tile);
+   if (!node.occupied_)
+   {
+      return false;
+   }
+
+   return std::ranges::any_of(node.objectsOccupyingThisNode_, [this, &position](Object::ID objectID) {
+      const auto& object = GetGameObjectRef(objectID);
+      return object.GetHasCollision()
+             && object.GetSprite().GetCollisionShape().IsPointOpaque(position);
+   });
 }
 
 bool
-Level::CheckCollisionAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos)
+Level::IsCircleBlocked(const glm::vec2& center, float radius) const
 {
-   bool noCollision = true;
-
-   constexpr auto numSteps = 100;
-   constexpr auto singleStep = 1 / static_cast< float >(numSteps);
-
-   const auto pathVec = toPos - fromPos;
-   const auto stepSize = pathVec * singleStep;
-
-   for (int i = 0; i < numSteps; ++i)
+   if (radius <= 0.0f)
    {
-      const auto curPos = fromPos + (stepSize * static_cast< float >(i));
-      if (!IsInLevelBoundaries(curPos) or pathFinder_.GetNodeFromPosition(curPos).occupied_)
+      return IsPointBlocked(center);
+   }
+   if (!IsInLevelBoundaries(center))
+   {
+      return true;
+   }
+   if (!pathFinder_.IsInitialized())
+   {
+      return false;
+   }
+
+   const auto tileF = static_cast< float >(tileWidth_);
+   const int32_t maxTileX = pathFinder_.GetGridWidth() - 1;
+   const int32_t maxTileY = pathFinder_.GetGridHeight() - 1;
+   const int32_t minX =
+      std::clamp(static_cast< int32_t >(std::floor((center.x - radius) / tileF)), 0, maxTileX);
+   const int32_t maxX =
+      std::clamp(static_cast< int32_t >(std::floor((center.x + radius) / tileF)), 0, maxTileX);
+   const int32_t minY =
+      std::clamp(static_cast< int32_t >(std::floor((center.y - radius) / tileF)), 0, maxTileY);
+   const int32_t maxY =
+      std::clamp(static_cast< int32_t >(std::floor((center.y + radius) / tileF)), 0, maxTileY);
+
+   std::vector< Object::ID > tested;
+   for (int32_t ty = minY; ty <= maxY; ++ty)
+   {
+      for (int32_t tx = minX; tx <= maxX; ++tx)
       {
-         noCollision = false;
+         const auto& node = pathFinder_.GetNodeFromTile({tx, ty});
+         if (!node.occupied_)
+         {
+            continue;
+         }
+
+         for (const auto objectID : node.objectsOccupyingThisNode_)
+         {
+            if (std::ranges::find(tested, objectID) != tested.end())
+            {
+               continue;
+            }
+            tested.push_back(objectID);
+
+            const auto& object = GetGameObjectRef(objectID);
+            if (object.GetHasCollision()
+                && object.GetSprite().GetCollisionShape().OverlapsCircleOpaque(center, radius))
+            {
+               return true;
+            }
+         }
+      }
+   }
+
+   return false;
+}
+
+bool
+Level::IsShapeBlocked(const SpriteCollisionShape& shape, Object::ID ignoreObjectID) const
+{
+   if (!IsInLevelBoundaries(shape.position))
+   {
+      return true;
+   }
+   if (!shape.IsValid() || !pathFinder_.IsInitialized())
+   {
+      return false;
+   }
+
+   const auto [worldMin, worldMax] = shape.GetWorldAabb();
+   const auto tileF = static_cast< float >(tileWidth_);
+   const int32_t maxTileX = pathFinder_.GetGridWidth() - 1;
+   const int32_t maxTileY = pathFinder_.GetGridHeight() - 1;
+   const int32_t minX =
+      std::clamp(static_cast< int32_t >(std::floor(worldMin.x / tileF)), 0, maxTileX);
+   const int32_t maxX =
+      std::clamp(static_cast< int32_t >(std::floor(worldMax.x / tileF)), 0, maxTileX);
+   const int32_t minY =
+      std::clamp(static_cast< int32_t >(std::floor(worldMin.y / tileF)), 0, maxTileY);
+   const int32_t maxY =
+      std::clamp(static_cast< int32_t >(std::floor(worldMax.y / tileF)), 0, maxTileY);
+
+   std::vector< Object::ID > tested;
+   for (int32_t ty = minY; ty <= maxY; ++ty)
+   {
+      for (int32_t tx = minX; tx <= maxX; ++tx)
+      {
+         const auto& node = pathFinder_.GetNodeFromTile({tx, ty});
+         if (!node.occupied_)
+         {
+            continue;
+         }
+
+         for (const auto objectID : node.objectsOccupyingThisNode_)
+         {
+            if (objectID == ignoreObjectID || std::ranges::find(tested, objectID) != tested.end())
+            {
+               continue;
+            }
+            tested.push_back(objectID);
+
+            const auto& object = GetGameObjectRef(objectID);
+            if (object.GetHasCollision()
+                && DoShapesOverlapOpaque(shape, object.GetSprite().GetCollisionShape()))
+            {
+               return true;
+            }
+         }
+      }
+   }
+
+   return false;
+}
+
+std::optional< glm::vec2 >
+Level::FindNearestFreePosition(const SpriteCollisionShape& shape, Object::ID ignoreObjectID,
+                               float maxDistance) const
+{
+   if (!IsShapeBlocked(shape, ignoreObjectID))
+   {
+      return shape.position;
+   }
+
+   constexpr uint32_t numDirections = 16U;
+   static constexpr std::array< float, 9 > probeRadii = {1.0f, 2.0f,  4.0f,  6.0f, 8.0f,
+                                                         12.0f, 16.0f, 24.0f, 32.0f};
+
+   float prevRadius = 0.0f;
+   for (const float rawRadius : probeRadii)
+   {
+      const float radius = std::min(rawRadius, maxDistance);
+      if (radius <= prevRadius)
+      {
+         continue;
+      }
+
+      for (uint32_t d = 0; d < numDirections; ++d)
+      {
+         const float theta = (static_cast< float >(d) * 2.0f * std::numbers::pi_v< float >)
+                             / static_cast< float >(numDirections);
+         const glm::vec2 dir{std::cos(theta), std::sin(theta)};
+
+         auto probe = shape;
+         probe.position = shape.position + (dir * radius);
+         if (!IsShapeBlocked(probe, ignoreObjectID))
+         {
+            // Refine along this escape ray for flush contact with zero unnecessary gap.
+            float lo = prevRadius;
+            float hi = radius;
+            for (int32_t iter = 0; iter < 5; ++iter)
+            {
+               const float mid = 0.5f * (lo + hi);
+               probe.position = shape.position + (dir * mid);
+               if (IsShapeBlocked(probe, ignoreObjectID))
+               {
+                  lo = mid;
+               }
+               else
+               {
+                  hi = mid;
+               }
+            }
+            return shape.position + (dir * hi);
+         }
+      }
+
+      prevRadius = radius;
+      if (radius >= maxDistance)
+      {
          break;
       }
    }
 
-   return noCollision;
+   return std::nullopt;
+}
+
+glm::vec2
+Level::GetCollidedPosition(const glm::vec2& fromPos, const glm::vec2& toPos, float collisionRadius)
+{
+   const auto clampToLevel = [this](const glm::vec2& pos) {
+      return glm::clamp(pos, glm::vec2{0.0f, 0.0f},
+                        glm::max(glm::vec2{0.0f, 0.0f}, static_cast< glm::vec2 >(levelSize_ - 1)));
+   };
+
+   float effectiveRadius = std::max(collisionRadius, 0.0f);
+   if (effectiveRadius > 0.0f && IsCircleBlocked(fromPos, effectiveRadius))
+   {
+      // Allow escaping if already overlapping a solid edge (e.g., level spawn near a wall).
+      if (!IsCircleBlocked(toPos, effectiveRadius))
+      {
+         return clampToLevel(toPos);
+      }
+      if (!IsPointBlocked(fromPos))
+      {
+         effectiveRadius = 0.0f;
+      }
+   }
+
+   const auto sweepSegment = [this](const glm::vec2& start, const glm::vec2& end, float radius) {
+      const glm::vec2 delta = end - start;
+      const float distance = glm::length(delta);
+      if (distance < 1e-4f)
+      {
+         return start;
+      }
+
+      const float stepSize = std::clamp(radius > 0.0f ? radius * 0.25f : 2.0f, 1.0f, 4.0f);
+      const uint32_t numSteps = std::max< uint32_t >(1U, static_cast< uint32_t >(
+                                                            std::ceil(distance / stepSize)));
+
+      glm::vec2 lastFree = start;
+      for (uint32_t i = 1; i <= numSteps; ++i)
+      {
+         const float t = static_cast< float >(i) / static_cast< float >(numSteps);
+         const glm::vec2 candidate = start + (delta * t);
+         if (IsCircleBlocked(candidate, radius))
+         {
+            break;
+         }
+         lastFree = candidate;
+      }
+      return lastFree;
+   };
+
+   glm::vec2 resolved = sweepSegment(fromPos, toPos, effectiveRadius);
+
+   // Smooth axis-separated wall sliding when diagonal/angled movement hits an obstacle.
+   if (glm::length(toPos - resolved) > 1e-3f)
+   {
+      const glm::vec2 slideX = sweepSegment(resolved, {toPos.x, resolved.y}, effectiveRadius);
+      resolved = sweepSegment(slideX, {slideX.x, toPos.y}, effectiveRadius);
+   }
+
+   return clampToLevel(resolved);
+}
+
+glm::vec2
+Level::GetCollidedPosition(const SpriteCollisionShape& movingShape, const glm::vec2& toPos,
+                           Object::ID ignoreObjectID)
+{
+   if (!movingShape.IsValid())
+   {
+      return GetCollidedPosition(movingShape.position, toPos, 0.0f);
+   }
+
+   const auto clampToLevel = [this](const glm::vec2& pos) {
+      return glm::clamp(pos, glm::vec2{0.0f, 0.0f},
+                        glm::max(glm::vec2{0.0f, 0.0f}, static_cast< glm::vec2 >(levelSize_ - 1)));
+   };
+
+   const auto isBlockedAt = [this, &movingShape, ignoreObjectID](const glm::vec2& pos) {
+      auto candidate = movingShape;
+      candidate.position = pos;
+      return IsShapeBlocked(candidate, ignoreObjectID);
+   };
+
+   glm::vec2 startPos = movingShape.position;
+   if (isBlockedAt(startPos))
+   {
+      // If rotation or animation pushed a limb slightly into a wall, depenetrate first so the
+      // player never gets stuck.
+      if (const auto freePos = FindNearestFreePosition(movingShape, ignoreObjectID, 24.0f);
+          freePos.has_value())
+      {
+         startPos = *freePos;
+      }
+      else if (!isBlockedAt(toPos))
+      {
+         return clampToLevel(toPos);
+      }
+      else
+      {
+         return GetCollidedPosition(movingShape.position, toPos, 0.0f);
+      }
+   }
+
+   const auto sweepSegment = [&isBlockedAt](const glm::vec2& start, const glm::vec2& end) {
+      const glm::vec2 delta = end - start;
+      const float distance = glm::length(delta);
+      if (distance < 1e-4f)
+      {
+         return start;
+      }
+
+      constexpr float stepSize = 2.0f;
+      const uint32_t numSteps =
+         std::max< uint32_t >(1U, static_cast< uint32_t >(std::ceil(distance / stepSize)));
+
+      float lastFreeT = 0.0f;
+      for (uint32_t i = 1; i <= numSteps; ++i)
+      {
+         const float curT = static_cast< float >(i) / static_cast< float >(numSteps);
+         if (isBlockedAt(start + (delta * curT)))
+         {
+            // Sub-pixel binary search so textures stick flush with zero visible gap or overlap.
+            float lo = lastFreeT;
+            float hi = curT;
+            for (int32_t iter = 0; iter < 5; ++iter)
+            {
+               const float mid = 0.5f * (lo + hi);
+               if (isBlockedAt(start + (delta * mid)))
+               {
+                  hi = mid;
+               }
+               else
+               {
+                  lo = mid;
+               }
+            }
+            return start + (delta * lo);
+         }
+         lastFreeT = curT;
+      }
+
+      return end;
+   };
+
+   glm::vec2 resolved = sweepSegment(startPos, toPos);
+
+   // Smooth axis-separated wall sliding while staying flush against the obstacle texture.
+   if (glm::length(toPos - resolved) > 1e-3f)
+   {
+      const glm::vec2 slideX = sweepSegment(resolved, {toPos.x, resolved.y});
+      resolved = sweepSegment(slideX, {slideX.x, toPos.y});
+   }
+
+   return clampToLevel(resolved);
+}
+
+bool
+Level::CheckCollisionAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos) const
+{
+   const glm::vec2 pathVec = toPos - fromPos;
+   const float distance = glm::length(pathVec);
+   if (distance < 1e-4f)
+   {
+      return !IsPointBlocked(fromPos);
+   }
+
+   constexpr float stepSize = 4.0f;
+   const uint32_t numSteps =
+      std::max< uint32_t >(1U, static_cast< uint32_t >(std::ceil(distance / stepSize)));
+
+   for (uint32_t i = 0; i <= numSteps; ++i)
+   {
+      const float t = static_cast< float >(i) / static_cast< float >(numSteps);
+      const glm::vec2 curPos = fromPos + (pathVec * t);
+      if (IsPointBlocked(curPos))
+      {
+         return false;
+      }
+   }
+
+   return true;
 }
 
 std::vector< Tile >
@@ -725,14 +1139,19 @@ Level::GetTilesAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos) co
 {
    std::set< Tile > tiles;
 
-   const auto numSteps =
-      static_cast< uint32_t >(glm::length(toPos - fromPos)) / (tileWidth_ / uint32_t{2});
+   const float length = glm::length(toPos - fromPos);
+   const float stepLength = std::max(1.0f, static_cast< float >(tileWidth_) * 0.5f);
+   const uint32_t numSteps =
+      std::max< uint32_t >(1U, static_cast< uint32_t >(std::ceil(length / stepLength)));
 
-   const auto stepSize = (toPos - fromPos) / static_cast< float >(numSteps);
-
-   for (uint32_t i = 0; i < numSteps; ++i)
+   for (uint32_t i = 0; i <= numSteps; ++i)
    {
-      tiles.insert(GetTileFromPosition(fromPos + (stepSize * static_cast< float >(i))));
+      const float t = static_cast< float >(i) / static_cast< float >(numSteps);
+      const auto tile = GetTileFromPosition(fromPos + ((toPos - fromPos) * t));
+      if (tile != INVALID_TILE)
+      {
+         tiles.insert(tile);
+      }
    }
 
    return {tiles.begin(), tiles.end()};
@@ -741,8 +1160,8 @@ Level::GetTilesAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos) co
 void
 Level::GenerateTextureForCollision()
 {
-   const auto width = static_cast< size_t >(levelSize_.x) / static_cast< size_t >(tileWidth_);
-   const auto height = static_cast< size_t >(levelSize_.y) / static_cast< size_t >(tileWidth_);
+   const auto width = static_cast< size_t >(pathFinder_.GetGridWidth());
+   const auto height = static_cast< size_t >(pathFinder_.GetGridHeight());
    const size_t numChannels = 4;
    const auto size = (width * height * numChannels);
 
@@ -932,9 +1351,16 @@ Level::GetObjectRef(Object::ID objectID)
 GameObject&
 Level::GetGameObjectRef(Object::ID gameObjectID)
 {
+   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
+   return const_cast< GameObject& >(std::as_const(*this).GetGameObjectRef(gameObjectID));
+}
+
+const GameObject&
+Level::GetGameObjectRef(Object::ID gameObjectID) const
+{
    const auto type = Object::GetTypeFromID(gameObjectID);
 
-   GameObject* requestedObject = nullptr;
+   const GameObject* requestedObject = nullptr;
 
    switch (type)
    {
@@ -1107,91 +1533,41 @@ Level::SetPlayersPosition([[maybe_unused]] const glm::vec2& position)
 Object::ID
 Level::GetGameObjectOnLocation(const glm::vec2& screenPosition)
 {
-   Object::ID object = Object::INVALID_ID;
-   const auto globalPos = contextPointer_->ScreenToGlobal(screenPosition);
-
-   if (IsInLevelBoundaries(globalPos))
-   {
-      const auto& node = pathFinder_.GetNodeFromPosition(globalPos);
-
-      // Try luck with Tile at mouse pos
-      auto const objectOnLocation =
-         stl::find_if(node.objectsOnThisNode_, [this, screenPosition](const auto& objectID) {
-            const auto& object = GetGameObjectRef(objectID);
-            return object.CheckIfCollidedScreenPosion(screenPosition);
-         });
-
-      if (objectOnLocation != node.objectsOnThisNode_.end())
-      {
-         object = *objectOnLocation;
-      }
-      // If Tile at mouse pos doesn't have any Objects on it
-      // See neighbouring Tiles, because of our collision generation,
-      // we only generate outline and diagonals
-      else
-      {
-         const int32_t maxTileX = (levelSize_.x / static_cast< int32_t >(tileWidth_)) - 1;
-         const int32_t maxTileY = (levelSize_.y / static_cast< int32_t >(tileWidth_)) - 1;
-         const int32_t xLower = glm::max(0, node.tile_.first - 2);
-         const int32_t xUpper = glm::min(maxTileX, node.tile_.first + 2);
-
-         const int32_t yLower = glm::max(0, node.tile_.second - 2);
-         const int32_t yUpper = glm::min(maxTileY, node.tile_.second + 2);
-         for (int32_t y = yLower; y <= yUpper; ++y)
-         {
-            for (int32_t x = xLower; x <= xUpper; ++x)
-            {
-               const auto& neighbour = pathFinder_.GetNodeFromTile({x, y});
-               auto const objectFound = stl::find_if(
-                  neighbour.objectsOnThisNode_, [this, screenPosition](const auto& objectID) {
-                     const auto& object = GetGameObjectRef(objectID);
-                     return object.CheckIfCollidedScreenPosion(screenPosition);
-                  });
-
-               if (objectFound != neighbour.objectsOnThisNode_.end())
-               {
-                  object = *objectFound;
-                  break;
-               }
-            }
-         }
-      }
-   }
-
-   return object;
+   return GetGameObjectOnLocationAndLayer(screenPosition, -1);
 }
 
 Object::ID
 Level::GetGameObjectOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer)
 {
-   Object::ID object = Object::INVALID_ID;
+   Object::ID fallbackHit = Object::INVALID_ID;
    const auto globalPos = contextPointer_->ScreenToGlobal(screenPosition);
 
-   if (IsInLevelBoundaries(globalPos))
+   if (IsInLevelBoundaries(globalPos) && pathFinder_.IsInitialized())
    {
-      if (renderLayer != -1)
+      const auto& node = pathFinder_.GetNodeFromPosition(globalPos);
+      for (const auto objectID : node.objectsOnThisNode_)
       {
-         const auto& node = pathFinder_.GetNodeFromPosition(globalPos);
-
-         auto const objectOnLocation = stl::find_if(
-            node.objectsOnThisNode_, [this, screenPosition, renderLayer](const auto& objectID) {
-               const auto& object = GetGameObjectRef(objectID);
-               return object.CheckIfCollidedScreenPosion(screenPosition)
-                      and (object.GetSprite().GetRenderInfo().layer == renderLayer);
-            });
-
-         if (objectOnLocation != node.objectsOnThisNode_.end())
+         const auto& object = GetGameObjectRef(objectID);
+         if (renderLayer != -1 && object.GetSprite().GetRenderInfo().layer != renderLayer)
          {
-            object = *objectOnLocation;
+            continue;
          }
-      }
-      else
-      {
-         object = GetGameObjectOnLocation(screenPosition);
+
+         const auto shape = object.GetSprite().GetCollisionShape();
+         if (shape.IsPointOpaque(globalPos))
+         {
+            return objectID;
+         }
+         if (fallbackHit == Object::INVALID_ID
+             && (shape.ContainsPoint(globalPos)
+                 || object.CheckIfCollidedScreenPosion(screenPosition)))
+         {
+            fallbackHit = objectID;
+         }
       }
    }
 
-   return object;
+   return fallbackHit;
 }
 
 void
@@ -1206,14 +1582,17 @@ Level::UpdateCollisionTexture()
 {
    const auto& tilesChanged = pathFinder_.GetNodesModifiedLastFrame();
    auto* data = collisionTextureData_.m_bytes.get();
-   const auto tileWidth = static_cast< int32_t >(tileWidth_);
-   const auto width = levelSize_.x / tileWidth;
-   const auto height = levelSize_.y / tileWidth;
+   const auto width = pathFinder_.GetGridWidth();
+   const auto height = pathFinder_.GetGridHeight();
 
-   if (!tilesChanged.empty())
+   if (!tilesChanged.empty() && data != nullptr)
    {
       for (const auto& tile : tilesChanged)
       {
+         if (!pathFinder_.IsValidTile(tile))
+         {
+            continue;
+         }
          const auto& node = pathFinder_.GetNodeFromTile(tile);
          const auto x = tile.first;
          const auto y = tile.second;

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "file_manager.hpp"
-#include "texture.hpp"
+#include "game/collision.hpp"
 #include "types.hpp"
 
 #include <unordered_map>
@@ -106,6 +106,9 @@ class Texture
    [[nodiscard]] TextureID
    GetID() const;
 
+   [[nodiscard]] const AlphaMask&
+   GetAlphaMask() const;
+
  private:
    void
    CreateTextureImage(const FileManager::ImageData& data, bool deferUpload = false);
@@ -122,6 +125,7 @@ class Texture
    uint32_t m_width = {};
    uint32_t m_height = {};
    std::string m_name = "default_texture_name";
+   AlphaMask alphaMask_;
 };
 
 struct TextureLoadRequest

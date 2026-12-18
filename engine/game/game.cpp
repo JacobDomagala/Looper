@@ -135,7 +135,9 @@ Game::MoveGameObject(Object::ID gameObject, const glm::vec2& moveBy) const
    const auto destination = fromPosition + moveBy;
 
    const auto actualMoveBy =
-      currentLevel_->GetCollidedPosition(fromPosition, destination) - fromPosition;
+      currentLevel_->GetCollidedPosition(object.GetSprite().GetCollisionShape(), destination,
+                                         gameObject)
+      - fromPosition;
    object.Move(actualMoveBy);
 }
 
@@ -277,6 +279,21 @@ void
 Game::UpdateGameState()
 {
    currentLevel_->Update(m_reverse);
+
+   if (!m_reverse)
+   {
+      auto& player = currentLevel_->GetPlayer();
+      const auto playerShape = player.GetSprite().GetCollisionShape();
+      if (currentLevel_->IsShapeBlocked(playerShape, player.GetID()))
+      {
+         if (const auto freePos =
+                currentLevel_->FindNearestFreePosition(playerShape, player.GetID(), 32.0f);
+             freePos.has_value())
+         {
+            player.Move(*freePos - playerShape.position);
+         }
+      }
+   }
 }
 
 void

@@ -3,9 +3,25 @@
 #include "utils/assert.hpp"
 
 #include <algorithm>
-#include <list>
+#include <array>
+#include <cmath>
+#include <numbers>
+#include <queue>
+#include <utility>
 
 namespace looper {
+
+namespace {
+[[nodiscard]] float
+OctileHeuristic(const Tile& a, const Tile& b)
+{
+   const auto dx = static_cast< float >(std::abs(a.first - b.first));
+   const auto dy = static_cast< float >(std::abs(a.second - b.second));
+   const float minD = std::min(dx, dy);
+   const float maxD = std::max(dx, dy);
+   return maxD + ((std::numbers::sqrt2_v< float > - 1.0f) * minD);
+}
+} // namespace
 
 PathFinder::PathFinder(Level* level, std::vector< Node >&& nodes)
    : nodes_(std::move(nodes)), levelHandle_(level)
@@ -22,55 +38,66 @@ void
 PathFinder::Initialize(Level* level)
 {
    InitializeEmpty(level);
+   InitializeGrid(levelHandle_->GetSize(), levelHandle_->GetTileSize());
+}
 
-   const auto tileSize = levelHandle_->GetTileSize();
-   const auto levelSize = levelHandle_->GetSize();
+void
+PathFinder::InitializeGrid(const glm::ivec2& levelSize, uint32_t tileSize)
+{
+   levelSize_ = levelSize;
+   tileSize_ = std::max< uint32_t >(tileSize, 1U);
 
-   const auto grad = static_cast< int32_t >(tileSize);
+   const auto grad = static_cast< int32_t >(tileSize_);
+   gridWidth_ = std::max(1, (levelSize_.x + grad - 1) / grad);
+   gridHeight_ = std::max(1, (levelSize_.y + grad - 1) / grad);
 
-   const auto w = levelSize.x / grad;
-   const auto h = levelSize.y / grad;
-   const auto offset =
-      glm::vec2(static_cast< float >(grad) / 2.0f, static_cast< float >(grad) / 2.0f);
+   const auto halfTile = static_cast< float >(grad) * 0.5f;
+   const glm::vec2 offset{halfTile, halfTile};
 
-   nodes_.reserve(static_cast< size_t >(w) * static_cast< size_t >(h));
+   nodes_.clear();
+   nodes_.reserve(static_cast< size_t >(gridWidth_) * static_cast< size_t >(gridHeight_));
+   nodesModifiedLastFrame_.clear();
+   searchGeneration_ = 0U;
 
-   // TODO: parallelize!
-
-   // height
-   for (int y = 0; y < h; ++y)
+   for (int32_t y = 0; y < gridHeight_; ++y)
    {
-      // width
-      for (int x = 0; x < w; ++x)
+      for (int32_t x = 0; x < gridWidth_; ++x)
       {
-         std::vector< NodeID > connectedTo{};
-
-         if (y > 0)
-         {
-            connectedTo.push_back(x + ((y - 1) * w));
-         }
-
-         if (y < h - 1)
-         {
-            connectedTo.push_back(x + ((y + 1) * w));
-         }
-
-         if (x > 0)
-         {
-            connectedTo.push_back((x - 1) + (y * w));
-         }
-
-         if (x < w - 1)
-         {
-            connectedTo.push_back((x + 1) + (y * w));
-         }
-
-         nodes_.emplace_back(glm::ivec2{x, y}, glm::vec2(x * grad, y * grad) + offset, x + (y * w),
-                             connectedTo);
+         const auto nodeId = x + (y * gridWidth_);
+         nodes_.emplace_back(glm::ivec2{x, y},
+                             glm::vec2(static_cast< float >(x * grad),
+                                       static_cast< float >(y * grad))
+                                + offset,
+                             nodeId);
       }
    }
 
    initialized_ = true;
+}
+
+int32_t
+PathFinder::GetGridWidth() const
+{
+   return gridWidth_;
+}
+
+int32_t
+PathFinder::GetGridHeight() const
+{
+   return gridHeight_;
+}
+
+uint32_t
+PathFinder::GetTileSize() const
+{
+   return tileSize_;
+}
+
+bool
+PathFinder::IsValidTile(const Tile& tile) const
+{
+   return tile.first >= 0 && tile.first < gridWidth_ && tile.second >= 0
+          && tile.second < gridHeight_;
 }
 
 const std::vector< Node >&
@@ -88,26 +115,35 @@ PathFinder::GetAllNodes()
 NodeID
 PathFinder::GetNodeIDFromPosition(const glm::vec2& position)
 {
-   if (not levelHandle_->IsInLevelBoundaries(position))
+   if (position.x < 0.0f || position.y < 0.0f || position.x >= static_cast< float >(levelSize_.x)
+       || position.y >= static_cast< float >(levelSize_.y))
    {
       return INVALID_NODE;
    }
 
-   auto const nodeFound = GetNodeFromTile(levelHandle_->GetTileFromPosition(position));
-
-   return nodeFound.nodeId_;
+   const auto tileF = static_cast< float >(tileSize_);
+   const int32_t tx = std::clamp(static_cast< int32_t >(std::floor(position.x / tileF)), 0,
+                                 gridWidth_ - 1);
+   const int32_t ty = std::clamp(static_cast< int32_t >(std::floor(position.y / tileF)), 0,
+                                 gridHeight_ - 1);
+   return GetNodeFromTile({tx, ty}).nodeId_;
 }
 
 Node&
 PathFinder::GetNodeFromPosition(const glm::vec2& position)
 {
-   return GetNodeFromTile(levelHandle_->GetTileFromPosition(position));
+   const auto tileF = static_cast< float >(tileSize_);
+   const int32_t tx = std::clamp(static_cast< int32_t >(std::floor(position.x / tileF)), 0,
+                                 gridWidth_ - 1);
+   const int32_t ty = std::clamp(static_cast< int32_t >(std::floor(position.y / tileF)), 0,
+                                 gridHeight_ - 1);
+   return GetNodeFromTile({tx, ty});
 }
 
 Node&
 PathFinder::GetNodeFromID(NodeID ID)
 {
-   utils::Assert(ID != INVALID_NODE,
+   utils::Assert(ID != INVALID_NODE && static_cast< size_t >(ID) < nodes_.size(),
                  fmt::format("Trying to access a node with ID = {} which doesn't exist!\n", ID));
    return nodes_.at(static_cast< size_t >(ID));
 }
@@ -121,128 +157,167 @@ PathFinder::GetNodeIDFromTile(const Tile& tile)
 Node&
 PathFinder::GetNodeFromTile(const Tile& tile)
 {
-   const auto gridWidth = static_cast< size_t >(levelHandle_->GetSize().x)
-                          / static_cast< size_t >(levelHandle_->GetTileSize());
    return nodes_.at(static_cast< size_t >(tile.first)
-                    + (static_cast< size_t >(tile.second) * gridWidth));
+                    + (static_cast< size_t >(tile.second) * static_cast< size_t >(gridWidth_)));
+}
+
+const Node&
+PathFinder::GetNodeFromTile(const Tile& tile) const
+{
+   return nodes_.at(static_cast< size_t >(tile.first)
+                    + (static_cast< size_t >(tile.second) * static_cast< size_t >(gridWidth_)));
 }
 
 std::vector< NodeID >
 PathFinder::GetPath(const glm::vec2& source, const glm::vec2& destination)
 {
-   auto& nodeStart = GetNodeFromPosition(source);
-   auto const& nodeEnd = GetNodeFromPosition(destination);
-
-   // Reset Navigation Graph - default all node states
-   stl::for_each(nodes_, [](auto& node) {
-      node.parentNode_ = -1;
-      node.visited_ = false;
-      node.localCost_ = std::numeric_limits< int32_t >::max();
-      node.globalCost_ = std::numeric_limits< int32_t >::max();
-   });
-
-   // Setup starting conditions
-   Node* nodeCurrent = &nodeStart;
-   nodeStart.localCost_ = 0;
-   nodeStart.globalCost_ =
-      static_cast< int32_t >(glm::distance(nodeStart.position_, nodeEnd.position_));
-
-   // Add start node to not tested list - this will ensure it gets tested.
-   // As the algorithm progresses, newly discovered nodes get added to this
-   // list, and will themselves be tested later
-   std::list< Node* > listNotTestedNodes;
-   listNotTestedNodes.push_back(&nodeStart);
-
-   // if the not tested list contains nodes, there may be better paths
-   // which have not yet been explored. However, we will also stop
-   // searching when we reach the target - there may well be better
-   // paths but this one will do - it wont be the longest.
-   while (!listNotTestedNodes.empty()
-          && *nodeCurrent != nodeEnd) // Find absolutely shortest path // && nodeCurrent != nodeEnd)
+   if (!initialized_ || nodes_.empty())
    {
-      // Sort Untested nodes by global goal, so lowest is first
-      listNotTestedNodes.sort(
-         [](const Node* lhs, const Node* rhs) { return lhs->globalCost_ < rhs->globalCost_; });
+      return {};
+   }
 
-      // Front of listNotTestedNodes is potentially the lowest distance node. Our
-      // list may also contain nodes that have been visited, so ditch these...
-      while (!listNotTestedNodes.empty() && listNotTestedNodes.front()->visited_)
+   const NodeID startID = GetNodeIDFromPosition(source);
+   const NodeID endID = GetNodeIDFromPosition(destination);
+   if (startID == INVALID_NODE || endID == INVALID_NODE || startID == endID)
+   {
+      return {};
+   }
+
+   ++searchGeneration_;
+   if (searchGeneration_ == 0U)
+   {
+      for (auto& node : nodes_)
       {
-         listNotTestedNodes.pop_front();
+         node.searchGeneration_ = 0U;
       }
+      searchGeneration_ = 1U;
+   }
 
-      // ...or abort because there are no valid nodes left to test
-      if (listNotTestedNodes.empty())
+   const auto prepareNode = [this](Node& node) {
+      if (node.searchGeneration_ != searchGeneration_)
+      {
+         node.searchGeneration_ = searchGeneration_;
+         node.parentNode_ = INVALID_NODE;
+         node.visited_ = false;
+         node.localCost_ = std::numeric_limits< float >::max();
+         node.globalCost_ = std::numeric_limits< float >::max();
+      }
+   };
+
+   auto& nodeStart = GetNodeFromID(startID);
+   auto& nodeEnd = GetNodeFromID(endID);
+   prepareNode(nodeStart);
+   prepareNode(nodeEnd);
+
+   nodeStart.localCost_ = 0.0f;
+   nodeStart.globalCost_ = OctileHeuristic(nodeStart.tile_, nodeEnd.tile_);
+
+   using QueueEntry = std::pair< float, NodeID >;
+   std::priority_queue< QueueEntry, std::vector< QueueEntry >, std::greater<> > openSet;
+   openSet.emplace(nodeStart.globalCost_, startID);
+
+   static constexpr std::array< std::pair< int32_t, int32_t >, 8 > DIRECTIONS = {{
+      {1, 0},
+      {-1, 0},
+      {0, 1},
+      {0, -1},
+      {1, 1},
+      {-1, 1},
+      {1, -1},
+      {-1, -1},
+   }};
+
+   while (!openSet.empty())
+   {
+      const auto [curF, currentID] = openSet.top();
+      openSet.pop();
+      (void)curF;
+
+      if (currentID == endID)
       {
          break;
       }
 
-      nodeCurrent = listNotTestedNodes.front();
-      nodeCurrent->visited_ = true; // We only explore a node once
-
-
-      // Check each of this node's neighbours...
-      for (auto const nodeNeighbourID : nodeCurrent->connectedNodes_)
+      auto& nodeCurrent = GetNodeFromID(currentID);
+      if (nodeCurrent.visited_)
       {
-         auto& nodeNeighbour = GetNodeFromID(nodeNeighbourID);
+         continue;
+      }
+      nodeCurrent.visited_ = true;
 
-         // ... and only if the neighbour is not visited and is
-         // not an obstacle, add it to NotTested List
-         if (!nodeNeighbour.visited_ && !nodeNeighbour.occupied_)
+      const int32_t cx = nodeCurrent.tile_.first;
+      const int32_t cy = nodeCurrent.tile_.second;
+
+      for (const auto& [dx, dy] : DIRECTIONS)
+      {
+         const int32_t nx = cx + dx;
+         const int32_t ny = cy + dy;
+         if (nx < 0 || nx >= gridWidth_ || ny < 0 || ny >= gridHeight_)
          {
-            listNotTestedNodes.push_back(&nodeNeighbour);
+            continue;
          }
 
-         // Calculate the neighbours potential lowest parent distance
-         const auto fPossiblyLowerGoal =
-            static_cast< float >(nodeCurrent->localCost_)
-            + glm::distance(nodeCurrent->position_, nodeNeighbour.position_);
-
-         // If choosing to path through this node is a lower distance than what
-         // the neighbour currently has set, update the neighbour to use this node
-         // as the path source, and set its distance scores as necessary
-         if (fPossiblyLowerGoal < static_cast< float >(nodeNeighbour.localCost_))
+         const bool isDiagonal = (dx != 0) && (dy != 0);
+         // Prevent cutting across blocked diagonal corners.
+         if (isDiagonal
+             && (GetNodeFromTile({cx + dx, cy}).occupied_
+                 || GetNodeFromTile({cx, cy + dy}).occupied_))
          {
-            nodeNeighbour.parentNode_ = nodeCurrent->nodeId_;
-            nodeNeighbour.localCost_ = static_cast< int32_t >(fPossiblyLowerGoal);
+            continue;
+         }
 
-            // The best path length to the neighbour being tested has changed, so
-            // update the neighbour's score. The heuristic is used to globally bias
-            // the path algorithm, so it knows if its getting better or worse. At some
-            // point the algo will realise this path is worse and abandon it, and then go
-            // and search along the next best path.
+         auto& nodeNeighbour = GetNodeFromTile({nx, ny});
+         if (nodeNeighbour.occupied_)
+         {
+            continue;
+         }
+
+         prepareNode(nodeNeighbour);
+         if (nodeNeighbour.visited_)
+         {
+            continue;
+         }
+
+         const float stepCost = isDiagonal ? std::numbers::sqrt2_v< float > : 1.0f;
+         const float candidateG = nodeCurrent.localCost_ + stepCost;
+         if (candidateG < nodeNeighbour.localCost_)
+         {
+            nodeNeighbour.parentNode_ = currentID;
+            nodeNeighbour.localCost_ = candidateG;
             nodeNeighbour.globalCost_ =
-               nodeNeighbour.localCost_
-               + static_cast< int32_t >(glm::distance(nodeNeighbour.position_, nodeEnd.position_));
+               candidateG + OctileHeuristic(nodeNeighbour.tile_, nodeEnd.tile_);
+            openSet.emplace(nodeNeighbour.globalCost_, nodeNeighbour.nodeId_);
          }
       }
    }
 
-   std::vector< NodeID > nodePath;
+   if (nodeEnd.searchGeneration_ != searchGeneration_ || nodeEnd.parentNode_ == INVALID_NODE)
+   {
+      return {};
+   }
 
-   // Assume we found the path
-   auto const* currentNode = &nodeEnd;
+   std::vector< NodeID > nodePath;
+   const Node* currentNode = &nodeEnd;
    while (*currentNode != nodeStart)
    {
       nodePath.push_back(currentNode->nodeId_);
-      if (currentNode->parentNode_ != -1)
+      if (currentNode->parentNode_ != INVALID_NODE)
       {
          currentNode = &GetNodeFromID(currentNode->parentNode_);
       }
       else
       {
-         break;
+         return {};
       }
    }
 
    return nodePath;
 }
 
-
 void
 PathFinder::SetObjectOnNode(const Tile& nodeCoords, Object::ID objectID)
 {
-   if (nodeCoords != INVALID_TILE)
+   if (nodeCoords != INVALID_TILE && IsValidTile(nodeCoords))
    {
       auto& nodeFound = GetNodeFromTile(nodeCoords);
       if (stl::find(nodeFound.objectsOnThisNode_, objectID) == nodeFound.objectsOnThisNode_.end())
@@ -255,7 +330,7 @@ PathFinder::SetObjectOnNode(const Tile& nodeCoords, Object::ID objectID)
 void
 PathFinder::SetObjectOffNode(const Tile& nodeCoords, Object::ID objectID)
 {
-   if (nodeCoords != INVALID_TILE)
+   if (nodeCoords != INVALID_TILE && IsValidTile(nodeCoords))
    {
       auto& nodeAtTile = GetNodeFromTile(nodeCoords);
       auto const objectFound = stl::find(nodeAtTile.objectsOnThisNode_, objectID);
@@ -270,20 +345,27 @@ PathFinder::SetObjectOffNode(const Tile& nodeCoords, Object::ID objectID)
 void
 PathFinder::SetNodeOccupied(const Tile& nodeCoords, Object::ID objectID)
 {
-   if (nodeCoords != INVALID_TILE)
+   if (nodeCoords != INVALID_TILE && IsValidTile(nodeCoords))
    {
       auto& nodeAtTile = GetNodeFromTile(nodeCoords);
-      nodeAtTile.occupied_ = true;
-      nodeAtTile.objectsOccupyingThisNode_.push_back(objectID);
-
-      nodesModifiedLastFrame_.insert(nodeAtTile.tile_);
+      if (stl::find(nodeAtTile.objectsOccupyingThisNode_, objectID)
+          == nodeAtTile.objectsOccupyingThisNode_.end())
+      {
+         const bool wasOccupied = nodeAtTile.occupied_;
+         nodeAtTile.occupied_ = true;
+         nodeAtTile.objectsOccupyingThisNode_.push_back(objectID);
+         if (!wasOccupied)
+         {
+            nodesModifiedLastFrame_.insert(nodeAtTile.tile_);
+         }
+      }
    }
 }
 
 void
 PathFinder::SetNodeFreed(const Tile& nodeCoords, Object::ID objectID)
 {
-   if (nodeCoords != INVALID_TILE)
+   if (nodeCoords != INVALID_TILE && IsValidTile(nodeCoords))
    {
       auto& nodeAtTile = GetNodeFromTile(nodeCoords);
 

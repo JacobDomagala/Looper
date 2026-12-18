@@ -217,6 +217,12 @@ Sprite::GetSize() const
    return size_;
 }
 
+glm::vec2
+Sprite::GetEffectiveSize() const
+{
+   return size_ * currentState_.modifiers.scale;
+}
+
 void
 Sprite::SetSize(const glm::vec2& newSize)
 {
@@ -469,15 +475,47 @@ Sprite::ScaleUniformly(const float scaleValue)
 void
 Sprite::ComputeBoundingBox()
 {
-   const auto transformMat =
-      glm::translate(glm::mat4(1.0f), glm::vec3{currentState_.translateVal_, 0.0f})
-      * glm::rotate(glm::mat4(1.0f), currentState_.angle_, {0.0f, 0.0f, 1.0f})
-      * glm::scale(glm::mat4(1.0f), {size_, 1.0f});
+   if (vertices_.size() < 4U)
+   {
+      return;
+   }
+
+   const auto transformMat = ComputeModelMat();
 
    boundingBox_.at(1) = transformMat * glm::vec4(vertices_.at(0).position_, 1.0f);
    boundingBox_.at(2) = transformMat * glm::vec4(vertices_.at(3).position_, 1.0f);
    boundingBox_.at(0) = transformMat * glm::vec4(vertices_.at(1).position_, 1.0f);
    boundingBox_.at(3) = transformMat * glm::vec4(vertices_.at(2).position_, 1.0f);
+}
+
+void
+Sprite::UpdateBoundingBox()
+{
+   ComputeBoundingBox();
+}
+
+SpriteCollisionShape
+Sprite::GetCollisionShape() const
+{
+   if (vertices_.empty())
+   {
+      return {};
+   }
+
+   const Texture* diffuseTexture = GetTexture();
+   const AlphaMask* mask =
+      (diffuseTexture != nullptr && diffuseTexture->GetAlphaMask().IsValid())
+         ? &diffuseTexture->GetAlphaMask()
+         : nullptr;
+
+   return {
+      .position = currentState_.currentPosition_,
+      .size = GetEffectiveSize(),
+      .angle = currentState_.angle_,
+      .uvRect = GetSheetUVRect(),
+      .alpha = currentState_.color_.a,
+      .alphaMask = mask,
+   };
 }
 
 const std::array< glm::vec2, 4 >&

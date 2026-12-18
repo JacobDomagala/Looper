@@ -8,7 +8,12 @@
 #include <unordered_set>
 #include <vector>
 
+#ifdef min
+#undef min
+#endif
+#ifdef max
 #undef max
+#endif
 
 struct TileHash
 {
@@ -35,15 +40,13 @@ struct Node : public Object
    {
    }
 
-   Node(const glm::ivec2& coords, const glm::vec2& posOnMap, NodeID nodeID,
-        std::vector< NodeID > connectedTo = {}, bool occupied = false,
+   Node(const glm::ivec2& coords, const glm::vec2& posOnMap, NodeID nodeID, bool occupied = false,
         std::vector< Object::ID > objectOccupying = {})
       : Object(ObjectType::PATHFINDER_NODE),
         tile_(coords.x, coords.y),
         position_(posOnMap),
         occupied_(occupied),
         nodeId_(nodeID),
-        connectedNodes_(std::move(connectedTo)),
         objectsOccupyingThisNode_(std::move(objectOccupying))
    {
    }
@@ -57,16 +60,15 @@ struct Node : public Object
 
    NodeID nodeId_ = INVALID_NODE;
 
-   // Node which updated this node
+   // A* search scratch fields (lazily reset via searchGeneration_)
    NodeID parentNode_ = INVALID_NODE;
-
-   std::vector< NodeID > connectedNodes_ = {};
-   std::vector< Object::ID > objectsOccupyingThisNode_ = {};
-   std::vector< Object::ID > objectsOnThisNode_ = {};
-
+   uint32_t searchGeneration_ = 0U;
    bool visited_ = false;
-   int32_t localCost_ = std::numeric_limits< int32_t >::max();
-   int32_t globalCost_ = std::numeric_limits< int32_t >::max();
+   float localCost_ = std::numeric_limits< float >::max();
+   float globalCost_ = std::numeric_limits< float >::max();
+
+   std::vector< Object::ID > objectsOccupyingThisNode_;
+   std::vector< Object::ID > objectsOnThisNode_;
 };
 
 inline bool
@@ -88,6 +90,18 @@ class PathFinder
     */
    void
    Initialize(Level* level);
+
+   void
+   InitializeGrid(const glm::ivec2& levelSize, uint32_t tileSize);
+
+   [[nodiscard]] int32_t
+   GetGridWidth() const;
+
+   [[nodiscard]] int32_t
+   GetGridHeight() const;
+
+   [[nodiscard]] uint32_t
+   GetTileSize() const;
 
    /**
     * \brief Initialize Pathfinder. This will not create nodes.
@@ -167,6 +181,12 @@ class PathFinder
    Node&
    GetNodeFromTile(const Tile& tile);
 
+   [[nodiscard]] const Node&
+   GetNodeFromTile(const Tile& tile) const;
+
+   [[nodiscard]] bool
+   IsValidTile(const Tile& tile) const;
+
    /**
     * \brief Get Node from NodeID
     *
@@ -233,7 +253,12 @@ class PathFinder
 
  private:
    bool initialized_ = false;
-   std::vector< Node > nodes_ = {};
+   int32_t gridWidth_ = 0;
+   int32_t gridHeight_ = 0;
+   uint32_t tileSize_ = 32U;
+   glm::ivec2 levelSize_ = {};
+   uint32_t searchGeneration_ = 0U;
+   std::vector< Node > nodes_;
    std::unordered_set< Tile, TileHash > nodesModifiedLastFrame_ = {};
    Level* levelHandle_ = nullptr;
 };

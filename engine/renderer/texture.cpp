@@ -44,6 +44,7 @@ Texture::Destroy()
       vmaDestroyImage(Data::vk_hAllocator, image_.textureImage_, image_.allocation_);
       image_ = {};
    }
+   alphaMask_ = {};
 }
 
 Texture::Texture(TextureType type, std::string_view textureName, TextureID id,
@@ -70,6 +71,11 @@ Texture::CreateTextureImage(const FileManager::ImageData& data, bool deferUpload
    m_format =
       m_type == TextureType::DIFFUSE_MAP ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
    m_mips = static_cast< uint32_t >(std::floor(std::log2(std::max(m_width, m_height)))) + 1;
+
+   if (m_type == TextureType::DIFFUSE_MAP && m_name != "Collision")
+   {
+      alphaMask_ = AlphaMask::FromRgba(data.m_bytes.get(), m_width, m_height);
+   }
 
    image_ = CreateImage(m_width, m_height, m_mips, VK_SAMPLE_COUNT_1_BIT, m_format,
                         VK_IMAGE_TILING_OPTIMAL,
@@ -370,6 +376,12 @@ TextureID
 Texture::GetID() const
 {
    return id_;
+}
+
+const AlphaMask&
+Texture::GetAlphaMask() const
+{
+   return alphaMask_;
 }
 
 void
