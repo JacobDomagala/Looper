@@ -53,6 +53,8 @@ vec3 toneMapFilmic(vec3 color)
 void
 main(void)
 {
+    vec2 duvdx = dFdx(fs_in.fTexCoord);
+    vec2 duvdy = dFdy(fs_in.fTexCoord);
     vec2 uv = fs_in.fTexCoord;
     if (fs_in.fIsAtlas > 0.5)
     {
@@ -60,7 +62,7 @@ main(void)
         vec2 halfTexel = 0.5 / max(texSize, vec2(1.0));
         uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
     }
-    vec4 base = texture(textures[nonuniformEXT(fs_in.fDiffSampl)], uv);
+    vec4 base = textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uv, duvdx, duvdy);
     outColor = fs_in.fColor * base;
     if (fs_in.fExtraSampl > 0)
     {
@@ -88,7 +90,7 @@ main(void)
                     normalUV = clamp(fs_in.fTexCoord, fs_in.fAtlasCell.xy + normHalfTexel,
                                      fs_in.fAtlasCell.zw - normHalfTexel);
                 }
-                vec3 n = texture(textures[nonuniformEXT(fs_in.fNormalSampl - 1)], normalUV).xyz * 2.0 - 1.0;
+                vec3 n = textureGrad(textures[nonuniformEXT(fs_in.fNormalSampl - 1)], normalUV, duvdx, duvdy).xyz * 2.0 - 1.0;
                 float nLen = length(n);
                 n = nLen > 1e-4 ? (n / nLen) : vec3(0.0, 0.0, 1.0);
                 vec2 screenN = n.x * fs_in.fScreenTangent + n.y * fs_in.fScreenBitangent;

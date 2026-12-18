@@ -564,7 +564,7 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
             {
                static_cast< float >(layout_.width),
                static_cast< float >(layout_.height),
-               0.0f,
+               coverageScale,
                0.0f,
             },
       };

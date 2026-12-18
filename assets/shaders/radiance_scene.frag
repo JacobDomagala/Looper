@@ -9,7 +9,7 @@ layout(push_constant) uniform SceneCapturePush
 {
     mat4 prevViewProj;
     vec4 prevCapture;    // prevCoverageScale, prevUvOffset.xy, bounceStrength
-    vec4 lightingExtent;
+    vec4 lightingExtent; // width, height, coverageScale, unused
 } capture;
 
 layout(location = 0) in VS_OUT
@@ -39,6 +39,10 @@ const float WALL_HEIGHT_THRESHOLD = 0.60;
 
 void main()
 {
+    // Compute derivatives before atlas clamping so hardware 2x2 pixel quads never
+    // collapse dFdx/dFdy to zero and strobe MIP levels at atlas borders during camera pans.
+    vec2 duvdx = dFdx(fs_in.fTexCoord);
+    vec2 duvdy = dFdy(fs_in.fTexCoord);
     vec2 uv = fs_in.fTexCoord;
     if (fs_in.fIsAtlas > 0.5)
     {
@@ -46,7 +50,7 @@ void main()
         vec2 halfTexel = 0.5 / max(texSize, vec2(1.0));
         uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
     }
-    vec4 surface = fs_in.fColor * texture(textures[nonuniformEXT(fs_in.fDiffSampl)], uv);
+    vec4 surface = fs_in.fColor * textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uv, duvdx, duvdy);
     if (fs_in.fExtraSampl > 0)
     {
         surface *= texture(textures[nonuniformEXT(fs_in.fExtraSampl - 1)], fs_in.fMaskCoord);
@@ -111,9 +115,21 @@ void main()
         }
     }
 
+    // Smoothly fade radiance strictly within the outer off-screen capture margin so lights
+    // entering or exiting the capture rectangle glide in/out without single-frame popping.
+    float marginUV = 0.5 * (1.0 - 1.0 / max(capture.lightingExtent.z, 1.0));
+    float fadeWidth = min(marginUV * 0.65, 0.15);
+    float borderFade = 1.0;
+    if (fadeWidth > 1e-4)
+    {
+        vec2 captureUV = gl_FragCoord.xy / max(capture.lightingExtent.xy, vec2(1.0));
+        float edgeDist = min(min(captureUV.x, 1.0 - captureUV.x), min(captureUV.y, 1.0 - captureUV.y));
+        borderFade = smoothstep(0.0, fadeWidth, edgeDist);
+    }
+
     // Preserve authored opacity: non-blocking emitters (effectiveOpacity == 0) add radiance
     // without casting shadows or overwriting underlying surfaces.
     float outAlpha = effectiveOpacity * surface.a;
-    outScene = vec4(surface.rgb * (emission + bounceRadiance) * surface.a, outAlpha);
+    outScene = vec4(surface.rgb * (emission + bounceRadiance) * borderFade * surface.a, outAlpha);
     outHeight = outAlpha > 0.001 ? occlusionHeight : 0.0;
 }
