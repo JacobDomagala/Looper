@@ -167,6 +167,15 @@ class TextureLibrary
    [[nodiscard]] static bool
    HasTexture(const std::string& textureName);
 
+   [[nodiscard]] static std::string
+   GetCachedNormalMapPath(const std::string& diffuseName);
+
+   static void
+   CacheNormalMapPath(const std::string& diffuseName, std::string normalPath);
+
+   [[nodiscard]] static bool
+   HasCachedNormalMapPath(const std::string& diffuseName);
+
    static void
    Clear();
 
@@ -180,7 +189,9 @@ class TextureLibrary
 
  private:
    static inline std::unordered_map< std::string, Texture > s_loadedTextures = {};
+   static inline std::vector< Texture* > texturesById_ = {};
    static inline std::vector< std::pair< VkImageView, VkSampler > > viewSamplerPairs_ = {};
+   static inline std::unordered_map< std::string, std::string > normalMapPathCache_ = {};
    static inline TextureID currentID_ = 0;
 };
 

@@ -15,6 +15,11 @@ namespace looper::renderer {
 std::string
 ResolveNormalMapPath(const std::string& diffuseName)
 {
+   if (TextureLibrary::HasCachedNormalMapPath(diffuseName))
+   {
+      return TextureLibrary::GetCachedNormalMapPath(diffuseName);
+   }
+
    const std::filesystem::path diffusePath(diffuseName);
    const auto extension = diffusePath.extension().string();
    const auto stem = diffusePath.stem().string();
@@ -38,7 +43,9 @@ ResolveNormalMapPath(const std::string& diffuseName)
    const auto found = std::ranges::find_if(candidates, [](const auto& candidate) {
       return TextureLibrary::HasTexture(candidate) || std::filesystem::exists(IMAGES_DIR / candidate);
    });
-   return found != candidates.end() ? *found : std::string{};
+   auto resolved = found != candidates.end() ? *found : std::string{};
+   TextureLibrary::CacheNormalMapPath(diffuseName, resolved);
+   return resolved;
 }
 
 namespace {
