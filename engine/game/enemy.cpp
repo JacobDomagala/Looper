@@ -141,8 +141,7 @@ Enemy::SetTargetShootPosition(const glm::vec2& targetPosition)
 {
    auto const playerSize = appHandle_->GetPlayer().GetSize();
 
-   std::random_device rd;
-   std::mt19937 mt(rd());
+   thread_local std::mt19937 mt(std::random_device{}());
    std::uniform_real_distribution< double > dist(1.0, 10.0);
 
    // compute small offset value which simulates the 'aim wiggle'

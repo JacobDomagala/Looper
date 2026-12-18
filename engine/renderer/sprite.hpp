@@ -188,6 +188,9 @@ class Sprite
    void
    ComputeBoundingBox();
 
+   void
+   ComputeBoundingBox(const glm::mat4& transformMat);
+
    struct State
    {
       // color of sprite (default is white)
@@ -220,9 +223,10 @@ class Sprite
    // width and height
    glm::vec2 size_ = {};
    bool changed_ = false;
+   bool hasVertices_ = false;
    RenderInfo renderInfo_ = {};
 
-   std::vector< renderer::Vertex > vertices_ = {};
+   std::array< renderer::Vertex, VERTICES_PER_SPRITE > vertices_ = {};
    std::array< glm::vec2, 4 > boundingBox_ = {};
 };
 

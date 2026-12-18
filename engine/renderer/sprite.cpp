@@ -7,6 +7,7 @@
 #include "vulkan_common.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <glm/gtx/transform.hpp>
 
@@ -81,9 +82,18 @@ Sprite::ClearData() const
 glm::mat4
 Sprite::ComputeModelMat() const
 {
-   return glm::translate(glm::mat4(1.0f), glm::vec3{currentState_.translateVal_, 0.0f})
-          * glm::rotate(glm::mat4(1.0f), currentState_.angle_, {0.0f, 0.0f, 1.0f})
-          * glm::scale(glm::mat4(1.0f), {size_ * currentState_.modifiers.scale, 1.0f});
+   const float c = std::cos(currentState_.angle_);
+   const float s = std::sin(currentState_.angle_);
+   const glm::vec2 effSize = size_ * currentState_.modifiers.scale;
+
+   glm::mat4 model(1.0f);
+   model[0][0] = c * effSize.x;
+   model[0][1] = s * effSize.x;
+   model[1][0] = -s * effSize.y;
+   model[1][1] = c * effSize.y;
+   model[3][0] = currentState_.translateVal_.x;
+   model[3][1] = currentState_.translateVal_.y;
+   return model;
 }
 
 void
@@ -135,27 +145,28 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
         x (3) [-0.5f, -0.5f]    |     x (2) [0.5f, -0.5f]
 
    */
-   vertices_ = std::vector< renderer::Vertex >{
-      {
+   vertices_ = {
+      renderer::Vertex{
          .position_ = glm::vec3{-0.5f, 0.5f, LAYERS.at(renderLayer)},
          .texCoordsDraw_ = glm::vec3{0.0f, 0.0f, 1.0f},
       },
-      {
+      renderer::Vertex{
          .position_ = glm::vec3{0.5f, 0.5f, LAYERS.at(renderLayer)},
          .texCoordsDraw_ = glm::vec3{1.0f, 0.0f, 1.0f},
       },
-      {
+      renderer::Vertex{
          .position_ = glm::vec3(0.5f, -0.5f, LAYERS.at(renderLayer)),
          .texCoordsDraw_ = glm::vec3{1.0f, 1.0f, 1.0f},
       },
-      {
+      renderer::Vertex{
          .position_ = glm::vec3{-0.5f, -0.5f, LAYERS.at(renderLayer)},
          .texCoordsDraw_ = glm::vec3{0.0f, 1.0f, 1.0f},
       },
    };
+   hasVertices_ = true;
 
    const auto transformMat = ComputeModelMat();
-   ComputeBoundingBox();
+   ComputeBoundingBox(transformMat);
 
    textures_ = {
       TextureLibrary::GetTexture(fileName)->GetID(),
@@ -202,7 +213,7 @@ Sprite::Render()
    if (changed_)
    {
       const auto transformMat = ComputeModelMat();
-      ComputeBoundingBox();
+      ComputeBoundingBox(transformMat);
 
       renderer::SubmitMeshData(static_cast< uint32_t >(renderInfo_.idx), textures_, transformMat,
                                currentState_.color_, currentState_.lighting,
@@ -482,12 +493,21 @@ Sprite::ScaleUniformly(const float scaleValue)
 void
 Sprite::ComputeBoundingBox()
 {
-   if (vertices_.size() < 4U)
+   if (!hasVertices_)
    {
       return;
    }
 
-   const auto transformMat = ComputeModelMat();
+   ComputeBoundingBox(ComputeModelMat());
+}
+
+void
+Sprite::ComputeBoundingBox(const glm::mat4& transformMat)
+{
+   if (!hasVertices_)
+   {
+      return;
+   }
 
    boundingBox_.at(1) = transformMat * glm::vec4(vertices_.at(0).position_, 1.0f);
    boundingBox_.at(2) = transformMat * glm::vec4(vertices_.at(3).position_, 1.0f);
@@ -504,7 +524,7 @@ Sprite::UpdateBoundingBox()
 SpriteCollisionShape
 Sprite::GetCollisionShape() const
 {
-   if (vertices_.empty())
+   if (!hasVertices_)
    {
       return {};
    }

@@ -1013,9 +1013,9 @@ MeshDeleted(const RenderInfo& renderInfo)
 }
 
 RenderInfo
-MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_in,
-           const glm::mat4& modelMat, const glm::vec4& color, const LightingMaterial& material,
-           const SpriteSheetFrame& sheetFrame)
+MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
+           const TextureIDs& textures_in, const glm::mat4& modelMat, const glm::vec4& color,
+           const LightingMaterial& material, const SpriteSheetFrame& sheetFrame)
 {
    auto* renderData = &Data::renderData_[boundApplication_];
    // convert from depth value to render layer
