@@ -22,11 +22,20 @@ layout(location = 0) in VS_OUT
     flat float fIsAtlas;
     flat int fDiffSampl;
     flat int fExtraSampl;
+    flat int fHeightSampl;
     flat vec4 fEmissionOpacity;
     flat float fReceivesLight;
 } fs_in;
 
 layout(location = 0) out vec4 outScene;
+layout(location = 1) out float outHeight;
+
+// Calibrated to the linear Relay height-map range:
+// <= 0.45: ground, sidewalks, curbs, grates, door tracks, and flush floor clutter (never blocks light)
+// 0.45..0.68: low and medium props (cast short 2.5D contact shadows without blocking distant lights)
+// >= 0.68: full walls, containers, and tall structures (block light completely at all distances)
+const float FLOOR_HEIGHT_THRESHOLD = 0.45;
+const float WALL_HEIGHT_THRESHOLD = 0.68;
 
 void main()
 {
@@ -48,18 +57,62 @@ void main()
     if (surface.a <= 0.001 || (opacity <= 0.001 && !hasEmission))
         discard;
 
+    float effectiveOpacity = opacity;
+    float occlusionHeight = 0.0;
+    if (opacity > 0.001)
+    {
+        if (fs_in.fHeightSampl > 0)
+        {
+            vec2 heightUV = uv;
+            if (fs_in.fIsAtlas > 0.5)
+            {
+                vec2 hSize = vec2(textureSize(textures[nonuniformEXT(fs_in.fHeightSampl - 1)], 0));
+                vec2 hHalfTexel = 0.5 / max(hSize, vec2(1.0));
+                heightUV = clamp(fs_in.fTexCoord, fs_in.fAtlasCell.xy + hHalfTexel,
+                                 fs_in.fAtlasCell.zw - hHalfTexel);
+            }
+            float rawHeight = texture(textures[nonuniformEXT(fs_in.fHeightSampl - 1)], heightUV).r;
+            if (rawHeight <= FLOOR_HEIGHT_THRESHOLD)
+            {
+                effectiveOpacity = 0.0;
+                occlusionHeight = 0.0;
+            }
+            else if (opacity >= 0.99)
+            {
+                // Explicitly authored 100% solid structures (e.g., full buildings) block at full height.
+                occlusionHeight = 1.0;
+            }
+            else
+            {
+                occlusionHeight = clamp((rawHeight - FLOOR_HEIGHT_THRESHOLD)
+                                            / (WALL_HEIGHT_THRESHOLD - FLOOR_HEIGHT_THRESHOLD),
+                                        0.0, 1.0);
+            }
+        }
+        else
+        {
+            // Sprites without a height map retain full-height 2D occlusion.
+            occlusionHeight = 1.0;
+        }
+    }
+
+    if (effectiveOpacity <= 0.001 && !hasEmission)
+        discard;
+
     vec3 bounceRadiance = vec3(0.0);
-    if (capture.prevCapture.w > 0.001 && opacity > 0.001 && fs_in.fReceivesLight > 0.5)
+    if (capture.prevCapture.w > 0.001 && effectiveOpacity > 0.001 && fs_in.fReceivesLight > 0.5)
     {
         vec2 prevUV = fs_in.fPrevLightUV;
         if (all(greaterThanEqual(prevUV, vec2(0.0))) && all(lessThanEqual(prevUV, vec2(1.0))))
         {
             vec3 prevLight = max(texture(historyIrradiance, prevUV).rgb, vec3(0.0));
-            bounceRadiance = capture.prevCapture.w * prevLight * opacity;
+            bounceRadiance = capture.prevCapture.w * prevLight * effectiveOpacity;
         }
     }
 
-    // Preserve authored opacity: non-blocking emitters (opacity == 0) add radiance
+    // Preserve authored opacity: non-blocking emitters (effectiveOpacity == 0) add radiance
     // without casting shadows or overwriting underlying surfaces.
-    outScene = vec4(surface.rgb * (emission + bounceRadiance) * surface.a, opacity * surface.a);
+    float outAlpha = effectiveOpacity * surface.a;
+    outScene = vec4(surface.rgb * (emission + bounceRadiance) * surface.a, outAlpha);
+    outHeight = outAlpha > 0.001 ? occlusionHeight : 0.0;
 }

@@ -40,10 +40,13 @@ class GraphicsPipelineBuilder
       depthStencil_.depthBoundsTestEnable = VK_FALSE;
       depthStencil_.stencilTestEnable = VK_FALSE;
 
-      colorBlendAttachment_.colorWriteMask = VkColorComponentFlags{VK_COLOR_COMPONENT_R_BIT}
-                                             | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT
-                                             | VK_COLOR_COMPONENT_A_BIT;
-      colorBlendAttachment_.blendEnable = VK_FALSE;
+      VkPipelineColorBlendAttachmentState defaultBlend = {};
+      defaultBlend.colorWriteMask = VkColorComponentFlags{VK_COLOR_COMPONENT_R_BIT}
+                                    | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT
+                                    | VK_COLOR_COMPONENT_A_BIT;
+      defaultBlend.blendEnable = VK_FALSE;
+      colorBlendAttachments_.push_back(defaultBlend);
+      colorFormats_.push_back(VK_FORMAT_UNDEFINED);
    }
 
    GraphicsPipelineBuilder&
@@ -108,20 +111,29 @@ class GraphicsPipelineBuilder
                  VkBlendFactor srcAlpha = VK_BLEND_FACTOR_ONE,
                  VkBlendFactor dstAlpha = VK_BLEND_FACTOR_ZERO)
    {
-      colorBlendAttachment_.blendEnable = VK_TRUE;
-      colorBlendAttachment_.srcColorBlendFactor = srcColor;
-      colorBlendAttachment_.dstColorBlendFactor = dstColor;
-      colorBlendAttachment_.colorBlendOp = VK_BLEND_OP_ADD;
-      colorBlendAttachment_.srcAlphaBlendFactor = srcAlpha;
-      colorBlendAttachment_.dstAlphaBlendFactor = dstAlpha;
-      colorBlendAttachment_.alphaBlendOp = VK_BLEND_OP_ADD;
+      auto& attachment = colorBlendAttachments_.at(0);
+      attachment.blendEnable = VK_TRUE;
+      attachment.srcColorBlendFactor = srcColor;
+      attachment.dstColorBlendFactor = dstColor;
+      attachment.colorBlendOp = VK_BLEND_OP_ADD;
+      attachment.srcAlphaBlendFactor = srcAlpha;
+      attachment.dstAlphaBlendFactor = dstAlpha;
+      attachment.alphaBlendOp = VK_BLEND_OP_ADD;
       return *this;
    }
 
    GraphicsPipelineBuilder&
    SetBlendDisabled()
    {
-      colorBlendAttachment_.blendEnable = VK_FALSE;
+      colorBlendAttachments_.at(0).blendEnable = VK_FALSE;
+      return *this;
+   }
+
+   GraphicsPipelineBuilder&
+   AddColorAttachment(VkFormat format, const VkPipelineColorBlendAttachmentState& blendState)
+   {
+      colorFormats_.push_back(format);
+      colorBlendAttachments_.push_back(blendState);
       return *this;
    }
 
@@ -135,7 +147,7 @@ class GraphicsPipelineBuilder
    GraphicsPipelineBuilder&
    SetColorFormat(VkFormat format)
    {
-      colorFormat_ = format;
+      colorFormats_.at(0) = format;
       return *this;
    }
 
@@ -180,8 +192,8 @@ class GraphicsPipelineBuilder
       colorBlending.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
       colorBlending.logicOpEnable = VK_FALSE;
       colorBlending.logicOp = VK_LOGIC_OP_COPY;
-      colorBlending.attachmentCount = 1;
-      colorBlending.pAttachments = &colorBlendAttachment_;
+      colorBlending.attachmentCount = static_cast< uint32_t >(colorBlendAttachments_.size());
+      colorBlending.pAttachments = colorBlendAttachments_.data();
 
       VkPipelineDynamicStateCreateInfo dynamicState = {};
       dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
@@ -190,8 +202,8 @@ class GraphicsPipelineBuilder
 
       VkPipelineRenderingCreateInfo renderingInfo = {};
       renderingInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-      renderingInfo.colorAttachmentCount = 1;
-      renderingInfo.pColorAttachmentFormats = &colorFormat_;
+      renderingInfo.colorAttachmentCount = static_cast< uint32_t >(colorFormats_.size());
+      renderingInfo.pColorAttachmentFormats = colorFormats_.data();
       renderingInfo.depthAttachmentFormat = depthFormat_;
 
       VkGraphicsPipelineCreateInfo pipelineInfo = {};
@@ -232,9 +244,9 @@ class GraphicsPipelineBuilder
    VkPipelineRasterizationStateCreateInfo rasterizer_ = {};
    VkPipelineMultisampleStateCreateInfo multisampling_ = {};
    VkPipelineDepthStencilStateCreateInfo depthStencil_ = {};
-   VkPipelineColorBlendAttachmentState colorBlendAttachment_ = {};
+   std::vector< VkPipelineColorBlendAttachmentState > colorBlendAttachments_;
    std::vector< VkDynamicState > dynamicStates_;
-   VkFormat colorFormat_ = VK_FORMAT_UNDEFINED;
+   std::vector< VkFormat > colorFormats_;
    VkFormat depthFormat_ = VK_FORMAT_UNDEFINED;
    VkPipelineLayout layout_ = VK_NULL_HANDLE;
 };

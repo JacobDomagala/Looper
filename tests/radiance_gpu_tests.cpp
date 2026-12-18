@@ -882,11 +882,15 @@ try
    vulkan12Features.descriptorBindingSampledImageUpdateAfterBind = VK_TRUE;
    vulkan12Features.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
 
+   VkPhysicalDeviceFeatures deviceFeatures = {};
+   deviceFeatures.independentBlend = VK_TRUE;
+
    VkDeviceCreateInfo deviceInfo = {};
    deviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
    deviceInfo.pNext = &vulkan12Features;
    deviceInfo.queueCreateInfoCount = 1;
    deviceInfo.pQueueCreateInfos = &queueInfo;
+   deviceInfo.pEnabledFeatures = &deviceFeatures;
    vk_check_error(vkCreateDevice(Data::vk_physicalDevice, &deviceInfo, nullptr, &Data::vk_device),
                   "Create test device");
    vkGetDeviceQueue(Data::vk_device, family, 0, &Data::vk_graphicsQueue);

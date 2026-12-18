@@ -40,6 +40,7 @@ layout(location = 0) out VS_OUT
     flat float fIsAtlas;
     flat int fDiffSampl;
     flat int fExtraSampl;
+    flat int fHeightSampl;
     flat vec4 fEmissionOpacity;
     flat float fReceivesLight;
 } vs_out;
@@ -92,6 +93,8 @@ void main()
     vs_out.fReceivesLight = receivesLight;
     vs_out.fDiffSampl = int(cur.texSamples.x);
     vs_out.fExtraSampl = int(cur.texSamples.y);
+    uint packedExtraMaps = uint(max(cur.texSamples.z, 0.0) + 0.5);
+    vs_out.fHeightSampl = int((packedExtraMaps >> 12u) & 0xFFFu);
 
     mat4 mvp = ubo.u_viewProjMat * cur.modelMat;
     float coverageScale = max(ubo.u_lighting.w, 1.0);

@@ -7,10 +7,28 @@ layout(set = 0, binding = 0) uniform sampler2D scene;
 layout(set = 0, binding = 1) uniform sampler2D upperCascade;
 layout(rgba16f, set = 0, binding = 2) writeonly uniform image2D currentCascade;
 layout(set = 0, binding = 3) uniform sampler2D distanceField;
+layout(set = 0, binding = 6) uniform sampler2D heightField;
+
+const float FULL_WALL_HEIGHT = 0.95;
+const float MAX_PROP_SHADOW_TEXELS = 42.0;
+
+// 2.5D height-aware occlusion:
+// - Full walls / buildings (h >= 0.95) block at all distances.
+// - Medium props cast crisp local contact shadows proportional to h^2 and fade
+//   smoothly with distance from the probe so distant lights shine over them.
+float heightBlockingFactor(float h, float distFromProbe)
+{
+    if (h >= FULL_WALL_HEIGHT)
+        return 1.0;
+    if (h <= 0.001)
+        return 0.0;
+    float maxReach = mix(4.0, MAX_PROP_SHADOW_TEXELS, h * h);
+    return 1.0 - smoothstep(maxReach * 0.45, maxReach, distFromProbe);
+}
 
 // Trace exact segment [startPos, endPos] using R16F SDF jumps in empty space
 // and integer Amanatides-Woo DDA with Beer-Lambert integration near geometry.
-vec4 traceSegment(vec2 startPos, vec2 endPos, bool startInBounds, float startSafeJump)
+vec4 traceSegment(vec2 startPos, vec2 endPos, float startDist, bool startInBounds, float startSafeJump)
 {
     vec2 delta = endPos - startPos;
     float segLen = length(delta);
@@ -107,18 +125,23 @@ vec4 traceSegment(vec2 startPos, vec2 endPos, bool startInBounds, float startSaf
         if (dist <= 0.5 && dt > 1e-5)
         {
             vec4 hit = texelFetch(scene, cell, 0);
-            if (hit.a >= 0.999)
-            {
-                result.rgb += result.a * hit.rgb;
-                result.a = 0.0;
-                break;
-            }
             if (hit.a > 0.001)
             {
-                // Exact isotropic Beer-Lambert attenuation & homogeneous emission over chord dt.
-                float cellTrans = pow(max(1.0 - hit.a, 0.0), dt);
-                result.rgb += result.a * hit.rgb * ((1.0 - cellTrans) / hit.a);
-                result.a *= cellTrans;
+                float cellHeight = texelFetch(heightField, cell, 0).r;
+                float effAlpha = hit.a * heightBlockingFactor(cellHeight, startDist + t + 0.5 * dt);
+                if (effAlpha >= 0.999)
+                {
+                    result.rgb += result.a * hit.rgb;
+                    result.a = 0.0;
+                    break;
+                }
+                if (effAlpha > 0.001)
+                {
+                    // Exact isotropic Beer-Lambert attenuation & homogeneous emission over chord dt.
+                    float cellTrans = pow(max(1.0 - effAlpha, 0.0), dt);
+                    result.rgb += result.a * hit.rgb * ((1.0 - cellTrans) / hit.a);
+                    result.a *= cellTrans;
+                }
             }
             else if (any(greaterThan(hit.rgb, vec3(0.0))))
             {
@@ -172,7 +195,7 @@ void main()
     if (params.cascade + 1 >= params.cascadeCount)
     {
         float segLen = cascadeIntervalLength(params.cascade);
-        vec4 topResult = traceSegment(startPos, startPos + dir * segLen, startInBounds, safeEmptyRadius);
+        vec4 topResult = traceSegment(startPos, startPos + dir * segLen, startDist, startInBounds, safeEmptyRadius);
         imageStore(currentCascade, pixel, topResult);
         return;
     }
@@ -186,8 +209,12 @@ void main()
             vec4 startHit = texelFetch(scene, startCell, 0);
             if (startHit.a >= 0.999)
             {
-                imageStore(currentCascade, pixel, vec4(startHit.rgb, 0.0));
-                return;
+                float startHeight = texelFetch(heightField, startCell, 0).r;
+                if (startHit.a * heightBlockingFactor(startHeight, startDist) >= 0.999)
+                {
+                    imageStore(currentCascade, pixel, vec4(startHit.rgb, 0.0));
+                    return;
+                }
             }
         }
     }
@@ -283,7 +310,7 @@ void main()
 
             for (int i = 0; i < 4; ++i)
             {
-                vec4 nearSeg = traceSegment(startPos, upperPos[i] + childOffset, startInBounds, safeEmptyRadius);
+                vec4 nearSeg = traceSegment(startPos, upperPos[i] + childOffset, startDist, startInBounds, safeEmptyRadius);
                 if (nearSeg.a > 0.001)
                 {
                     vec4 farSeg = texelFetch(upperCascade, childTile + q[i], 0);
@@ -307,7 +334,7 @@ void main()
 
         for (int i = 0; i < 4; ++i)
         {
-            vec4 nearSeg = traceSegment(startPos, upperPos[i] + dirOffset, startInBounds, safeEmptyRadius);
+            vec4 nearSeg = traceSegment(startPos, upperPos[i] + dirOffset, startDist, startInBounds, safeEmptyRadius);
             if (nearSeg.a > 0.001)
             {
                 vec4 farSeg = 0.25 * (
