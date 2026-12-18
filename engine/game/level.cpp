@@ -105,6 +105,37 @@ PreloadLevelTextures(const nlohmann::json& json)
    renderer::TextureLibrary::PreloadTextures(requests);
 }
 
+struct SmallObjectIdSet
+{
+   bool
+   InsertIfAbsent(Object::ID id)
+   {
+      for (size_t i = 0; i < inlineCount_; ++i)
+      {
+         if (inlineIds_.at(i) == id)
+         {
+            return false;
+         }
+      }
+      if (inlineCount_ < inlineIds_.size())
+      {
+         inlineIds_.at(inlineCount_++) = id;
+         return true;
+      }
+      if (std::ranges::find(overflow_, id) != overflow_.end())
+      {
+         return false;
+      }
+      overflow_.push_back(id);
+      return true;
+   }
+
+ private:
+   std::array< Object::ID, 16 > inlineIds_ = {};
+   size_t inlineCount_ = 0;
+   std::vector< Object::ID > overflow_;
+};
+
 } // namespace
 
 void
@@ -261,7 +292,7 @@ Level::Load(Application* context, const std::string& pathToLevel)
          auto& gameObject = objects_.at(i);
          gameObject.Setup(context, glm::vec2{position.at(0), position.at(1)},
                           glm::ivec2(size.at(0), size.at(1)), texture, ObjectType::OBJECT,
-                          object.at("render_layer"));
+                          object.at("render_layer"), false);
          objectToIdx_[gameObject.GetID()] = i;
          gameObject.SetName(name);
          if (const auto rotation = object.at("rotation").get< float >(); rotation != 0.0f)
@@ -280,7 +311,7 @@ Level::Load(Application* context, const std::string& pathToLevel)
          {
             gameObject.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
          }
-         gameObject.SetHasCollision(object.at("has collision"));
+         gameObject.SetHasCollision(object.at("has collision"), false);
          gameObject.SyncCollision();
       }
    }
@@ -803,7 +834,7 @@ Level::IsCircleBlocked(const glm::vec2& center, float radius) const
    const int32_t maxY =
       std::clamp(static_cast< int32_t >(std::floor((center.y + radius) / tileF)), 0, maxTileY);
 
-   std::vector< Object::ID > tested;
+   SmallObjectIdSet tested;
    for (int32_t ty = minY; ty <= maxY; ++ty)
    {
       for (int32_t tx = minX; tx <= maxX; ++tx)
@@ -816,11 +847,10 @@ Level::IsCircleBlocked(const glm::vec2& center, float radius) const
 
          for (const auto objectID : node.objectsOccupyingThisNode_)
          {
-            if (std::ranges::find(tested, objectID) != tested.end())
+            if (!tested.InsertIfAbsent(objectID))
             {
                continue;
             }
-            tested.push_back(objectID);
 
             const auto& object = GetGameObjectRef(objectID);
             if (object.GetHasCollision()
@@ -860,7 +890,7 @@ Level::IsShapeBlocked(const SpriteCollisionShape& shape, Object::ID ignoreObject
    const int32_t maxY =
       std::clamp(static_cast< int32_t >(std::floor(worldMax.y / tileF)), 0, maxTileY);
 
-   std::vector< Object::ID > tested;
+   SmallObjectIdSet tested;
    for (int32_t ty = minY; ty <= maxY; ++ty)
    {
       for (int32_t tx = minX; tx <= maxX; ++tx)
@@ -873,11 +903,10 @@ Level::IsShapeBlocked(const SpriteCollisionShape& shape, Object::ID ignoreObject
 
          for (const auto objectID : node.objectsOccupyingThisNode_)
          {
-            if (objectID == ignoreObjectID || std::ranges::find(tested, objectID) != tested.end())
+            if (objectID == ignoreObjectID || !tested.InsertIfAbsent(objectID))
             {
                continue;
             }
-            tested.push_back(objectID);
 
             const auto& object = GetGameObjectRef(objectID);
             if (object.GetHasCollision()
@@ -1247,25 +1276,24 @@ Level::DeleteObject(Object::ID deletedObject)
       }
       break;
       case ObjectType::OBJECT: {
-         auto const objectIter = stl::find_if(objects_, [deletedObject](const auto& object) {
-            return object.GetID() == deletedObject;
-         });
+         const auto idxIt = objectToIdx_.find(deletedObject);
 
          utils::Assert(
-            objectIter != objects_.end(),
+            idxIt != objectToIdx_.end(),
             fmt::format("Level: Trying to delete an object that doesn't exist! Object type: {}",
                         Object::GetTypeString(deletedObject)));
 
-         objectIter->GetSprite().ClearData();
+         const size_t deletedIdx = idxIt->second;
+         auto& deletedObj = objects_.at(deletedIdx);
+         deletedObj.GetSprite().ClearData();
 
-         if (objectIter != objects_.end() - 1)
+         objectToIdx_.erase(idxIt);
+         if (deletedIdx + 1U < objects_.size())
          {
-            const auto deletedIdx = objectToIdx_.at(deletedObject);
-            objectToIdx_.erase(deletedObject);
             objectToIdx_.at(objects_.back().GetID()) = deletedIdx;
 
             // Don't call erase
-            std::iter_swap(objectIter, objects_.end() - 1);
+            std::swap(deletedObj, objects_.back());
          }
 
          objects_.pop_back();
@@ -1573,8 +1601,7 @@ Level::GetGameObjectOnLocationAndLayer(const glm::vec2& screenPosition, int32_t 
 void
 Level::RenderPathfinder(bool render)
 {
-   render ? background_.SetTextureID(renderer::TextureType::MASK_MAP, collisionTexture_)
-          : background_.SetTextureID(renderer::TextureType::MASK_MAP, baseTexture_);
+   background_.SetTextureID(renderer::TextureType::MASK_MAP, render ? collisionTexture_ : -1);
 }
 
 void

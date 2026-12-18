@@ -3,6 +3,7 @@
 #include "types.hpp"
 #include "vulkan_common.hpp"
 
+#include <array>
 #include <glm/glm.hpp>
 #include <vector>
 #include <vulkan/vulkan.h>
@@ -37,8 +38,8 @@ void
 MeshDeleted(const RenderInfo& renderInfo);
 
 [[nodiscard]] RenderInfo
-MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_in,
-           const glm::mat4& modelMat, const glm::vec4& color,
+MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
+           const TextureIDs& textures_in, const glm::mat4& modelMat, const glm::vec4& color,
            const LightingMaterial& material = {}, const SpriteSheetFrame& sheetFrame = {});
 
 void

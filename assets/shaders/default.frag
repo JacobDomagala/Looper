@@ -8,9 +8,7 @@ layout(set = 0, binding = 4) uniform sampler2D irradianceDirX;
 layout(set = 0, binding = 5) uniform sampler2D irradianceDirY;
 layout(set = 0, binding = 0) uniform UniformBufferObject
 {
-    mat4 projection;
-    mat4 view;
-    vec4 cameraPosition;
+    mat4 viewProj;
     vec4 lighting; // enabled, ambient, intensity, coverage scale
     vec4 viewport; // width, height, lighting capture UV offset
 } ubo;
@@ -63,8 +61,11 @@ main(void)
         uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
     }
     vec4 base = texture(textures[nonuniformEXT(fs_in.fDiffSampl)], uv);
-    vec4 mask = texture(textures[nonuniformEXT(fs_in.fExtraSampl)], fs_in.fMaskCoord);
-    outColor = fs_in.fColor * base * mask;
+    outColor = fs_in.fColor * base;
+    if (fs_in.fExtraSampl > 0)
+    {
+        outColor *= texture(textures[nonuniformEXT(fs_in.fExtraSampl - 1)], fs_in.fMaskCoord);
+    }
     if (outColor.a <= 0.001)
         discard;
     if (ubo.lighting.x > 0.5)

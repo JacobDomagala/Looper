@@ -202,6 +202,8 @@ class EditorGUI : public InputListener
    std::unordered_map< std::string, std::vector< Object::ID > > groups_ = {};
    std::vector< std::string > groupNames_ = {"Create New", "Default"};
    std::string selectedGroup_ = "";
+   std::string filterType_ = "All";
+   std::string filterGroup_ = "All";
 
    friend class Editor;
 };

@@ -19,6 +19,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include <algorithm>
 #include <cstdint>
 
 
@@ -35,15 +36,9 @@ EditorGUI::UpdateBuffers()
       return;
    }
 
-   // Note: Alignment is done inside buffer creation
-   const VkDeviceSize vertexBufferSize =
-      static_cast< uint32_t >(imDrawData->TotalVtxCount) * sizeof(ImDrawVert);
-   const VkDeviceSize indexBufferSize =
-      static_cast< uint32_t >(imDrawData->TotalIdxCount) * sizeof(ImDrawIdx);
-
    const auto currentFrame = renderer::Data::currentFrame_;
 
-   // Vertex buffer
+   // Vertex buffer (grow geometrically so UI changes do not recreate every few vertices)
    auto& vertexBuffer = renderer::EditorData::vertexBuffer_.at(currentFrame);
    auto& vertexCount = renderer::EditorData::vertexCount_.at(currentFrame);
    if ((vertexBuffer.buffer_ == VK_NULL_HANDLE) || (vertexCount < imDrawData->TotalVtxCount))
@@ -54,9 +49,14 @@ EditorGUI::UpdateBuffers()
          vertexBuffer.Destroy();
       }
 
+      const int32_t newVertexCapacity =
+         std::max< int32_t >((imDrawData->TotalVtxCount * 3) / 2, 4096);
+      const VkDeviceSize vertexBufferSize =
+         static_cast< VkDeviceSize >(newVertexCapacity) * sizeof(ImDrawVert);
       vertexBuffer = renderer::Buffer::CreateBuffer(
-         vertexBufferSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
-      vertexCount = imDrawData->TotalVtxCount;
+         vertexBufferSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+      vertexCount = newVertexCapacity;
       vertexBuffer.Map();
    }
 
@@ -71,9 +71,14 @@ EditorGUI::UpdateBuffers()
          indexBuffer.Destroy();
       }
 
+      const int32_t newIndexCapacity =
+         std::max< int32_t >((imDrawData->TotalIdxCount * 3) / 2, 8192);
+      const VkDeviceSize indexBufferSize =
+         static_cast< VkDeviceSize >(newIndexCapacity) * sizeof(ImDrawIdx);
       indexBuffer = renderer::Buffer::CreateBuffer(
-         indexBufferSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
-      indexCount = imDrawData->TotalIdxCount;
+         indexBufferSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
+         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+      indexCount = newIndexCapacity;
       indexBuffer.Map();
    }
 
@@ -90,10 +95,6 @@ EditorGUI::UpdateBuffers()
       vtxDst += cmd_list->VtxBuffer.Size;
       idxDst += cmd_list->IdxBuffer.Size;
    }
-
-   // Flush to make writes visible to GPU
-   vertexBuffer.Flush();
-   indexBuffer.Flush();
 }
 
 void
@@ -142,6 +143,7 @@ EditorGUI::Render(VkCommandBuffer commandBuffer)
    vkCmdBindIndexBuffer(commandBuffer, renderer::EditorData::indexBuffer_.at(currentFrame).buffer_,
                         0, VK_INDEX_TYPE_UINT16);
 
+   VkDescriptorSet boundDescriptorSet = VK_NULL_HANDLE;
    for (const ImDrawList* cmd_list : imDrawData->CmdLists)
    {
       for (const ImDrawCmd& command : cmd_list->CmdBuffer)
@@ -153,18 +155,16 @@ EditorGUI::Render(VkCommandBuffer commandBuffer)
          scissorRect.extent.width = static_cast< uint32_t >(pcmd->ClipRect.z - pcmd->ClipRect.x);
          scissorRect.extent.height = static_cast< uint32_t >(pcmd->ClipRect.w - pcmd->ClipRect.y);
          vkCmdSetScissor(commandBuffer, 0, 1, &scissorRect);
-         if (static_cast< VkDescriptorSet >(pcmd->TextureId) != VK_NULL_HANDLE)
+         auto* const targetSet =
+            static_cast< VkDescriptorSet >(pcmd->TextureId) != VK_NULL_HANDLE
+               ? static_cast< VkDescriptorSet >(pcmd->TextureId)
+               : renderer::EditorData::descriptorSet_;
+         if (targetSet != boundDescriptorSet)
          {
-            const auto desc_set = std::to_array({static_cast< VkDescriptorSet >(pcmd->TextureId)});
             vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                    renderer::EditorData::pipelineLayout_, 0, 1, desc_set.data(), 0,
+                                    renderer::EditorData::pipelineLayout_, 0, 1, &targetSet, 0,
                                     nullptr);
-         }
-         else
-         {
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                    renderer::EditorData::pipelineLayout_, 0, 1,
-                                    &renderer::EditorData::descriptorSet_, 0, nullptr);
+            boundDescriptorSet = targetSet;
          }
 
          vkCmdDrawIndexed(commandBuffer, pcmd->ElemCount, 1, indexOffset, vertexOffset, 0);

@@ -83,7 +83,6 @@ Game::MainLoop()
             // Decrement frame timer for next frame
             singleFrameTimer -= time::microseconds(TARGET_TIME_MICRO);
 
-            InputManager::PollEvents();
             Profiler::EndFrame();
          }
       }

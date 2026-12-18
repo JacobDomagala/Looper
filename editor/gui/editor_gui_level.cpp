@@ -297,41 +297,42 @@ EditorGUI::RenderLevelMenu() // NOLINT
    {
       const auto filterObjects = std::to_array< std::string >({"All", "Enemy", "Player", "Object"});
 
-      // NOLINTBEGIN
-      static std::string selectedFilter = filterObjects.at(0);
-      static std::string selectedGroup = "All";
+      // NOLINTNEXTLINE
       static Object::ID searchID = 0;
-      // NOLINTEND
 
       DrawWidget("Filter by Group", [this] {
          FillWidth();
 
          // The second parameter is the label previewed before opening the combo.
-         if (ImGui::BeginCombo("##filterByGroup", selectedGroup.c_str()))
+         if (ImGui::BeginCombo("##filterByGroup", filterGroup_.c_str()))
          {
+            if (ImGui::Selectable("All", filterGroup_ == "All"))
+            {
+               filterGroup_ = "All";
+            }
             auto const selected =
                std::find_if(groupNames_.begin() + 1, groupNames_.end(),
                             [](const auto& group) { return ImGui::Selectable(group.c_str()); });
             if (selected != groupNames_.end())
             {
-               selectedGroup = *selected;
+               filterGroup_ = *selected;
             }
 
             ImGui::EndCombo();
          }
       });
 
-      DrawWidget("Filter by Type", [&filterObjects] {
+      DrawWidget("Filter by Type", [this, &filterObjects] {
          FillWidth();
 
          // The second parameter is the label previewed before opening the combo.
-         if (ImGui::BeginCombo("##filterByType", selectedFilter.c_str()))
+         if (ImGui::BeginCombo("##filterByType", filterType_.c_str()))
          {
             for (const auto& item : filterObjects)
             {
                if (ImGui::Selectable(item.c_str()))
                {
-                  selectedFilter = item;
+                  filterType_ = item;
                }
             }
             ImGui::EndCombo();
@@ -342,7 +343,12 @@ EditorGUI::RenderLevelMenu() // NOLINT
       ImGui::BeginChild("Loaded Objects", {0, 200}, true);
 
       auto const DisplayObject = [this](const auto& object) {
-         const auto& objectInfo = objectsInfo_.at(object.GetID());
+         const auto infoIt = objectsInfo_.find(object.GetID());
+         if (infoIt == objectsInfo_.end())
+         {
+            return;
+         }
+         const auto& objectInfo = infoIt->second;
 
          if (ImGui::Selectable(objectInfo.description.c_str(), objectInfo.selected))
          {
@@ -359,36 +365,41 @@ EditorGUI::RenderLevelMenu() // NOLINT
             ImGui::SetScrollHereY();
          }
       };
-      if (selectedGroup != "All")
+      if (filterGroup_ != "All")
       {
-         const auto& objects = groups_.at(selectedGroup);
-
-         for (const auto& object : objects)
+         if (const auto groupIt = groups_.find(filterGroup_); groupIt != groups_.end())
          {
-            DisplayObject(parent_.GetLevel().GetGameObjectRef(object));
+            for (const auto& object : groupIt->second)
+            {
+               DisplayObject(parent_.GetLevel().GetGameObjectRef(object));
+            }
+         }
+         else
+         {
+            filterGroup_ = "All";
          }
       }
       else
       {
-         if (selectedFilter == "Object")
+         if (filterType_ == "Object")
          {
             for (const auto& object : currentLevel_->GetObjects())
             {
                DisplayObject(object);
             }
          }
-         else if (selectedFilter == "Enemy")
+         else if (filterType_ == "Enemy")
          {
             for (const auto& object : parent_.GetLevel().GetEnemies())
             {
                DisplayObject(object);
             }
          }
-         else if (selectedFilter == "Player")
+         else if (filterType_ == "Player")
          {
             DisplayObject(parent_.GetPlayer());
          }
-         else if (selectedFilter == "All")
+         else if (filterType_ == "All")
          {
             DisplayObject(parent_.GetPlayer());
             for (const auto& object : parent_.GetLevel().GetEnemies())
@@ -497,14 +508,18 @@ EditorGUI::RenderLevelMenu() // NOLINT
                   parent_.UnselectAll();
                   selectedGroup_ = groupName;
 
-                  const auto& objectsInGroup = groups_.at(groupName);
-                  for (const auto obj : objectsInGroup)
+                  if (const auto groupIt = groups_.find(groupName);
+                      groupIt != groups_.end() && !groupIt->second.empty())
                   {
-                     ObjectSelected(obj, true);
-                  }
+                     const auto& objectsInGroup = groupIt->second;
+                     for (const auto obj : objectsInGroup)
+                     {
+                        ObjectSelected(obj, true);
+                     }
 
-                  parent_.ChangeSelectedObjects(objectsInGroup);
-                  commonGroup_ = {true, groupName};
+                     parent_.ChangeSelectedObjects(objectsInGroup);
+                     commonGroup_ = {true, groupName};
+                  }
                }
             },
             [this, idx, isDefault] {

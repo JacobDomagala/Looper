@@ -25,10 +25,27 @@ void main()
     }
     else
     {
+        uvec2 centerSeed = texelFetch(previousSeeds, pixel, 0).xy;
+        // A self-seeded pixel has distSq == 0 and cannot be improved by any neighbor.
+        if (centerSeed == uvec2(pixel))
+        {
+            imageStore(nextSeeds, pixel, uvec4(centerSeed, 0u, 0u));
+            return;
+        }
+
         int bestDistSq = 0x7FFFFFFF;
+        if (centerSeed.x != NO_SEED)
+        {
+            ivec2 delta = ivec2(centerSeed) - pixel;
+            bestDistSq = delta.x * delta.x + delta.y * delta.y;
+            nearest = centerSeed;
+        }
+
         for (int y = -1; y <= 1; ++y)
         for (int x = -1; x <= 1; ++x)
         {
+            if (x == 0 && y == 0)
+                continue;
             ivec2 candidate = pixel + ivec2(x, y) * params.jump;
             if (any(lessThan(candidate, ivec2(0))) ||
                 any(greaterThanEqual(candidate, params.extent)))

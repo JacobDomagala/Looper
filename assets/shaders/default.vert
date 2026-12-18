@@ -2,9 +2,7 @@
 
 layout(set = 0, binding = 0) uniform UniformBufferObject
 {
-   mat4 u_projectionMat;
-   mat4 u_viewMat;
-   vec4 u_cameraPos;
+   mat4 u_viewProjMat;
    vec4 u_lighting; // enabled, ambient, intensity, coverage scale
    vec4 u_viewport; // viewport size, lighting capture UV offset
 }
@@ -86,12 +84,20 @@ main(void)
    vs_out.fExtraSampl = int(curInstanceData.texSamples.y);
    vs_out.fNormalSampl = int(curInstanceData.texSamples.z);
 
-   mat4 mvp = ubo.u_projectionMat * ubo.u_viewMat * curInstanceData.modelMat;
-   vec2 viewportSize = max(ubo.u_viewport.xy, vec2(1.0));
-   vec2 screenT = (mvp * vec4(1.0, 0.0, 0.0, 0.0)).xy * viewportSize;
-   vec2 screenB = (mvp * vec4(0.0, 1.0, 0.0, 0.0)).xy * viewportSize;
-   vs_out.fScreenTangent = length(screenT) > 1e-6 ? normalize(screenT) : vec2(1.0, 0.0);
-   vs_out.fScreenBitangent = length(screenB) > 1e-6 ? normalize(screenB) : vec2(0.0, -1.0);
+   mat4 mvp = ubo.u_viewProjMat * curInstanceData.modelMat;
+   if (vs_out.fNormalSampl > 0)
+   {
+      vec2 viewportSize = max(ubo.u_viewport.xy, vec2(1.0));
+      vec2 screenT = mvp[0].xy * viewportSize;
+      vec2 screenB = mvp[1].xy * viewportSize;
+      vs_out.fScreenTangent = length(screenT) > 1e-6 ? normalize(screenT) : vec2(1.0, 0.0);
+      vs_out.fScreenBitangent = length(screenB) > 1e-6 ? normalize(screenB) : vec2(0.0, -1.0);
+   }
+   else
+   {
+      vs_out.fScreenTangent = vec2(1.0, 0.0);
+      vs_out.fScreenBitangent = vec2(0.0, -1.0);
+   }
 
    gl_Position = mvp * vec4(a_position.xyz, 1.0f);
 }

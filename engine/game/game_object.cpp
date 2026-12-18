@@ -50,7 +50,8 @@ GameObject::~GameObject()
 
 void
 GameObject::Setup(Application* application, const glm::vec2& position, const glm::vec2& size,
-                  const std::string& sprite, ObjectType type, uint32_t renderLayer)
+                  const std::string& sprite, ObjectType type, uint32_t renderLayer,
+                  bool syncCollision)
 {
    Object::Setup(type);
 
@@ -81,7 +82,14 @@ GameObject::Setup(Application* application, const glm::vec2& position, const glm
    currentGameObjectState_.visible_ = true;
    currentGameObjectState_.previousPosition_ = position;
 
-   UpdateCollision();
+   if (syncCollision)
+   {
+      UpdateCollision();
+   }
+   else
+   {
+      updateCollision_ = true;
+   }
 }
 
 
@@ -305,7 +313,7 @@ GameObject::UpdateSpriteAnimationPreview(time::milliseconds deltaTime)
 }
 
 void
-GameObject::SetHasCollision(bool hasCollision)
+GameObject::SetHasCollision(bool hasCollision, bool syncCollision)
 {
    if (hasCollision == hasCollision_)
    {
@@ -313,7 +321,14 @@ GameObject::SetHasCollision(bool hasCollision)
    }
 
    hasCollision_ = hasCollision;
-   UpdateCollision();
+   if (syncCollision)
+   {
+      UpdateCollision();
+   }
+   else
+   {
+      updateCollision_ = true;
+   }
 }
 
 bool

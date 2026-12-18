@@ -24,7 +24,8 @@ class GameObject : public Object
 
    void
    Setup(Application* application, const glm::vec2& position, const glm::vec2& size,
-         const std::string& sprite, ObjectType type, uint32_t renderLayer);
+         const std::string& sprite, ObjectType type, uint32_t renderLayer,
+         bool syncCollision = true);
 
    virtual void
    Hit(int32_t /*dmg*/)
@@ -146,7 +147,7 @@ class GameObject : public Object
    Update(bool isReverse);
 
    void
-   SetHasCollision(bool hasCollision);
+   SetHasCollision(bool hasCollision, bool syncCollision = true);
 
    // Only used by editor when unselected by user
    [[nodiscard]] bool
@@ -183,12 +184,6 @@ class GameObject : public Object
 
       // should this object be visible
       bool visible_ = false;
-
-      // matrices for transforming object
-      glm::mat4 translateMatrix_;
-      glm::vec2 translateVal_;
-      glm::mat4 rotateMatrix_;
-      glm::mat4 scaleMatrix_;
    };
 
    StateList< State > gameObjectStatesQueue_ = {};

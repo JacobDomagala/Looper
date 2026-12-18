@@ -21,7 +21,9 @@
 #include <glm/gtx/transform.hpp>
 
 #include <array>
+#include <bitset>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -31,7 +33,7 @@ namespace {
 bool initialized_ = false;
 
 bool updateVertexBuffer_ = false;
-std::vector< int32_t > renderLayersChanged_ = {};
+std::bitset< NUM_LAYERS > renderLayersChanged_ = {};
 
 VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo_ = {};
 VkDebugUtilsMessengerEXT debugMessenger_ = VK_NULL_HANDLE;
@@ -105,14 +107,14 @@ CreatePipeline(std::string_view vertexShader, std::string_view fragmentShader, P
 
 template < auto INDICES_PER_OBJECT >
 Buffer
-CreateIndexBuffer(std::vector< IndexType >& indices, const size_t numObjects)
+CreateIndexBuffer(const size_t numObjects)
 {
    if (!numObjects)
    {
       return {};
    }
 
-   indices.resize(numObjects * static_cast< size_t >(INDICES_PER_OBJECT));
+   std::vector< IndexType > indices(numObjects * static_cast< size_t >(INDICES_PER_OBJECT));
 
    IndexType offset = 0;
    for (uint32_t i = 0; i < indices.size(); i += INDICES_PER_OBJECT)
@@ -383,6 +385,7 @@ CreateSwapchain()
 
    renderData.swapChainImageFormat = surfaceFormat.format;
    renderData.swapChainExtent = extent;
+   renderData.cascadeLayout = GetCascadeLayout(extent.width, extent.height);
 }
 
 void
@@ -502,27 +505,27 @@ CreateCommandBuffers(Application* app, uint32_t imageIndex)
                                                       Data::currentFrame_, "Main Render Pass");
 
          const bool useMsaa = Data::msaaSamples != VK_SAMPLE_COUNT_1_BIT;
-         std::vector< VkImageMemoryBarrier2 > beginBarriers;
-         beginBarriers.reserve(useMsaa ? 3U : 2U);
-         beginBarriers.push_back(Command::MakeImageBarrier(
+         std::array< VkImageMemoryBarrier2, 3 > beginBarriers = {};
+         size_t barrierCount = 0;
+         beginBarriers.at(barrierCount++) = Command::MakeImageBarrier(
             renderData.swapChainImages.at(imageIndex), VK_IMAGE_LAYOUT_UNDEFINED,
             VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
             VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_NONE,
             VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-            VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT));
+            VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
          if (useMsaa)
          {
-            beginBarriers.push_back(Command::MakeImageBarrier(
+            beginBarriers.at(barrierCount++) = Command::MakeImageBarrier(
                renderData.colorImage, VK_IMAGE_LAYOUT_UNDEFINED,
                VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-               VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT));
+               VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
          }
 
-         beginBarriers.push_back(Command::MakeImageBarrier(
+         beginBarriers.at(barrierCount++) = Command::MakeImageBarrier(
             renderData.depthImage, VK_IMAGE_LAYOUT_UNDEFINED,
             VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
             VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT
@@ -532,9 +535,11 @@ CreateCommandBuffers(Application* app, uint32_t imageIndex)
                | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
             VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT
                | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-            DepthAspectMask(renderData.depthImageFormat)));
+            DepthAspectMask(renderData.depthImageFormat));
 
-         Command::PipelineBarrier(cmdBuffer, beginBarriers);
+         Command::PipelineBarrier(cmdBuffer,
+                                  std::span< const VkImageMemoryBarrier2 >(beginBarriers.data(),
+                                                                           barrierCount));
 
          VkRenderingAttachmentInfo colorAttachment = {};
          colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
@@ -668,7 +673,7 @@ EnsureLayerQuadBuffers(RenderData& renderData, size_t layer)
    if (indexBuffer.buffer_ == VK_NULL_HANDLE || indexBuffer.bufferSize_ < requiredIndexBytes)
    {
       indexBuffer.Destroy();
-      indexBuffer = CreateIndexBuffer< INDICES_PER_SPRITE >(renderData.indices.at(layer), capacity);
+      indexBuffer = CreateIndexBuffer< INDICES_PER_SPRITE >(capacity);
    }
 }
 
@@ -827,14 +832,12 @@ UpdateUniformBuffer()
    const uint32_t frame = Data::currentFrame_;
 
    UniformBufferObject tmpUBO = {};
-   tmpUBO.view = renderData.viewMat;
-   tmpUBO.proj = renderData.projMat;
+   tmpUBO.viewProj = renderData.projMat * renderData.viewMat;
    const auto lighting = SanitizeLighting(renderData.lighting);
    tmpUBO.lighting = {lighting.enabled ? 1.0f : 0.0f, lighting.ambient, lighting.intensity,
                       GetLightingCoverageScale(lighting)};
-   const auto layout =
-      GetCascadeLayout(renderData.swapChainExtent.width, renderData.swapChainExtent.height);
-   const auto capture = GetLightingCapture(tmpUBO.proj * tmpUBO.view, layout, lighting);
+   const auto capture =
+      GetLightingCapture(tmpUBO.viewProj, renderData.cascadeLayout, lighting);
    tmpUBO.viewport = {static_cast< float >(renderData.swapChainExtent.width),
                       static_cast< float >(renderData.swapChainExtent.height), capture.uvOffset.x,
                       capture.uvOffset.y};
@@ -965,14 +968,16 @@ UpdateData()
 
    if (updateVertexBuffer_)
    {
-      const std::set< int32_t > layers(renderLayersChanged_.begin(), renderLayersChanged_.end());
-      for (const auto layer : layers)
+      for (size_t layer = 0; layer < static_cast< size_t >(NUM_LAYERS); ++layer)
       {
-         SetupVertexBuffer(layer);
+         if (renderLayersChanged_.test(layer))
+         {
+            SetupVertexBuffer(static_cast< int32_t >(layer));
+         }
       }
 
       updateVertexBuffer_ = false;
-      renderLayersChanged_.clear();
+      renderLayersChanged_.reset();
    }
 }
 
@@ -1009,13 +1014,13 @@ MeshDeleted(const RenderInfo& renderInfo)
    }
 
    updateVertexBuffer_ = true;
-   renderLayersChanged_.push_back(renderInfo.layer);
+   renderLayersChanged_.set(static_cast< size_t >(renderInfo.layer));
 }
 
 RenderInfo
-MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_in,
-           const glm::mat4& modelMat, const glm::vec4& color, const LightingMaterial& material,
-           const SpriteSheetFrame& sheetFrame)
+MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
+           const TextureIDs& textures_in, const glm::mat4& modelMat, const glm::vec4& color,
+           const LightingMaterial& material, const SpriteSheetFrame& sheetFrame)
 {
    auto* renderData = &Data::renderData_[boundApplication_];
    // convert from depth value to render layer
@@ -1084,7 +1089,7 @@ MeshLoaded(const std::vector< Vertex >& vertices_in, const TextureIDs& textures_
 
    SubmitMeshData(static_cast< uint32_t >(idx), textures_in, modelMat, color, material, sheetFrame);
    updateVertexBuffer_ = true;
-   renderLayersChanged_.push_back(layer);
+   renderLayersChanged_.set(static_cast< size_t >(layer));
 
    return {.idx = idx, .layer = layer, .layerIdx = layerIdx};
 }
@@ -1101,8 +1106,8 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
    object.emissionOpacity = {lighting.emissionColor * lighting.emissionStrength,
                              lighting.receivesLight ? lighting.opacity : -lighting.opacity - 1.0f};
    object.texSamples.x = static_cast< float >(ids.at(0));
-   object.texSamples.y = static_cast< float >(ids.at(1));
-   // Shift normal-map ID by +1 so zero-initialized buffers mean "no normal map".
+   // Shift optional mask/normal IDs by +1 so zero-initialized buffers mean "none".
+   object.texSamples.y = ids.at(1) >= 0 ? static_cast< float >(ids.at(1) + 1) : 0.0f;
    object.texSamples.z = ids.at(2) >= 0 ? static_cast< float >(ids.at(2) + 1) : 0.0f;
    object.texSamples.w = PackSpriteSheetFrame(sheetFrame);
 
@@ -1179,8 +1184,7 @@ SetupLineData()
       VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
    EditorData::lineVertexBuffer.Map();
 
-   EditorData::lineIndexBuffer =
-      CreateIndexBuffer< INDICES_PER_LINE >(EditorData::lineIndices_, MAX_NUM_LINES);
+   EditorData::lineIndexBuffer = CreateIndexBuffer< INDICES_PER_LINE >(MAX_NUM_LINES);
 }
 
 void
@@ -1215,6 +1219,7 @@ RecreateQuadPipeline()
    DestroyPipeline();
 
    CreateRenderPipeline();
+   CreateUniformBuffer();
    CreateQuadBuffers();
 
    QuadShader::CreateDescriptorPool();
@@ -1234,7 +1239,6 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
       for (size_t layer = 0; layer < static_cast< size_t >(NUM_LAYERS); ++layer)
       {
          renderData.indexBuffer.at(layer).Destroy();
-         renderData.indices.at(layer).clear();
 
          renderData.vertexBuffer.at(layer).Destroy();
          renderData.vertices.at(layer).clear();
@@ -1246,14 +1250,16 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
          if (!destroyPipeline)
          {
             renderData.vertices.at(layer).resize(MAX_NUM_VERTICES_PER_LAYER);
-            renderData.indices.at(layer).resize(MAX_NUM_INDICES_PER_LAYER);
          }
       }
       renderData.totalNumMeshes = 0;
 
       for (size_t i = 0; i < renderData.uniformBuffers.size(); ++i)
       {
-         renderData.uniformBuffers.at(i).Destroy();
+         if (destroyPipeline)
+         {
+            renderData.uniformBuffers.at(i).Destroy();
+         }
          renderData.ssbo.at(i).Destroy();
          renderData.dirtyInstances.at(i).clear();
       }
@@ -1265,7 +1271,6 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
          EditorData::lineVertexBuffer.Destroy();
          EditorData::lineIndexBuffer.Destroy();
          EditorData::lineVertices_.clear();
-         EditorData::lineIndices_.clear();
 
          if (EditorData::linePipeline_ != VK_NULL_HANDLE)
          {
@@ -1408,7 +1413,6 @@ Initialize(GLFWwindow* windowHandle, ApplicationType type)
    for (uint32_t layer = 0; layer < NUM_LAYERS; ++layer)
    {
       renderData.vertices.at(layer).resize(MAX_NUM_VERTICES_PER_LAYER);
-      renderData.indices.at(layer).resize(MAX_NUM_INDICES_PER_LAYER);
    }
 
    renderData.perInstance.resize(MAX_NUM_SPRITES);

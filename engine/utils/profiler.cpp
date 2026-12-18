@@ -6,8 +6,8 @@
 #include <fstream>
 #include <iterator>
 #include <nlohmann/json.hpp>
+#include <string_view>
 #include <thread>
-#include <unordered_map>
 
 namespace looper {
 namespace {
@@ -17,6 +17,8 @@ constexpr double EMA_ALPHA = 0.1;
 
 struct ProfilerAggregateEntry
 {
+   std::string threadName;
+   const char* name = nullptr;
    double avgMs = 0.0;
    double maxMs = 0.0;
 };
@@ -42,12 +44,34 @@ struct ProfilerGlobalState
    size_t historyWriteIdx = 0;
    size_t historyCount = 0;
 
-   std::unordered_map< std::string, ProfilerAggregateEntry > cpuAggregates;
-   std::unordered_map< std::string, ProfilerAggregateEntry > gpuAggregates;
+   std::vector< ProfilerAggregateEntry > cpuAggregates;
+   std::vector< ProfilerAggregateEntry > gpuAggregates;
 
    std::string gpuName = "Unknown GPU";
    std::string presentModeName = "Unknown";
 };
+
+bool
+NamesEqual(const char* lhs, const char* rhs)
+{
+   return lhs == rhs || (lhs != nullptr && rhs != nullptr && std::strcmp(lhs, rhs) == 0);
+}
+
+ProfilerAggregateEntry&
+FindOrAddAggregate(std::vector< ProfilerAggregateEntry >& entries, std::string_view threadName,
+                   const char* name)
+{
+   if (const auto it = std::ranges::find_if(
+          entries, [&](const ProfilerAggregateEntry& entry) {
+             return NamesEqual(entry.name, name) && entry.threadName == threadName;
+          });
+       it != entries.end())
+   {
+      return *it;
+   }
+   return entries.emplace_back(
+      ProfilerAggregateEntry{.threadName = std::string(threadName), .name = name});
+}
 
 ProfilerGlobalState&
 GetProfilerState()
@@ -319,7 +343,8 @@ Profiler::EndFrame()
    metrics.cpuFrameTotalNs = frameEndNs >= frameStartNs ? (frameEndNs - frameStartNs) : 0U;
 
    std::vector< std::pair< uint64_t, uint64_t > > syncIntervals;
-   std::unordered_map< std::string, ScopeAggregateStat > cpuPerFrame;
+   std::vector< ScopeAggregateStat > cpuStats;
+   cpuStats.reserve(state.cpuAggregates.size() + 8U);
 
    for (const auto& track : tracks)
    {
@@ -330,13 +355,24 @@ Profiler::EndFrame()
             syncIntervals.emplace_back(evt.startNs, evt.startNs + evt.durationNs);
          }
 
-         const std::string key = track.threadName + "::" + evt.name;
-         auto& stat = cpuPerFrame[key];
-         stat.name = evt.name;
-         stat.threadName = track.threadName;
-         stat.category = evt.category;
-         ++stat.calls;
-         stat.lastMs += static_cast< double >(evt.durationNs) * NS_TO_MS;
+         const auto statIt = std::ranges::find_if(cpuStats, [&](const ScopeAggregateStat& existing) {
+            return NamesEqual(existing.name, evt.name) && existing.threadName == track.threadName;
+         });
+         if (statIt == cpuStats.end())
+         {
+            cpuStats.push_back({
+               .name = evt.name,
+               .threadName = track.threadName,
+               .category = evt.category,
+               .calls = 1,
+               .lastMs = static_cast< double >(evt.durationNs) * NS_TO_MS,
+            });
+         }
+         else
+         {
+            ++statIt->calls;
+            statIt->lastMs += static_cast< double >(evt.durationNs) * NS_TO_MS;
+         }
       }
    }
 
@@ -345,25 +381,23 @@ Profiler::EndFrame()
                             ? (metrics.cpuFrameTotalNs - metrics.syncWaitNs)
                             : 0U;
 
-   std::vector< ScopeAggregateStat > cpuStats;
-   cpuStats.reserve(cpuPerFrame.size());
-   for (auto& [key, stat] : cpuPerFrame)
+   for (auto& stat : cpuStats)
    {
-      auto& agg = state.cpuAggregates[key];
+      auto& agg = FindOrAddAggregate(state.cpuAggregates, stat.threadName, stat.name);
       agg.avgMs = agg.avgMs == 0.0
                      ? stat.lastMs
                      : (((1.0 - EMA_ALPHA) * agg.avgMs) + (EMA_ALPHA * stat.lastMs));
       agg.maxMs = std::max(agg.maxMs, stat.lastMs);
       stat.avgMs = agg.avgMs;
       stat.maxMs = agg.maxMs;
-      cpuStats.push_back(std::move(stat));
    }
    std::ranges::sort(cpuStats, [](const ScopeAggregateStat& lhs, const ScopeAggregateStat& rhs) {
       return lhs.avgMs > rhs.avgMs;
    });
 
-   std::vector< GpuProfileEvent > gpuEvents = state.pendingGpuEvents;
-   std::unordered_map< std::string, ScopeAggregateStat > gpuPerFrame;
+   const auto& gpuEvents = state.pendingGpuEvents;
+   std::vector< ScopeAggregateStat > gpuStats;
+   gpuStats.reserve(gpuEvents.size());
    for (const auto& evt : gpuEvents)
    {
       if (evt.name == nullptr)
@@ -383,13 +417,24 @@ Profiler::EndFrame()
          metrics.gpuMainPassNs = evt.durationNs;
       }
 
-      const std::string key(evt.name);
-      auto& stat = gpuPerFrame[key];
-      stat.name = evt.name;
-      stat.threadName = "GPU";
-      stat.category = ProfileCategory::GPU;
-      ++stat.calls;
-      stat.lastMs += static_cast< double >(evt.durationNs) * NS_TO_MS;
+      const auto statIt = std::ranges::find_if(gpuStats, [&](const ScopeAggregateStat& existing) {
+         return NamesEqual(existing.name, evt.name);
+      });
+      if (statIt == gpuStats.end())
+      {
+         gpuStats.push_back({
+            .name = evt.name,
+            .threadName = "GPU",
+            .category = ProfileCategory::GPU,
+            .calls = 1,
+            .lastMs = static_cast< double >(evt.durationNs) * NS_TO_MS,
+         });
+      }
+      else
+      {
+         ++statIt->calls;
+         statIt->lastMs += static_cast< double >(evt.durationNs) * NS_TO_MS;
+      }
    }
 
    if (metrics.gpuTotalNs == 0U && !gpuEvents.empty())
@@ -404,18 +449,15 @@ Profiler::EndFrame()
       metrics.gpuTotalNs = maxEnd >= minStart ? (maxEnd - minStart) : 0U;
    }
 
-   std::vector< ScopeAggregateStat > gpuStats;
-   gpuStats.reserve(gpuPerFrame.size());
-   for (auto& [key, stat] : gpuPerFrame)
+   for (auto& stat : gpuStats)
    {
-      auto& agg = state.gpuAggregates[key];
+      auto& agg = FindOrAddAggregate(state.gpuAggregates, "GPU", stat.name);
       agg.avgMs = agg.avgMs == 0.0
                      ? stat.lastMs
                      : (((1.0 - EMA_ALPHA) * agg.avgMs) + (EMA_ALPHA * stat.lastMs));
       agg.maxMs = std::max(agg.maxMs, stat.lastMs);
       stat.avgMs = agg.avgMs;
       stat.maxMs = agg.maxMs;
-      gpuStats.push_back(std::move(stat));
    }
    std::ranges::sort(gpuStats, [](const ScopeAggregateStat& lhs, const ScopeAggregateStat& rhs) {
       return lhs.avgMs > rhs.avgMs;
@@ -429,7 +471,7 @@ Profiler::EndFrame()
 
       state.latestSnapshot.metrics = metrics;
       state.latestSnapshot.cpuTracks = std::move(tracks);
-      state.latestSnapshot.gpuEvents = std::move(gpuEvents);
+      state.latestSnapshot.gpuEvents = gpuEvents;
       state.latestSnapshot.cpuStats = std::move(cpuStats);
       state.latestSnapshot.gpuStats = std::move(gpuStats);
    }

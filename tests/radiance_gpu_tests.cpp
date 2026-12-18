@@ -349,9 +349,10 @@ RunScene(uint32_t width, uint32_t height)
                             VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
    Command::EndSingleTimeCommands(command);
 
+   glm::mat4 projMat = glm::mat4(1.0f);
+   glm::mat4 viewMat = glm::mat4(1.0f);
    UniformBufferObject uniform = {};
-   uniform.proj = glm::mat4(1.0f);
-   uniform.view = glm::mat4(1.0f);
+   uniform.viewProj = projMat * viewMat;
    uniform.lighting = {1.0f, 0.0f, 1.0f, GetLightingCoverageScale(data.lighting)};
    uniform.viewport = {static_cast< float >(width), static_cast< float >(height), 0.0f, 0.0f};
    auto uniformBuffer = HostBuffer(sizeof(uniform), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
@@ -498,9 +499,10 @@ RunScene(uint32_t width, uint32_t height)
       return pixels;
    };
    const auto render = [&](uint32_t frame) {
-      data.projMat = uniform.proj;
-      data.viewMat = uniform.view;
-      const auto capture = GetLightingCapture(uniform.proj * uniform.view, layout, data.lighting);
+      data.projMat = projMat;
+      data.viewMat = viewMat;
+      uniform.viewProj = projMat * viewMat;
+      const auto capture = GetLightingCapture(uniform.viewProj, layout, data.lighting);
       uniform.viewport.z = capture.uvOffset.x;
       uniform.viewport.w = capture.uvOffset.y;
       Upload(uniformBuffer, &uniform, sizeof(uniform));
@@ -620,10 +622,11 @@ RunScene(uint32_t width, uint32_t height)
                            * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
    for (const float cameraX : {0.0f, 0.75f, 1.0f})
    {
-      uniform.view = glm::translate(glm::mat4(1.0f), {-cameraX, 0.1f, 0.0f});
-      uniform.proj = glm::scale(glm::mat4(1.0f), {1.1f, -1.1f, 1.0f});
-      instances.at(2).model = glm::inverse(uniform.proj * uniform.view)
-                              * glm::scale(glm::mat4(1.0f), {2.0f, 2.0f, 1.0f});
+      viewMat = glm::translate(glm::mat4(1.0f), {-cameraX, 0.1f, 0.0f});
+      projMat = glm::scale(glm::mat4(1.0f), {1.1f, -1.1f, 1.0f});
+      uniform.viewProj = projMat * viewMat;
+      instances.at(2).model =
+         glm::inverse(uniform.viewProj) * glm::scale(glm::mat4(1.0f), {2.0f, 2.0f, 1.0f});
       Upload(uniformBuffer, &uniform, sizeof(uniform));
       Upload(instanceBuffer, instances.data(), sizeof(instances));
       const auto moved = render(1);
@@ -638,7 +641,7 @@ RunScene(uint32_t width, uint32_t height)
    // of a lighting texel. A camera-locked capture/probe grid makes this pulse.
    if (width < 200)
    {
-      uniform.proj = glm::mat4(1.0f);
+      projMat = glm::mat4(1.0f);
       instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.6f, 0.0f, 0.0f})
                               * glm::scale(glm::mat4(1.0f), {0.08f, 0.3f, 1.0f});
       Upload(instanceBuffer, instances.data(), sizeof(instances));
@@ -648,10 +651,11 @@ RunScene(uint32_t width, uint32_t height)
       {
          const float cameraX = (static_cast< float >(step) - 24.0f) * uniform.lighting.w
                                / static_cast< float >(layout.width) * 0.5f;
-         uniform.view = glm::translate(glm::mat4(1.0f), {-cameraX, -cameraX * 0.2f, 0.0f});
+         viewMat = glm::translate(glm::mat4(1.0f), {-cameraX, -cameraX * 0.2f, 0.0f});
+         uniform.viewProj = projMat * viewMat;
          Upload(uniformBuffer, &uniform, sizeof(uniform));
          const auto pixels = render(step % 2);
-         const auto clip = uniform.proj * uniform.view * glm::vec4(0.4f, 0.15f, 0.0f, 1.0f);
+         const auto clip = uniform.viewProj * glm::vec4(0.4f, 0.15f, 0.0f, 1.0f);
          const auto uv = glm::vec2(clip) / clip.w / uniform.lighting.w * 0.5f + 0.5f
                          + glm::vec2(uniform.viewport.z, uniform.viewport.w);
          const auto texel = uv * glm::vec2(layout.width, layout.height) - 0.5f;
@@ -676,8 +680,9 @@ RunScene(uint32_t width, uint32_t height)
       data.lighting.offscreenMargin = 0.0f;
       data.lighting.bounce = 0.0f;
       uniform.lighting.w = GetLightingCoverageScale(data.lighting);
-      uniform.proj = glm::mat4(1.0f);
-      uniform.view = glm::mat4(1.0f);
+      projMat = glm::mat4(1.0f);
+      viewMat = glm::mat4(1.0f);
+      uniform.viewProj = glm::mat4(1.0f);
       instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.6f, 0.0f, 0.0f})
                               * glm::scale(glm::mat4(1.0f), {0.2f, 0.8f, 1.0f});
       instances.at(0).color = glm::vec4(1.0f);

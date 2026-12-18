@@ -15,11 +15,20 @@ void main()
         return;
 
     vec2 pos = vec2(pixel) + 0.5;
+    // Clamp strictly inside each direction tile's texel centers so hardware bilinear filtering
+    // never bleeds across adjacent direction tiles.
+    ivec2 probes = probeCount(0);
+    vec2 grid = (pos - probeOffset(0)) * 0.5;
+    vec2 clamped = clamp(grid, vec2(0.0), vec2(probes - 1)) + 0.5;
+    vec2 invAtlas = 1.0 / vec2(textureSize(cascadeZero, 0));
+    vec2 tileStep = vec2(probes) * invAtlas;
+    vec2 baseUV = clamped * invAtlas;
+
     // Cascade 0 directions sit at 45, 135, 225, and 315 degrees (cos/sin = +/-sqrt(2)/2).
-    vec3 l0 = sampleCascade(cascadeZero, pos, 0, 0).rgb;
-    vec3 l1 = sampleCascade(cascadeZero, pos, 1, 0).rgb;
-    vec3 l2 = sampleCascade(cascadeZero, pos, 2, 0).rgb;
-    vec3 l3 = sampleCascade(cascadeZero, pos, 3, 0).rgb;
+    vec3 l0 = texture(cascadeZero, baseUV).rgb;
+    vec3 l1 = texture(cascadeZero, baseUV + vec2(tileStep.x, 0.0)).rgb;
+    vec3 l2 = texture(cascadeZero, baseUV + vec2(0.0, tileStep.y)).rgb;
+    vec3 l3 = texture(cascadeZero, baseUV + tileStep).rgb;
 
     const float invSqrt2 = 0.70710678118;
     vec3 e0 = 0.25 * (l0 + l1 + l2 + l3);

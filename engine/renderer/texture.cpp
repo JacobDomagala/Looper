@@ -551,6 +551,7 @@ TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& request
 
             auto [it, _] = s_loadedTextures.emplace(
                req.name, Texture{req.type, req.name, currentID_++, img, req.props, true});
+            texturesById_.push_back(&it->second);
             viewSamplerPairs_.push_back(it->second.GetImageViewAndSampler());
             createdTextures.push_back(&it->second);
          }
@@ -579,13 +580,14 @@ TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& request
 const Texture*
 TextureLibrary::GetTexture(TextureType type, const std::string& textureName)
 {
-   if (!s_loadedTextures.contains(textureName))
+   if (const auto it = s_loadedTextures.find(textureName); it != s_loadedTextures.end())
    {
-      SCOPED_TIMER(fmt::format("Texture: {} not found in library. Loading it", textureName));
-      LoadTexture(type, textureName);
+      return &it->second;
    }
 
-   return &s_loadedTextures[textureName];
+   SCOPED_TIMER(fmt::format("Texture: {} not found in library. Loading it", textureName));
+   LoadTexture(type, textureName);
+   return &s_loadedTextures.at(textureName);
 }
 
 const Texture*
@@ -597,11 +599,12 @@ TextureLibrary::GetTexture(const std::string& textureName)
 Texture*
 TextureLibrary::GetTexture(const TextureID id)
 {
-   for (auto& texture : s_loadedTextures)
+   if (id >= 0 && static_cast< size_t >(id) < texturesById_.size())
    {
-      if (texture.second.GetID() == id)
+      auto* const texture = texturesById_.at(static_cast< size_t >(id));
+      if (texture != nullptr)
       {
-         return &texture.second;
+         return texture;
       }
    }
 
@@ -616,16 +619,14 @@ const Texture*
 TextureLibrary::CreateTexture(TextureType type, const std::string& textureName,
                               const TextureProperties& props)
 {
-   if (!s_loadedTextures.contains(textureName))
-   {
-      SCOPED_TIMER(fmt::format("Creating texture {}", textureName));
-      LoadTexture(type, textureName, props);
-   }
-   else
+   if (const auto it = s_loadedTextures.find(textureName); it != s_loadedTextures.end())
    {
       Logger::Debug("Texture {} already loaded!", textureName);
+      return &it->second;
    }
 
+   SCOPED_TIMER(fmt::format("Creating texture {}", textureName));
+   LoadTexture(type, textureName, props);
    return &s_loadedTextures.at(textureName);
 }
 
@@ -633,16 +634,14 @@ const Texture*
 TextureLibrary::CreateTexture(TextureType type, const std::string& textureName,
                               const FileManager::ImageData& data, const TextureProperties& props)
 {
-   if (!s_loadedTextures.contains(textureName))
-   {
-      SCOPED_TIMER(fmt::format("Creating texture {}", textureName));
-      LoadTexture(type, textureName, data, props);
-   }
-   else
+   if (const auto it = s_loadedTextures.find(textureName); it != s_loadedTextures.end())
    {
       Logger::Debug("Texture {} already loaded!", textureName);
+      return &it->second;
    }
 
+   SCOPED_TIMER(fmt::format("Creating texture {}", textureName));
+   LoadTexture(type, textureName, data, props);
    return &s_loadedTextures.at(textureName);
 }
 
@@ -655,7 +654,9 @@ TextureLibrary::Clear()
       texture.Destroy();
    }
    s_loadedTextures.clear();
+   texturesById_.clear();
    viewSamplerPairs_.clear();
+   normalMapPathCache_.clear();
    currentID_ = 0;
 }
 
@@ -663,9 +664,10 @@ void
 TextureLibrary::LoadTexture(TextureType type, std::string_view textureName,
                             const TextureProperties& props)
 {
-   s_loadedTextures[std::string{textureName}] = {type, textureName, currentID_++, props};
-   const auto& tex = s_loadedTextures[std::string{textureName}];
-   viewSamplerPairs_.push_back(tex.GetImageViewAndSampler());
+   auto [it, _] = s_loadedTextures.emplace(std::string{textureName},
+                                           Texture{type, textureName, currentID_++, props});
+   texturesById_.push_back(&it->second);
+   viewSamplerPairs_.push_back(it->second.GetImageViewAndSampler());
 
    UpdateDescriptors();
 }
@@ -674,9 +676,10 @@ void
 TextureLibrary::LoadTexture(TextureType type, std::string_view textureName,
                             const FileManager::ImageData& data, const TextureProperties& props)
 {
-   s_loadedTextures[std::string{textureName}] = {type, textureName, currentID_++, data, props};
-   const auto& tex = s_loadedTextures[std::string{textureName}];
-   viewSamplerPairs_.push_back(tex.GetImageViewAndSampler());
+   auto [it, _] = s_loadedTextures.emplace(std::string{textureName},
+                                           Texture{type, textureName, currentID_++, data, props});
+   texturesById_.push_back(&it->second);
+   viewSamplerPairs_.push_back(it->second.GetImageViewAndSampler());
 
    UpdateDescriptors();
 }
@@ -697,6 +700,28 @@ bool
 TextureLibrary::HasTexture(const std::string& textureName)
 {
    return s_loadedTextures.contains(textureName);
+}
+
+bool
+TextureLibrary::HasCachedNormalMapPath(const std::string& diffuseName)
+{
+   return normalMapPathCache_.contains(diffuseName);
+}
+
+std::string
+TextureLibrary::GetCachedNormalMapPath(const std::string& diffuseName)
+{
+   if (const auto it = normalMapPathCache_.find(diffuseName); it != normalMapPathCache_.end())
+   {
+      return it->second;
+   }
+   return {};
+}
+
+void
+TextureLibrary::CacheNormalMapPath(const std::string& diffuseName, std::string normalPath)
+{
+   normalMapPathCache_.insert_or_assign(diffuseName, std::move(normalPath));
 }
 
 } // namespace looper::renderer

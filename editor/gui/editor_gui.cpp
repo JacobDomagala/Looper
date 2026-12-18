@@ -494,6 +494,8 @@ EditorGUI::LevelUnloaded()
    groups_.clear();
    groupNames_ = {"Create New", "Default"};
    selectedGroup_.clear();
+   filterType_ = "All";
+   filterGroup_ = "All";
    currentLevel_.reset();
 }
 
