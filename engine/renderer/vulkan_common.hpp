@@ -176,7 +176,6 @@ struct RenderData
    std::array< Buffer, NUM_LAYERS > vertexBuffer = {};
 
    // Index
-   std::array< std::vector< IndexType >, NUM_LAYERS > indices = {};
    std::array< Buffer, NUM_LAYERS > indexBuffer = {};
 
    std::array< uint32_t, NUM_LAYERS > numMeshes = {};
@@ -226,6 +225,7 @@ struct RenderData
    VkImageView colorImageView = VK_NULL_HANDLE;
 
    LightingSettings lighting = {};
+   CascadeLayout cascadeLayout = {};
    RadianceCascades radianceCascades;
    GpuProfiler gpuProfiler;
 
@@ -271,7 +271,6 @@ struct EditorData
    inline static Buffer lineVertexBuffer = {};
    inline static Buffer lineIndexBuffer = {};
    inline static std::vector< LineVertex > lineVertices_ = {};
-   inline static std::vector< uint32_t > lineIndices_ = {};
    inline static uint32_t numGridLines = {};
    inline static uint32_t numLines = {};
    inline static uint32_t curDynLineIdx = {};
