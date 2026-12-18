@@ -61,12 +61,13 @@ ProfilerAggregateEntry&
 FindOrAddAggregate(std::vector< ProfilerAggregateEntry >& entries, std::string_view threadName,
                    const char* name)
 {
-   for (auto& entry : entries)
+   if (const auto it = std::ranges::find_if(
+          entries, [&](const ProfilerAggregateEntry& entry) {
+             return NamesEqual(entry.name, name) && entry.threadName == threadName;
+          });
+       it != entries.end())
    {
-      if (NamesEqual(entry.name, name) && entry.threadName == threadName)
-      {
-         return entry;
-      }
+      return *it;
    }
    return entries.emplace_back(
       ProfilerAggregateEntry{.threadName = std::string(threadName), .name = name});

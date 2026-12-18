@@ -155,9 +155,10 @@ EditorGUI::Render(VkCommandBuffer commandBuffer)
          scissorRect.extent.width = static_cast< uint32_t >(pcmd->ClipRect.z - pcmd->ClipRect.x);
          scissorRect.extent.height = static_cast< uint32_t >(pcmd->ClipRect.w - pcmd->ClipRect.y);
          vkCmdSetScissor(commandBuffer, 0, 1, &scissorRect);
-         const auto targetSet = static_cast< VkDescriptorSet >(pcmd->TextureId) != VK_NULL_HANDLE
-                                   ? static_cast< VkDescriptorSet >(pcmd->TextureId)
-                                   : renderer::EditorData::descriptorSet_;
+         auto* const targetSet =
+            static_cast< VkDescriptorSet >(pcmd->TextureId) != VK_NULL_HANDLE
+               ? static_cast< VkDescriptorSet >(pcmd->TextureId)
+               : renderer::EditorData::descriptorSet_;
          if (targetSet != boundDescriptorSet)
          {
             vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
