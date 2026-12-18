@@ -355,7 +355,7 @@ Profiler::EndFrame()
             syncIntervals.emplace_back(evt.startNs, evt.startNs + evt.durationNs);
          }
 
-         auto statIt = std::ranges::find_if(cpuStats, [&](const ScopeAggregateStat& existing) {
+         const auto statIt = std::ranges::find_if(cpuStats, [&](const ScopeAggregateStat& existing) {
             return NamesEqual(existing.name, evt.name) && existing.threadName == track.threadName;
          });
          if (statIt == cpuStats.end())
@@ -417,7 +417,7 @@ Profiler::EndFrame()
          metrics.gpuMainPassNs = evt.durationNs;
       }
 
-      auto statIt = std::ranges::find_if(gpuStats, [&](const ScopeAggregateStat& existing) {
+      const auto statIt = std::ranges::find_if(gpuStats, [&](const ScopeAggregateStat& existing) {
          return NamesEqual(existing.name, evt.name);
       });
       if (statIt == gpuStats.end())

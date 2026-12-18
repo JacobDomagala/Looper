@@ -86,14 +86,12 @@ Sprite::ComputeModelMat() const
    const float s = std::sin(currentState_.angle_);
    const glm::vec2 effSize = size_ * currentState_.modifiers.scale;
 
-   glm::mat4 model(1.0f);
-   model[0][0] = c * effSize.x;
-   model[0][1] = s * effSize.x;
-   model[1][0] = -s * effSize.y;
-   model[1][1] = c * effSize.y;
-   model[3][0] = currentState_.translateVal_.x;
-   model[3][1] = currentState_.translateVal_.y;
-   return model;
+   return {
+      glm::vec4(c * effSize.x, s * effSize.x, 0.0f, 0.0f),
+      glm::vec4(-s * effSize.y, c * effSize.y, 0.0f, 0.0f),
+      glm::vec4(0.0f, 0.0f, 1.0f, 0.0f),
+      glm::vec4(currentState_.translateVal_.x, currentState_.translateVal_.y, 0.0f, 1.0f),
+   };
 }
 
 void
