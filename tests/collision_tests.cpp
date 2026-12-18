@@ -27,7 +27,7 @@ MakeRgbaImage(uint32_t width, uint32_t height, uint8_t alpha)
    std::vector< uint8_t > bytes(static_cast< size_t >(width) * height * 4U, 255U);
    for (size_t i = 0; i < static_cast< size_t >(width) * height; ++i)
    {
-      bytes[(i * 4U) + 3U] = alpha;
+      bytes.at((i * 4U) + 3U) = alpha;
    }
    return bytes;
 }
@@ -41,7 +41,7 @@ SetRectAlpha(std::vector< uint8_t >& bytes, uint32_t imgW, uint32_t x0, uint32_t
       for (uint32_t x = x0; x < x1; ++x)
       {
          const size_t idx = (static_cast< size_t >(y) * imgW) + x;
-         bytes[(idx * 4U) + 3U] = alpha;
+         bytes.at((idx * 4U) + 3U) = alpha;
       }
    }
 }
@@ -65,8 +65,9 @@ TestAlphaMaskBasics()
 
    // Alpha threshold test: 31 is transparent, 32 is solid.
    auto thresholdBytes = MakeRgbaImage(4, 1, 0U);
-   thresholdBytes[(1U * 4U) + 3U] = static_cast< uint8_t >(looper::COLLISION_ALPHA_THRESHOLD - 1U);
-   thresholdBytes[(2U * 4U) + 3U] = looper::COLLISION_ALPHA_THRESHOLD;
+   thresholdBytes.at((1U * 4U) + 3U) =
+      static_cast< uint8_t >(looper::COLLISION_ALPHA_THRESHOLD - 1U);
+   thresholdBytes.at((2U * 4U) + 3U) = looper::COLLISION_ALPHA_THRESHOLD;
    const auto thresholdMask = looper::AlphaMask::FromRgba(thresholdBytes.data(), 4, 1);
    Require(!thresholdMask.IsOpaqueAtTexel(1, 0), "Alpha below threshold must be transparent");
    Require(thresholdMask.IsOpaqueAtTexel(2, 0), "Alpha at threshold must be solid");

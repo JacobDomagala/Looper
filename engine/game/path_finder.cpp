@@ -258,14 +258,12 @@ PathFinder::GetPath(const glm::vec2& source, const glm::vec2& destination)
          }
 
          const bool isDiagonal = (dx != 0) && (dy != 0);
-         if (isDiagonal)
+         // Prevent cutting across blocked diagonal corners.
+         if (isDiagonal
+             && (GetNodeFromTile({cx + dx, cy}).occupied_
+                 || GetNodeFromTile({cx, cy + dy}).occupied_))
          {
-            // Prevent cutting across blocked diagonal corners.
-            if (GetNodeFromTile({cx + dx, cy}).occupied_
-                || GetNodeFromTile({cx, cy + dy}).occupied_)
-            {
-               continue;
-            }
+            continue;
          }
 
          auto& nodeNeighbour = GetNodeFromTile({nx, ny});

@@ -163,8 +163,8 @@ class Level
     *
     * \return True if not collided, False otherwise
     */
-   bool
-   CheckCollisionAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos);
+   [[nodiscard]] bool
+   CheckCollisionAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos) const;
 
    /**
     * \brief Get tiles along the line (fromPos - toPos)

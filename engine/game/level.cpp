@@ -549,13 +549,10 @@ Level::GameObjectMoved(const std::array< glm::vec2, 4 >& box,
 {
    auto newTiles = GetTilesFromBoundingBox(box);
 
-   if (pathFinder_.IsInitialized())
+   if (pathFinder_.IsInitialized() && newTiles != currentTiles)
    {
-      if (newTiles != currentTiles)
-      {
-         FreeNodes(objectID, currentTiles, hasCollision);
-         OccupyNodes(objectID, newTiles, hasCollision);
-      }
+      FreeNodes(objectID, currentTiles, hasCollision);
+      OccupyNodes(objectID, newTiles, hasCollision);
    }
 
    return newTiles;
@@ -1111,7 +1108,7 @@ Level::GetCollidedPosition(const SpriteCollisionShape& movingShape, const glm::v
 }
 
 bool
-Level::CheckCollisionAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos)
+Level::CheckCollisionAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos) const
 {
    const glm::vec2 pathVec = toPos - fromPos;
    const float distance = glm::length(pathVec);
