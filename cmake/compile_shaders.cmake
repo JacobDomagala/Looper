@@ -22,7 +22,7 @@ function(compile_shader)
     add_custom_command(
         OUTPUT "${params_OUTPUT_FILE_NAME}"
         COMMAND ${CMAKE_COMMAND} -E make_directory "${output_directory}"
-        COMMAND "${Vulkan_GLSLC_EXECUTABLE}" ${define_flags} "${params_SOURCE_FILE}"
+        COMMAND "${Vulkan_GLSLC_EXECUTABLE}" -O ${define_flags} "${params_SOURCE_FILE}"
                 -o "${params_OUTPUT_FILE_NAME}"
         DEPENDS "${params_SOURCE_FILE}" ${params_DEPENDS}
         COMMENT "Compiling ${output_name}"
