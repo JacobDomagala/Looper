@@ -1,4 +1,5 @@
 #include "renderer/lighting_json.hpp"
+#include "renderer/types.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -119,6 +120,15 @@ try
       Require(
          end >= std::hypot(static_cast< float >(layout.width), static_cast< float >(layout.height)),
          "Contiguous cascade intervals must cover the viewport diagonal");
+   }
+   Require(PackOptionalTextureIDs(-1, -1) == 0.0f,
+           "Missing optional normal and height IDs must pack to zero");
+   Require(PackOptionalTextureIDs(0, -1) == 1.0f,
+           "Normal-only packing must remain backwards compatible");
+   {
+      const auto packed = static_cast< uint32_t >(PackOptionalTextureIDs(42, 317));
+      Require((packed & 0xFFFU) == 43U && ((packed >> 12U) & 0xFFFU) == 318U,
+              "Packed normal and height texture IDs must round-trip exactly through float");
    }
    std::cout << "Lighting settings, persistence, and cascade layout passed\n";
 }

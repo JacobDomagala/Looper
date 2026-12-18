@@ -794,6 +794,354 @@ RunScene(uint32_t width, uint32_t height)
    vkDestroyImageView(Data::vk_device, whiteView, nullptr);
    vmaDestroyImage(Data::vk_hAllocator, white.textureImage_, white.allocation_);
 }
+
+void
+RunHeightOcclusionTest()
+{
+   constexpr uint32_t width = 256;
+   constexpr uint32_t height = 128;
+   auto storage = std::make_unique< RenderData >();
+   auto& data = *storage;
+   data.swapChainExtent = {.width = width, .height = height};
+   data.lighting.enabled = true;
+   data.lighting.offscreenMargin = 0.0f;
+
+   std::array< VkDescriptorSetLayoutBinding, 6 > bindings = {
+      {
+         {
+            .binding = 0,
+            .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 1,
+            .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 2,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = MAX_NUM_TEXTURES,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 3,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 4,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 5,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+      },
+   };
+   const std::array< VkDescriptorBindingFlags, 6 > bindingFlags = {
+      0U,
+      0U,
+      VkDescriptorBindingFlags{VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT}
+         | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT,
+      0U,
+      0U,
+      0U,
+   };
+   VkDescriptorSetLayoutBindingFlagsCreateInfo bindingFlagsInfo = {};
+   bindingFlagsInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO;
+   bindingFlagsInfo.bindingCount = static_cast< uint32_t >(bindingFlags.size());
+   bindingFlagsInfo.pBindingFlags = bindingFlags.data();
+
+   VkDescriptorSetLayoutCreateInfo layoutInfo = {};
+   layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+   layoutInfo.pNext = &bindingFlagsInfo;
+   layoutInfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
+   layoutInfo.bindingCount = static_cast< uint32_t >(bindings.size());
+   layoutInfo.pBindings = bindings.data();
+   vk_check_error(
+      vkCreateDescriptorSetLayout(Data::vk_device, &layoutInfo, nullptr, &data.descriptorSetLayout),
+      "Create height test layout");
+   data.radianceCascades.Create(data);
+
+   // Slot 0: white diffuse, Slot 1: low curb (0.41), Slot 2: medium prop (0.57), Slot 3: tall wall (0.85).
+   struct TestTex
+   {
+      VulkanImage image;
+      VkImageView view = VK_NULL_HANDLE;
+   };
+   const std::array< std::pair< VkFormat, VkClearColorValue >, 4 > texSpecs = {
+      {
+         {VK_FORMAT_R8G8B8A8_UNORM, {{1.0f, 1.0f, 1.0f, 1.0f}}},
+         {VK_FORMAT_R8_UNORM, {{0.41f, 0.0f, 0.0f, 1.0f}}},
+         {VK_FORMAT_R8_UNORM, {{0.57f, 0.0f, 0.0f, 1.0f}}},
+         {VK_FORMAT_R8_UNORM, {{0.85f, 0.0f, 0.0f, 1.0f}}},
+      },
+   };
+   std::array< TestTex, 4 > textures = {};
+   const VkImageSubresourceRange range = {
+      .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+      .baseMipLevel = 0,
+      .levelCount = 1,
+      .baseArrayLayer = 0,
+      .layerCount = 1,
+   };
+   auto* initCmd = Command::BeginSingleTimeCommands();
+   for (size_t i = 0; i < texSpecs.size(); ++i)
+   {
+      textures.at(i).image = Texture::CreateImage(
+         1, 1, 1, VK_SAMPLE_COUNT_1_BIT, texSpecs.at(i).first, VK_IMAGE_TILING_OPTIMAL,
+         VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+      textures.at(i).view = Texture::CreateImageView(textures.at(i).image.textureImage_,
+                                                     texSpecs.at(i).first,
+                                                     VK_IMAGE_ASPECT_COLOR_BIT, 1);
+      Command::TransitionImage(initCmd, textures.at(i).image.textureImage_,
+                               VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE,
+                               VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
+      vkCmdClearColorImage(initCmd, textures.at(i).image.textureImage_,
+                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &texSpecs.at(i).second, 1, &range);
+      Command::TransitionImage(initCmd, textures.at(i).image.textureImage_,
+                               VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                               VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                               VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+   }
+   Command::EndSingleTimeCommands(initCmd);
+
+   VkSamplerCreateInfo samplerInfo = {};
+   samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+   VkSampler sampler = VK_NULL_HANDLE;
+   vk_check_error(vkCreateSampler(Data::vk_device, &samplerInfo, nullptr, &sampler),
+                  "Create height test sampler");
+
+   UniformBufferObject uniform = {};
+   uniform.viewProj = glm::mat4(1.0f);
+   uniform.lighting = {1.0f, 0.0f, 1.0f, GetLightingCoverageScale(data.lighting)};
+   uniform.viewport = {static_cast< float >(width), static_cast< float >(height), 0.0f, 0.0f};
+   auto uniformBuffer = HostBuffer(sizeof(uniform), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+   Upload(uniformBuffer, &uniform, sizeof(uniform));
+
+   std::array< PerInstanceBuffer, 2 > instances = {};
+   instances.at(0).model = glm::translate(glm::mat4(1.0f), {-0.75f, 0.0f, 0.0f})
+                           * glm::scale(glm::mat4(1.0f), {0.15f, 1.6f, 1.0f});
+   instances.at(0).color = glm::vec4(1.0f);
+   instances.at(0).emissionOpacity = {12.0f, 4.0f, 0.0f, 1.0f};
+   instances.at(1).model = glm::translate(glm::mat4(1.0f), {-0.25f, 0.0f, 0.0f})
+                           * glm::scale(glm::mat4(1.0f), {0.06f, 2.0f, 1.0f});
+   instances.at(1).color = glm::vec4(1.0f);
+   instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.85f};
+   auto instanceBuffer = HostBuffer(sizeof(instances), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+
+   std::array< Vertex, 8 > vertices = {};
+   constexpr std::array< glm::vec2, 4 > corners = {
+      {{-0.5f, -0.5f}, {0.5f, -0.5f}, {0.5f, 0.5f}, {-0.5f, 0.5f}},
+   };
+   for (uint32_t i = 0; i < vertices.size(); ++i)
+   {
+      vertices.at(i).position_ = {corners.at(i % 4), 0.0f};
+      const auto spriteIndex = i / 4;
+      vertices.at(i).texCoordsDraw_ = {0.5f, 0.5f, static_cast< float >(spriteIndex)};
+   }
+   constexpr std::array< uint32_t, 12 > indices = {0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4};
+   data.vertexBuffer.at(2) = HostBuffer(sizeof(vertices), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+   data.indexBuffer.at(2) = HostBuffer(sizeof(indices), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+   Upload(data.vertexBuffer.at(2), vertices.data(), sizeof(vertices));
+   Upload(data.indexBuffer.at(2), indices.data(), sizeof(indices));
+
+   const std::array< VkDescriptorPoolSize, 3 > sizes = {
+      {
+         {.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = 2},
+         {.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 2},
+         {
+            .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 2 * (MAX_NUM_TEXTURES + 3),
+         },
+      },
+   };
+   VkDescriptorPoolCreateInfo poolInfo = {};
+   poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+   poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
+   poolInfo.maxSets = 2;
+   poolInfo.poolSizeCount = static_cast< uint32_t >(sizes.size());
+   poolInfo.pPoolSizes = sizes.data();
+   vk_check_error(vkCreateDescriptorPool(Data::vk_device, &poolInfo, nullptr, &data.descriptorPool),
+                  "Create height test descriptor pool");
+
+   const std::array< VkDescriptorSetLayout, 2 > layouts = {
+      data.descriptorSetLayout,
+      data.descriptorSetLayout,
+   };
+   VkDescriptorSetAllocateInfo allocate = {};
+   allocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+   allocate.descriptorPool = data.descriptorPool;
+   allocate.descriptorSetCount = 2;
+   allocate.pSetLayouts = layouts.data();
+   data.descriptorSets.resize(2);
+   vk_check_error(vkAllocateDescriptorSets(Data::vk_device, &allocate, data.descriptorSets.data()),
+                  "Allocate height test descriptors");
+
+   std::array< VkDescriptorImageInfo, 4 > texInfos = {};
+   for (size_t i = 0; i < texInfos.size(); ++i)
+   {
+      texInfos.at(i) = {
+         .sampler = sampler,
+         .imageView = textures.at(i).view,
+         .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+      };
+   }
+   const VkDescriptorBufferInfo uniformInfo = {
+      .buffer = uniformBuffer.buffer_,
+      .offset = 0,
+      .range = sizeof(uniform),
+   };
+   const VkDescriptorBufferInfo instanceInfo = {
+      .buffer = instanceBuffer.buffer_,
+      .offset = 0,
+      .range = sizeof(instances),
+   };
+   for (uint32_t frame = 0; frame < 2; ++frame)
+   {
+      const auto irradiance = data.radianceCascades.GetIrradiance(frame);
+      const auto irradianceDirX = data.radianceCascades.GetIrradianceDirX(frame);
+      const auto irradianceDirY = data.radianceCascades.GetIrradianceDirY(frame);
+      std::array< VkWriteDescriptorSet, 6 > writes = {};
+      for (uint32_t b = 0; b < writes.size(); ++b)
+      {
+         writes.at(b).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+         writes.at(b).dstSet = data.descriptorSets.at(frame);
+         writes.at(b).dstBinding = b;
+         writes.at(b).descriptorType = bindings.at(b).descriptorType;
+         writes.at(b).descriptorCount = b == 2 ? static_cast< uint32_t >(texInfos.size()) : 1U;
+      }
+      writes.at(0).pBufferInfo = &uniformInfo;
+      writes.at(1).pBufferInfo = &instanceInfo;
+      writes.at(2).pImageInfo = texInfos.data();
+      writes.at(3).pImageInfo = &irradiance;
+      writes.at(4).pImageInfo = &irradianceDirX;
+      writes.at(5).pImageInfo = &irradianceDirY;
+      vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(writes.size()),
+                             writes.data(), 0, nullptr);
+   }
+
+   const auto layout = GetCascadeLayout(width, height);
+   auto readback = HostBuffer(static_cast< size_t >(layout.width) * layout.height * 8,
+                              VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+   const auto render = [&](uint32_t frame) {
+      auto* cmd = Command::BeginSingleTimeCommands();
+      data.radianceCascades.Record(cmd, data, frame);
+      auto* const image = data.radianceCascades.GetIrradianceImage(frame);
+      Command::TransitionImage(cmd, image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                               VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_NONE,
+                               VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
+      VkBufferImageCopy copy = {};
+      copy.imageSubresource = {
+         .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+         .mipLevel = 0,
+         .baseArrayLayer = 0,
+         .layerCount = 1,
+      };
+      copy.imageExtent = {.width = layout.width, .height = layout.height, .depth = 1};
+      vkCmdCopyImageToBuffer(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback.buffer_, 1,
+                             &copy);
+      Command::TransitionImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_NONE,
+                               VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                               VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+      Command::EndSingleTimeCommands(cmd);
+      const auto* raw = static_cast< const uint16_t* >(readback.mappedMemory_);
+      std::vector< float > pixels(static_cast< size_t >(layout.width) * layout.height * 4);
+      std::transform(raw, raw + pixels.size(), pixels.begin(), glm::unpackHalf1x16);
+      return pixels;
+   };
+
+   const size_t row = layout.height / 2;
+   // Blocker center is at x = -0.25 NDC (37.5% of width, width ~5 texels).
+   // Near sample is ~6 texels behind blocker edge; far sample is ~78 texels behind blocker.
+   const size_t nearIdx = ((row * layout.width) + static_cast< size_t >(layout.width * 43 / 100)) * 4;
+   const size_t farIdx = ((row * layout.width) + static_cast< size_t >(layout.width * 85 / 100)) * 4;
+
+   data.numMeshes.at(2) = 1;
+   const auto unblocked = render(0);
+   const float unblockedNear = unblocked.at(nearIdx);
+   const float unblockedFar = unblocked.at(farIdx);
+   Require(unblockedNear > 0.1f && unblockedFar > 0.05f,
+           "Height occlusion test baseline must illuminate both near and far probes");
+
+   // 1. Low curb (height = 0.41 <= 0.45): must NOT block light anywhere.
+   data.numMeshes.at(2) = 2;
+   instances.at(1).texSamples.z = PackOptionalTextureIDs(-1, 1);
+   instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.85f};
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto curb = render(1);
+   Require(curb.at(nearIdx) > unblockedNear * 0.90f && curb.at(farIdx) > unblockedFar * 0.90f,
+           "Low curb height map must let light pass without casting a shadow");
+
+   // 2. Medium prop (height = 0.57, opacity = 0.85): casts local contact shadow near, lets light
+   // pass to distant regions.
+   instances.at(1).texSamples.z = PackOptionalTextureIDs(-1, 2);
+   instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.85f};
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto medium = render(0);
+   Require(medium.at(nearIdx) < unblockedNear * 0.50f,
+           "Medium-height prop must cast a local contact shadow immediately behind it");
+   Require(medium.at(farIdx) > unblockedFar * 0.80f,
+           "Medium-height prop must not block distant light behind it");
+
+   // 3. Tall wall (height = 0.85 >= 0.68): blocks light at both near and far distances.
+   instances.at(1).texSamples.z = PackOptionalTextureIDs(-1, 3);
+   instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.85f};
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto wall = render(1);
+   Require(wall.at(nearIdx) < unblockedNear * 0.15f && wall.at(farIdx) < unblockedFar * 0.15f,
+           "Tall wall height map must block light at both near and far distances");
+
+   // 4. Full-opacity solid building (opacity = 1.0, height = 0.57): blocks at all distances.
+   instances.at(1).texSamples.z = PackOptionalTextureIDs(-1, 2);
+   instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto solidBuilding = render(0);
+   Require(solidBuilding.at(farIdx) < unblockedFar * 0.15f,
+           "Full-opacity solid buildings must cast full-distance shadows");
+
+   std::cout << "2.5D height occlusion passed (unblocked=" << unblockedNear << '/' << unblockedFar
+             << ", curb=" << curb.at(nearIdx) << '/' << curb.at(farIdx)
+             << ", medium=" << medium.at(nearIdx) << '/' << medium.at(farIdx)
+             << ", wall=" << wall.at(nearIdx) << '/' << wall.at(farIdx) << ")\n";
+
+   readback.Destroy();
+   vkDestroyDescriptorPool(Data::vk_device, data.descriptorPool, nullptr);
+   data.radianceCascades.Destroy();
+   vkDestroyDescriptorSetLayout(Data::vk_device, data.descriptorSetLayout, nullptr);
+   data.vertexBuffer.at(2).Destroy();
+   data.indexBuffer.at(2).Destroy();
+   uniformBuffer.Destroy();
+   instanceBuffer.Destroy();
+   vkDestroySampler(Data::vk_device, sampler, nullptr);
+   for (auto& tex : textures)
+   {
+      vkDestroyImageView(Data::vk_device, tex.view, nullptr);
+      vmaDestroyImage(Data::vk_hAllocator, tex.image.textureImage_, tex.image.allocation_);
+   }
+}
 } // namespace
 
 int
@@ -910,6 +1258,7 @@ try
    RunScene(128, 96);
    RunScene(131, 99);
    RunScene(1920, 1080);
+   RunHeightOcclusionTest();
    vmaDestroyAllocator(Data::vk_hAllocator);
    vkDestroyCommandPool(Data::vk_device, Data::commandPool, nullptr);
    vkDestroyDevice(Data::vk_device, nullptr);
