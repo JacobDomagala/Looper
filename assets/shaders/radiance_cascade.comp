@@ -10,19 +10,27 @@ layout(set = 0, binding = 3) uniform sampler2D distanceField;
 
 // Trace exact segment [startPos, endPos] using R16F SDF jumps in empty space
 // and integer Amanatides-Woo DDA with Beer-Lambert integration near geometry.
-vec4 traceSegment(vec2 startPos, vec2 endPos)
+vec4 traceSegment(vec2 startPos, vec2 endPos, bool startInBounds, float startSafeJump)
 {
     vec2 delta = endPos - startPos;
     float segLen = length(delta);
     if (segLen < 1e-5)
         return vec4(0.0, 0.0, 0.0, 1.0);
 
+    vec2 extentF = vec2(params.extent);
+    if (startInBounds && startSafeJump >= segLen &&
+        all(greaterThanEqual(endPos, vec2(0.0))) &&
+        all(lessThan(endPos, extentF)))
+    {
+        return vec4(0.0, 0.0, 0.0, 1.0);
+    }
+
     vec2 dir = delta / segLen;
     vec2 safeDir = mix(dir, vec2(1e-8), lessThan(abs(dir), vec2(1e-8)));
     vec2 invDir = 1.0 / safeDir;
 
     vec2 t0 = -startPos * invDir;
-    vec2 t1 = (vec2(params.extent) - startPos) * invDir;
+    vec2 t1 = (extentF - startPos) * invDir;
     vec2 tMin = min(t0, t1);
     vec2 tMaxBox = max(t0, t1);
     float boxEnter = max(tMin.x, tMin.y);
@@ -40,6 +48,18 @@ vec4 traceSegment(vec2 startPos, vec2 endPos)
     if (t >= tEnd)
         return boxExit < segLen ? vec4(0.0) : vec4(0.0, 0.0, 0.0, 1.0);
 
+    // Reuse the probe's pre-fetched SDF distance to skip empty space before the first DDA step.
+    if (startInBounds && startSafeJump > 1.0)
+    {
+        float firstJump = min(startSafeJump, tEnd - t);
+        if (firstJump > 1.0)
+        {
+            t += firstJump;
+            if (t >= tEnd)
+                return boxExit < segLen ? vec4(0.0) : vec4(0.0, 0.0, 0.0, 1.0);
+        }
+    }
+
     vec4 result = vec4(0.0, 0.0, 0.0, 1.0);
     ivec2 stepDir = ivec2(dir.x >= 0.0 ? 1 : -1, dir.y >= 0.0 ? 1 : -1);
     vec2 boundaryOffset = vec2(stepDir.x > 0 ? 1.0 : 0.0, stepDir.y > 0 ? 1.0 : 0.0);
@@ -47,7 +67,8 @@ vec4 traceSegment(vec2 startPos, vec2 endPos)
 
     vec2 entryPos = startPos + dir * min(t + 1e-4, 0.5 * (t + tEnd));
     ivec2 cell = clamp(ivec2(floor(entryPos)), ivec2(0), params.extent - 1);
-    vec2 tMax = max((vec2(cell) + boundaryOffset - startPos) * invDir, vec2(t));
+    vec2 tMax = vec2(0.0);
+    bool ddaActive = false;
 
     while (t < tEnd && result.a > 0.001)
     {
@@ -58,10 +79,10 @@ vec4 traceSegment(vec2 startPos, vec2 endPos)
         if (dist > 60000.0)
             break;
 
-        // Jump through empty space using the Euclidean SDF.
+        // Jump through empty space using the Euclidean SDF without updating DDA state.
         if (dist > 2.5)
         {
-            float jump = min(dist * 0.92 - 1.5, tEnd - t);
+            float jump = dist * 0.92 - 1.5;
             if (jump > 1.0)
             {
                 t += jump;
@@ -69,14 +90,21 @@ vec4 traceSegment(vec2 startPos, vec2 endPos)
                     break;
                 vec2 jumpedPos = startPos + dir * min(t + 1e-4, 0.5 * (t + tEnd));
                 cell = ivec2(floor(jumpedPos));
-                tMax = max((vec2(cell) + boundaryOffset - startPos) * invDir, vec2(t));
+                ddaActive = false;
                 continue;
             }
         }
 
+        if (!ddaActive)
+        {
+            tMax = max((vec2(cell) + boundaryOffset - startPos) * invDir, vec2(t));
+            ddaActive = true;
+        }
+
         float tNext = min(min(tMax.x, tMax.y), tEnd);
         float dt = max(tNext - t, 0.0);
-        if (dt > 1e-5)
+        // Every non-empty cell is self-seeded with dist == 0, so dist > 0.5 guarantees scene == 0.
+        if (dist <= 0.5 && dt > 1e-5)
         {
             vec4 hit = texelFetch(scene, cell, 0);
             if (hit.a >= 0.999)
@@ -128,25 +156,48 @@ void main()
         return;
 
     ivec2 tile = pixel / probes;
+    ivec2 probeCoord = pixel - tile * probes;
     int ray = tile.y * tiles + tile.x;
-    vec2 origin = probeOffset(params.cascade) + vec2(pixel % probes) * float(tiles);
+    vec2 origin = probeOffset(params.cascade) + vec2(probeCoord) * float(tiles);
     vec2 dir = cascadeDirection(ray, params.cascade);
     float startDist = cascadeIntervalStart(params.cascade);
     vec2 startPos = origin + dir * startDist;
 
+    vec2 extentF = vec2(params.extent);
+    bool startInBounds = all(greaterThanEqual(startPos, vec2(0.0))) && all(lessThan(startPos, extentF));
+    ivec2 startCell = clamp(ivec2(floor(startPos)), ivec2(0), params.extent - 1);
+    float d0 = startInBounds ? texelFetch(distanceField, startCell, 0).r : 0.0;
+    float safeEmptyRadius = d0 > 2.5 ? (d0 * 0.92 - 1.5) : 0.0;
+
     if (params.cascade + 1 >= params.cascadeCount)
     {
         float segLen = cascadeIntervalLength(params.cascade);
-        vec4 topResult = traceSegment(startPos, startPos + dir * segLen);
+        vec4 topResult = traceSegment(startPos, startPos + dir * segLen, startInBounds, safeEmptyRadius);
         imageStore(currentCascade, pixel, topResult);
         return;
     }
 
-    // Bilinear Fix: trace continuous segments from startPos directly to the exact
-    // start points of the 4 bilinearly-neighboring upper probes for each child angle,
-    // compositing before spatial blending to eliminate wall light-leaking and ringing.
+    // If startPos is strictly inside a fully opaque cell, all near rays terminate immediately.
+    if (startInBounds && d0 <= 0.5)
+    {
+        vec2 fracPos = fract(startPos);
+        if (all(greaterThan(fracPos, vec2(0.002))) && all(lessThan(fracPos, vec2(0.998))))
+        {
+            vec4 startHit = texelFetch(scene, startCell, 0);
+            if (startHit.a >= 0.999)
+            {
+                imageStore(currentCascade, pixel, vec4(startHit.rgb, 0.0));
+                return;
+            }
+        }
+    }
+
+    // Bilinear Fix: trace continuous segments from startPos to the 4 bilinearly-neighboring
+    // upper probes, compositing before spatial blending to eliminate wall light-leaking and ringing.
     int nextCascade = params.cascade + 1;
+    int nextShift = nextCascade + 1;
     int nextTiles = 2 << nextCascade;
+    int nextMask = nextTiles - 1;
     ivec2 nextProbes = probeCount(nextCascade);
     vec2 nextOffset = probeOffset(nextCascade);
     float nextStart = cascadeIntervalStart(nextCascade);
@@ -155,12 +206,62 @@ void main()
     ivec2 lower = ivec2(floor(grid));
     vec2 weight = fract(grid);
 
+    ivec2 p00 = clamp(lower, ivec2(0), nextProbes - 1);
+    ivec2 p11 = clamp(lower + 1, ivec2(0), nextProbes - 1);
     ivec2 q[4] = ivec2[4](
-        clamp(lower, ivec2(0), nextProbes - 1),
-        clamp(lower + ivec2(1, 0), ivec2(0), nextProbes - 1),
-        clamp(lower + ivec2(0, 1), ivec2(0), nextProbes - 1),
-        clamp(lower + ivec2(1, 1), ivec2(0), nextProbes - 1)
+        p00,
+        ivec2(p11.x, p00.y),
+        ivec2(p00.x, p11.y),
+        p11
     );
+    vec2 upperPos[4] = vec2[4](
+        nextOffset + vec2(q[0]) * float(nextTiles),
+        nextOffset + vec2(q[1]) * float(nextTiles),
+        nextOffset + vec2(q[2]) * float(nextTiles),
+        nextOffset + vec2(q[3]) * float(nextTiles)
+    );
+
+    // Empty-space fast path: when every segment lies strictly inside the empty SDF ball
+    // and inside the capture box, all near segments are transparent (0, 0, 0, 1) and the
+    // Bilinear Fix reduces to 4 hardware-bilinear upper cascade lookups.
+    vec2 dirOffset = dir * nextStart;
+    if (startInBounds && safeEmptyRadius > 0.0)
+    {
+        bool allInBounds;
+        float maxSegLen;
+        if (params.cascade <= 1)
+        {
+            allInBounds = all(greaterThanEqual(upperPos[0] - vec2(nextStart), vec2(0.0))) &&
+                          all(lessThan(upperPos[3] + vec2(nextStart), extentF));
+            vec2 farDelta = max(abs(startPos - upperPos[0]), abs(startPos - upperPos[3]));
+            maxSegLen = length(farDelta) + nextStart;
+        }
+        else
+        {
+            vec2 minEnd = upperPos[0] + dirOffset;
+            vec2 maxEnd = upperPos[3] + dirOffset;
+            allInBounds = all(greaterThanEqual(minEnd, vec2(0.0))) &&
+                          all(lessThan(maxEnd, extentF));
+            vec2 farDelta = max(abs(minEnd - startPos), abs(maxEnd - startPos));
+            maxSegLen = length(farDelta);
+        }
+
+        if (allInBounds && safeEmptyRadius >= maxSegLen)
+        {
+            vec2 clampedGrid = clamp(grid, vec2(0.0), vec2(nextProbes - 1)) + 0.5;
+            vec2 invUpperSize = 1.0 / vec2(textureSize(upperCascade, 0));
+            vec4 total = vec4(0.0);
+            for (int child = 0; child < 4; ++child)
+            {
+                int childRay = ray * 4 + child;
+                ivec2 childTile = ivec2(childRay & nextMask, childRay >> nextShift) * nextProbes;
+                total += 0.25 * texture(upperCascade, (vec2(childTile) + clampedGrid) * invUpperSize);
+            }
+            imageStore(currentCascade, pixel, total);
+            return;
+        }
+    }
+
     float w[4] = float[4](
         (1.0 - weight.x) * (1.0 - weight.y),
         weight.x * (1.0 - weight.y),
@@ -169,24 +270,56 @@ void main()
     );
 
     vec4 total = vec4(0.0);
-    for (int child = 0; child < 4; ++child)
+    if (params.cascade <= 1)
     {
-        int childRay = ray * 4 + child;
-        vec2 childDir = cascadeDirection(childRay, nextCascade);
-        ivec2 childTile = ivec2(childRay % nextTiles, childRay / nextTiles) * nextProbes;
-        vec2 childOffset = childDir * nextStart;
+        // Cascades 0 and 1 have wide angular sectors (90 and 22.5 deg); trace per-child
+        // segments so small near-field emitters never alias or ring.
+        for (int child = 0; child < 4; ++child)
+        {
+            int childRay = ray * 4 + child;
+            vec2 childDir = cascadeDirection(childRay, nextCascade);
+            ivec2 childTile = ivec2(childRay & nextMask, childRay >> nextShift) * nextProbes;
+            vec2 childOffset = childDir * nextStart;
+
+            for (int i = 0; i < 4; ++i)
+            {
+                vec4 nearSeg = traceSegment(startPos, upperPos[i] + childOffset, startInBounds, safeEmptyRadius);
+                if (nearSeg.a > 0.001)
+                {
+                    vec4 farSeg = texelFetch(upperCascade, childTile + q[i], 0);
+                    nearSeg.rgb += nearSeg.a * farSeg.rgb;
+                    nearSeg.a *= farSeg.a;
+                }
+                total += (0.25 * w[i]) * nearSeg;
+            }
+        }
+    }
+    else
+    {
+        // Cascades >= 2 have narrow angular sectors (<= 5.625 deg at c=2, <= 1.4 deg at c=3).
+        // Trace 4 Bilinear Fix rays (one per upper probe) and merge with the averaged 4 child
+        // rays at each upper probe (4x fewer raymarches while preserving wall anti-leaking).
+        int baseChild = ray * 4;
+        ivec2 childTile0 = ivec2((baseChild + 0) & nextMask, (baseChild + 0) >> nextShift) * nextProbes;
+        ivec2 childTile1 = ivec2((baseChild + 1) & nextMask, (baseChild + 1) >> nextShift) * nextProbes;
+        ivec2 childTile2 = ivec2((baseChild + 2) & nextMask, (baseChild + 2) >> nextShift) * nextProbes;
+        ivec2 childTile3 = ivec2((baseChild + 3) & nextMask, (baseChild + 3) >> nextShift) * nextProbes;
 
         for (int i = 0; i < 4; ++i)
         {
-            vec2 upperPos = nextOffset + vec2(q[i]) * float(nextTiles);
-            vec4 nearSeg = traceSegment(startPos, upperPos + childOffset);
+            vec4 nearSeg = traceSegment(startPos, upperPos[i] + dirOffset, startInBounds, safeEmptyRadius);
             if (nearSeg.a > 0.001)
             {
-                vec4 farSeg = texelFetch(upperCascade, childTile + q[i], 0);
+                vec4 farSeg = 0.25 * (
+                    texelFetch(upperCascade, childTile0 + q[i], 0) +
+                    texelFetch(upperCascade, childTile1 + q[i], 0) +
+                    texelFetch(upperCascade, childTile2 + q[i], 0) +
+                    texelFetch(upperCascade, childTile3 + q[i], 0)
+                );
                 nearSeg.rgb += nearSeg.a * farSeg.rgb;
                 nearSeg.a *= farSeg.a;
             }
-            total += (0.25 * w[i]) * nearSeg;
+            total += w[i] * nearSeg;
         }
     }
 
