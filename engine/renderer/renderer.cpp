@@ -832,13 +832,12 @@ UpdateUniformBuffer()
    const uint32_t frame = Data::currentFrame_;
 
    UniformBufferObject tmpUBO = {};
-   tmpUBO.view = renderData.viewMat;
-   tmpUBO.proj = renderData.projMat;
+   tmpUBO.viewProj = renderData.projMat * renderData.viewMat;
    const auto lighting = SanitizeLighting(renderData.lighting);
    tmpUBO.lighting = {lighting.enabled ? 1.0f : 0.0f, lighting.ambient, lighting.intensity,
                       GetLightingCoverageScale(lighting)};
    const auto capture =
-      GetLightingCapture(tmpUBO.proj * tmpUBO.view, renderData.cascadeLayout, lighting);
+      GetLightingCapture(tmpUBO.viewProj, renderData.cascadeLayout, lighting);
    tmpUBO.viewport = {static_cast< float >(renderData.swapChainExtent.width),
                       static_cast< float >(renderData.swapChainExtent.height), capture.uvOffset.x,
                       capture.uvOffset.y};
@@ -1107,8 +1106,8 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
    object.emissionOpacity = {lighting.emissionColor * lighting.emissionStrength,
                              lighting.receivesLight ? lighting.opacity : -lighting.opacity - 1.0f};
    object.texSamples.x = static_cast< float >(ids.at(0));
-   object.texSamples.y = static_cast< float >(ids.at(1));
-   // Shift normal-map ID by +1 so zero-initialized buffers mean "no normal map".
+   // Shift optional mask/normal IDs by +1 so zero-initialized buffers mean "none".
+   object.texSamples.y = ids.at(1) >= 0 ? static_cast< float >(ids.at(1) + 1) : 0.0f;
    object.texSamples.z = ids.at(2) >= 0 ? static_cast< float >(ids.at(2) + 1) : 0.0f;
    object.texSamples.w = PackSpriteSheetFrame(sheetFrame);
 

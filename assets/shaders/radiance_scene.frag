@@ -37,8 +37,11 @@ void main()
         vec2 halfTexel = 0.5 / max(texSize, vec2(1.0));
         uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
     }
-    vec4 surface = fs_in.fColor * texture(textures[nonuniformEXT(fs_in.fDiffSampl)], uv)
-                               * texture(textures[nonuniformEXT(fs_in.fExtraSampl)], fs_in.fMaskCoord);
+    vec4 surface = fs_in.fColor * texture(textures[nonuniformEXT(fs_in.fDiffSampl)], uv);
+    if (fs_in.fExtraSampl > 0)
+    {
+        surface *= texture(textures[nonuniformEXT(fs_in.fExtraSampl - 1)], fs_in.fMaskCoord);
+    }
     vec3 emission = max(fs_in.fEmissionOpacity.rgb, vec3(0.0));
     float opacity = clamp(fs_in.fEmissionOpacity.a, 0.0, 1.0);
     bool hasEmission = any(greaterThan(emission, vec3(0.0)));

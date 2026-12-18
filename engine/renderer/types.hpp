@@ -72,9 +72,7 @@ using TextureIDs = std::array< TextureID, 4 >;
 
 struct UniformBufferObject
 {
-   alignas(16) glm::mat4 proj = {};
-   alignas(16) glm::mat4 view = {};
-   glm::vec4 cameraPos = {};
+   alignas(16) glm::mat4 viewProj = {};
    glm::vec4 lighting = {}; // enabled, ambient, intensity, coverage scale
    glm::vec4 viewport = {}; // viewport size, lighting capture UV offset
 };
@@ -142,7 +140,7 @@ struct PerInstanceBuffer
 {
    alignas(16) glm::mat4 model = {};
    glm::vec4 color = {};
-   // x: diffuse ID, y: mask ID, z: normal ID + 1 (0 = none), w: packed SpriteSheetFrame (0 = full).
+   // x: diffuse ID, y: mask ID + 1 (0 = none), z: normal ID + 1 (0 = none), w: packed SpriteSheetFrame (0 = full).
    glm::vec4 texSamples = {};
    // RGB: emission. W: opacity for lit sprites, -(opacity + 1) for unlit sprites.
    // Keep the stride at 112 bytes so MAX_NUM_SPRITES fits a 128 MiB storage buffer.

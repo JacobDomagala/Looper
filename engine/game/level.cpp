@@ -1601,8 +1601,7 @@ Level::GetGameObjectOnLocationAndLayer(const glm::vec2& screenPosition, int32_t 
 void
 Level::RenderPathfinder(bool render)
 {
-   render ? background_.SetTextureID(renderer::TextureType::MASK_MAP, collisionTexture_)
-          : background_.SetTextureID(renderer::TextureType::MASK_MAP, baseTexture_);
+   background_.SetTextureID(renderer::TextureType::MASK_MAP, render ? collisionTexture_ : -1);
 }
 
 void

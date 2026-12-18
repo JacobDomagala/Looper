@@ -170,7 +170,7 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
 
    textures_ = {
       TextureLibrary::GetTexture(fileName)->GetID(),
-      TextureLibrary::GetTexture("white.png")->GetID(),
+      -1,
       ResolveNormalMapID(fileName),
       -1,
    };

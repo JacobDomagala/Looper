@@ -1,13 +1,8 @@
 #version 460
 
-#extension GL_ARB_shader_storage_buffer_object : require
-#extension GL_ARB_gpu_shader_int64 : enable
-
 layout(set = 0, binding = 0) uniform UniformBufferObject
 {
-    mat4 u_projectionMat;
-    mat4 u_viewMat;
-    vec4 u_cameraPos;
+    mat4 u_viewProjMat;
     vec4 u_lighting; // enabled, ambient, intensity, coverage scale
     vec4 u_viewport; // viewport size, lighting capture UV offset
 } ubo;
@@ -98,7 +93,7 @@ void main()
     vs_out.fDiffSampl = int(cur.texSamples.x);
     vs_out.fExtraSampl = int(cur.texSamples.y);
 
-    mat4 mvp = ubo.u_projectionMat * ubo.u_viewMat * cur.modelMat;
+    mat4 mvp = ubo.u_viewProjMat * cur.modelMat;
     float coverageScale = max(ubo.u_lighting.w, 1.0);
     vec3 localPos = a_position;
 
@@ -108,8 +103,8 @@ void main()
         vec4 clipCenter = mvp * vec4(0.0, 0.0, a_position.z, 1.0);
         float w = max(abs(clipCenter.w), 1e-6);
         float invScale = 0.5 / (w * coverageScale);
-        float lenX = length((mvp * vec4(1.0, 0.0, 0.0, 0.0)).xy * invScale * capture.lightingExtent.xy);
-        float lenY = length((mvp * vec4(0.0, 1.0, 0.0, 0.0)).xy * invScale * capture.lightingExtent.xy);
+        float lenX = length(mvp[0].xy * invScale * capture.lightingExtent.xy);
+        float lenY = length(mvp[1].xy * invScale * capture.lightingExtent.xy);
         const float minTexels = 1.15;
         float energyScale = 1.0;
         if (lenX > 1e-4 && lenX < minTexels)
@@ -125,10 +120,17 @@ void main()
         vs_out.fEmissionOpacity.rgb *= energyScale;
     }
 
-    vec4 prevClip = capture.prevViewProj * cur.modelMat * vec4(a_position, 1.0);
-    float prevW = max(abs(prevClip.w), 1e-6);
-    vs_out.fPrevLightUV = (prevClip.xy / prevW) / (2.0 * max(capture.prevCapture.x, 1.0))
-                          + 0.5 + capture.prevCapture.yz;
+    if (capture.prevCapture.w > 0.001)
+    {
+        vec4 prevClip = capture.prevViewProj * (cur.modelMat * vec4(a_position, 1.0));
+        float prevW = max(abs(prevClip.w), 1e-6);
+        vs_out.fPrevLightUV = (prevClip.xy / prevW) / (2.0 * max(capture.prevCapture.x, 1.0))
+                              + 0.5 + capture.prevCapture.yz;
+    }
+    else
+    {
+        vs_out.fPrevLightUV = vec2(-1.0);
+    }
 
     gl_Position = mvp * vec4(localPos, 1.0);
     gl_Position.xy = gl_Position.xy / coverageScale + 2.0 * ubo.u_viewport.zw * gl_Position.w;
