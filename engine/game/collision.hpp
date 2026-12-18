@@ -10,6 +10,13 @@
 #include <glm/glm.hpp>
 #include <vector>
 
+#ifdef min
+#undef min
+#endif
+#ifdef max
+#undef max
+#endif
+
 namespace looper {
 
 inline constexpr uint8_t COLLISION_ALPHA_THRESHOLD = 32U;
@@ -40,7 +47,7 @@ class AlphaMask
       {
          if (rgbaBytes[(i * 4U) + 3U] >= alphaThreshold)
          {
-            mask.bits_[i >> 3U] |= static_cast< uint8_t >(1U << (i & 7U));
+            mask.bits_.at(i >> 3U) |= static_cast< uint8_t >(1U << (i & 7U));
             anyOpaque = true;
          }
          else
@@ -105,7 +112,7 @@ class AlphaMask
       const uint32_t x = std::min(tx, width_ - 1U);
       const uint32_t y = std::min(ty, height_ - 1U);
       const size_t idx = (static_cast< size_t >(y) * static_cast< size_t >(width_)) + x;
-      return (bits_[idx >> 3U] & static_cast< uint8_t >(1U << (idx & 7U))) != 0U;
+      return (bits_.at(idx >> 3U) & static_cast< uint8_t >(1U << (idx & 7U))) != 0U;
    }
 
    [[nodiscard]] bool
@@ -188,7 +195,7 @@ class AlphaMask
          for (uint32_t tx = txMin; tx <= txMax; ++tx)
          {
             const size_t idx = rowOffset + tx;
-            if ((bits_[idx >> 3U] & static_cast< uint8_t >(1U << (idx & 7U))) != 0U)
+            if ((bits_.at(idx >> 3U) & static_cast< uint8_t >(1U << (idx & 7U))) != 0U)
             {
                return true;
             }
@@ -354,8 +361,8 @@ struct SpriteCollisionShape
             WorldToLocalSpace({boxMax.x, boxMax.y}),
             WorldToLocalSpace({boxMin.x, boxMax.y}),
          }};
-         glm::vec2 localMin = corners[0];
-         glm::vec2 localMax = corners[0];
+         glm::vec2 localMin = corners.at(0);
+         glm::vec2 localMax = corners.at(0);
          for (size_t i = 1; i < corners.size(); ++i)
          {
             localMin = glm::min(localMin, corners.at(i));
