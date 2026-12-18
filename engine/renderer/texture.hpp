@@ -43,7 +43,7 @@ class Texture
    Destroy();
 
    void
-   UpdateTexture(const FileManager::ImageData& data) const;
+   UpdateTexture(const FileManager::ImageData& data);
 
    void
    RecordBatchUpload(VkCommandBuffer commandBuffer, VkBuffer stagingBuffer,
@@ -112,6 +112,9 @@ class Texture
  private:
    void
    CreateTextureImage(const FileManager::ImageData& data, bool deferUpload = false);
+
+   void
+   UploadTextureData(const FileManager::ImageData& data) const;
 
  private:
    TextureID id_ = {};
@@ -185,6 +188,9 @@ class TextureLibrary
 
    [[nodiscard]] static bool
    HasCachedHeightMapPath(const std::string& diffuseName);
+
+   static void
+   RefreshTextureDescriptor(TextureID id);
 
    static void
    Clear();

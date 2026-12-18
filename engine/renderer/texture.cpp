@@ -99,7 +99,7 @@ Texture::CreateTextureImage(const FileManager::ImageData& data, bool deferUpload
    CreateTextureSampler();
    if (!deferUpload)
    {
-      UpdateTexture(data);
+      UploadTextureData(data);
    }
 }
 
@@ -130,7 +130,7 @@ Texture::RecordBatchUpload(VkCommandBuffer commandBuffer, VkBuffer stagingBuffer
 }
 
 void
-Texture::UpdateTexture(const FileManager::ImageData& data) const
+Texture::UploadTextureData(const FileManager::ImageData& data) const
 {
    const auto byteSize = static_cast< size_t >(m_width) * static_cast< size_t >(m_height)
                          * static_cast< size_t >(m_bytesPerPixel);
@@ -144,6 +144,28 @@ Texture::UpdateTexture(const FileManager::ImageData& data) const
    Command::EndSingleTimeCommands(commandBuffer);
 
    stagingBuffer.Destroy();
+}
+
+void
+Texture::UpdateTexture(const FileManager::ImageData& data)
+{
+   if (data.m_bytes == nullptr || data.m_size.x <= 0 || data.m_size.y <= 0)
+   {
+      return;
+   }
+
+   const auto newWidth = static_cast< uint32_t >(data.m_size.x);
+   const auto newHeight = static_cast< uint32_t >(data.m_size.y);
+   if (newWidth != m_width || newHeight != m_height)
+   {
+      vkDeviceWaitIdle(Data::vk_device);
+      Destroy();
+      CreateTextureImage(data, false);
+      TextureLibrary::RefreshTextureDescriptor(id_);
+      return;
+   }
+
+   UploadTextureData(data);
 }
 
 VulkanImage
@@ -650,13 +672,29 @@ TextureLibrary::CreateTexture(TextureType type, const std::string& textureName,
 {
    if (const auto it = s_loadedTextures.find(textureName); it != s_loadedTextures.end())
    {
-      Logger::Debug("Texture {} already loaded!", textureName);
+      Logger::Debug("Texture {} already loaded; updating contents.", textureName);
+      it->second.UpdateTexture(data);
       return &it->second;
    }
 
    SCOPED_TIMER(fmt::format("Creating texture {}", textureName));
    LoadTexture(type, textureName, data, props);
    return &s_loadedTextures.at(textureName);
+}
+
+void
+TextureLibrary::RefreshTextureDescriptor(TextureID id)
+{
+   if (id >= 0 && static_cast< size_t >(id) < texturesById_.size()
+       && static_cast< size_t >(id) < viewSamplerPairs_.size())
+   {
+      auto* const texture = texturesById_.at(static_cast< size_t >(id));
+      if (texture != nullptr)
+      {
+         viewSamplerPairs_.at(static_cast< size_t >(id)) = texture->GetImageViewAndSampler();
+         UpdateDescriptors();
+      }
+   }
 }
 
 void
