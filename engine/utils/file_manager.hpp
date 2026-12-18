@@ -34,6 +34,7 @@ class FileManager
       ImageHandleType m_bytes = {};
       glm::ivec2 m_size = {};
       int32_t m_format = {};
+      int32_t m_channels = 4;
    };
 
    enum class FileType
@@ -52,7 +53,7 @@ class FileManager
    ReadFile(const std::string& fileName, FileType type = FileType::TEXT);
 
    static ImageData
-   LoadImageData(std::string_view fileName);
+   LoadImageData(std::string_view fileName, int32_t desiredChannels = 4);
 
    static nlohmann::json
    LoadJsonFile(std::string_view pathToFile);

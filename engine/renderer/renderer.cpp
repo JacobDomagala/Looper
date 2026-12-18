@@ -1106,9 +1106,9 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
    object.emissionOpacity = {lighting.emissionColor * lighting.emissionStrength,
                              lighting.receivesLight ? lighting.opacity : -lighting.opacity - 1.0f};
    object.texSamples.x = static_cast< float >(ids.at(0));
-   // Shift optional mask/normal IDs by +1 so zero-initialized buffers mean "none".
+   // Shift optional mask/normal/height IDs by +1 so zero-initialized buffers mean "none".
    object.texSamples.y = ids.at(1) >= 0 ? static_cast< float >(ids.at(1) + 1) : 0.0f;
-   object.texSamples.z = ids.at(2) >= 0 ? static_cast< float >(ids.at(2) + 1) : 0.0f;
+   object.texSamples.z = PackOptionalTextureIDs(ids.at(2), ids.at(3));
    object.texSamples.w = PackSpriteSheetFrame(sheetFrame);
 
    auto& renderData = Data::renderData_[boundApplication_];

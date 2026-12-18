@@ -2,7 +2,7 @@
 
 #extension GL_EXT_nonuniform_qualifier : require
 
-layout(set = 0, binding = 2) uniform sampler2D textures[256];
+layout(set = 0, binding = 2) uniform sampler2D textures[512];
 layout(set = 1, binding = 0) uniform sampler2D historyIrradiance;
 
 layout(push_constant) uniform SceneCapturePush

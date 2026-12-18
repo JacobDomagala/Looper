@@ -51,7 +51,8 @@ Texture::Texture(TextureType type, std::string_view textureName, TextureID id,
                  const TextureProperties& props)
    : id_(id), m_type(type), textureProps_(props), m_name(std::string(textureName))
 {
-   auto const textureData = FileManager::LoadImageData(m_name);
+   const int32_t desiredChannels = m_type == TextureType::HEIGHT_MAP ? 1 : 4;
+   auto const textureData = FileManager::LoadImageData(m_name, desiredChannels);
    CreateTextureImage(textureData);
 }
 
@@ -68,8 +69,17 @@ Texture::CreateTextureImage(const FileManager::ImageData& data, bool deferUpload
 {
    m_width = static_cast< uint32_t >(data.m_size.x);
    m_height = static_cast< uint32_t >(data.m_size.y);
-   m_format =
-      m_type == TextureType::DIFFUSE_MAP ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
+   if (m_type == TextureType::HEIGHT_MAP)
+   {
+      m_format = data.m_channels == 1 ? VK_FORMAT_R8_UNORM : VK_FORMAT_R8G8B8A8_UNORM;
+      m_bytesPerPixel = data.m_channels == 1 ? 1U : 4U;
+   }
+   else
+   {
+      m_format =
+         m_type == TextureType::DIFFUSE_MAP ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
+      m_bytesPerPixel = 4U;
+   }
    m_mips = static_cast< uint32_t >(std::floor(std::log2(std::max(m_width, m_height)))) + 1;
 
    if (m_type == TextureType::DIFFUSE_MAP && m_name != "Collision")
@@ -122,8 +132,8 @@ Texture::RecordBatchUpload(VkCommandBuffer commandBuffer, VkBuffer stagingBuffer
 void
 Texture::UpdateTexture(const FileManager::ImageData& data) const
 {
-   const auto byteSize =
-      static_cast< size_t >(m_width) * static_cast< size_t >(m_height) * static_cast< size_t >(4);
+   const auto byteSize = static_cast< size_t >(m_width) * static_cast< size_t >(m_height)
+                         * static_cast< size_t >(m_bytesPerPixel);
    auto stagingBuffer = Buffer::CreateBuffer(byteSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
                                              VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
                                                 | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
@@ -499,9 +509,10 @@ TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& request
       for (size_t i = nextIndex; i < batchEnd; ++i)
       {
          const auto name = pending.at(i).name;
-         decodedFutures.push_back(decodePool.enqueue([name] {
+         const int32_t desiredChannels = pending.at(i).type == TextureType::HEIGHT_MAP ? 1 : 4;
+         decodedFutures.push_back(decodePool.enqueue([name, desiredChannels] {
             LOOPER_PROFILE_SCOPE_CAT("Decode PNG", ProfileCategory::IO);
-            return FileManager::LoadImageData(name);
+            return FileManager::LoadImageData(name, desiredChannels);
          }));
       }
 
@@ -521,14 +532,16 @@ TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& request
          while (chunkEnd < batchCount)
          {
             const auto& img = decodedImages.at(chunkEnd);
+            const VkDeviceSize channels = img.m_channels == 1 ? 1ULL : 4ULL;
             const VkDeviceSize imgBytes = static_cast< VkDeviceSize >(img.m_size.x)
-                                          * static_cast< VkDeviceSize >(img.m_size.y) * 4ULL;
-            if (chunkEnd > chunkStart && (totalStagingBytes + imgBytes) > MAX_STAGING_BYTES)
+                                          * static_cast< VkDeviceSize >(img.m_size.y) * channels;
+            const VkDeviceSize alignedOffset = (totalStagingBytes + 3ULL) & ~3ULL;
+            if (chunkEnd > chunkStart && (alignedOffset + imgBytes) > MAX_STAGING_BYTES)
             {
                break;
             }
-            offsets.push_back(totalStagingBytes);
-            totalStagingBytes += imgBytes;
+            offsets.push_back(alignedOffset);
+            totalStagingBytes = alignedOffset + imgBytes;
             ++chunkEnd;
          }
 
@@ -545,8 +558,9 @@ TextureLibrary::PreloadTextures(const std::vector< TextureLoadRequest >& request
          {
             const auto& req = pending.at(nextIndex + j);
             const auto& img = decodedImages.at(j);
+            const size_t channels = img.m_channels == 1 ? 1U : 4U;
             const size_t imgBytes =
-               static_cast< size_t >(img.m_size.x) * static_cast< size_t >(img.m_size.y) * 4U;
+               static_cast< size_t >(img.m_size.x) * static_cast< size_t >(img.m_size.y) * channels;
             memcpy(stagingDst + offsets.at(j - chunkStart), img.m_bytes.get(), imgBytes);
 
             auto [it, _] = s_loadedTextures.emplace(
@@ -657,6 +671,7 @@ TextureLibrary::Clear()
    texturesById_.clear();
    viewSamplerPairs_.clear();
    normalMapPathCache_.clear();
+   heightMapPathCache_.clear();
    currentID_ = 0;
 }
 
@@ -722,6 +737,28 @@ void
 TextureLibrary::CacheNormalMapPath(const std::string& diffuseName, std::string normalPath)
 {
    normalMapPathCache_.insert_or_assign(diffuseName, std::move(normalPath));
+}
+
+bool
+TextureLibrary::HasCachedHeightMapPath(const std::string& diffuseName)
+{
+   return heightMapPathCache_.contains(diffuseName);
+}
+
+std::string
+TextureLibrary::GetCachedHeightMapPath(const std::string& diffuseName)
+{
+   if (const auto it = heightMapPathCache_.find(diffuseName); it != heightMapPathCache_.end())
+   {
+      return it->second;
+   }
+   return {};
+}
+
+void
+TextureLibrary::CacheHeightMapPath(const std::string& diffuseName, std::string heightPath)
+{
+   heightMapPathCache_.insert_or_assign(diffuseName, std::move(heightPath));
 }
 
 } // namespace looper::renderer

@@ -13,14 +13,11 @@
 
 namespace looper::renderer {
 
+namespace {
 std::string
-ResolveNormalMapPath(const std::string& diffuseName)
+ResolveCompanionMapPath(const std::string& diffuseName, std::string_view folderName,
+                        std::string_view titleSuffix, std::string_view lowerSuffix)
 {
-   if (TextureLibrary::HasCachedNormalMapPath(diffuseName))
-   {
-      return TextureLibrary::GetCachedNormalMapPath(diffuseName);
-   }
-
    const std::filesystem::path diffusePath(diffuseName);
    const auto extension = diffusePath.extension().string();
    const auto stem = diffusePath.stem().string();
@@ -34,22 +31,20 @@ ResolveNormalMapPath(const std::string& diffuseName)
       if (parent.filename() == "Albedo")
       {
          candidates.push_back(
-            (parent.parent_path() / "Normal" / (baseStem + "_Normal" + extension)).generic_string());
+            (parent.parent_path() / folderName / (baseStem + std::string{titleSuffix} + extension))
+               .generic_string());
       }
-      candidates.push_back((parent / (baseStem + "_Normal" + extension)).generic_string());
+      candidates.push_back((parent / (baseStem + std::string{titleSuffix} + extension)).generic_string());
    }
-   candidates.push_back((parent / (stem + "_Normal" + extension)).generic_string());
-   candidates.push_back((parent / (stem + "_normal" + extension)).generic_string());
+   candidates.push_back((parent / (stem + std::string{titleSuffix} + extension)).generic_string());
+   candidates.push_back((parent / (stem + std::string{lowerSuffix} + extension)).generic_string());
 
    const auto found = std::ranges::find_if(candidates, [](const auto& candidate) {
       return TextureLibrary::HasTexture(candidate) || std::filesystem::exists(IMAGES_DIR / candidate);
    });
-   auto resolved = found != candidates.end() ? *found : std::string{};
-   TextureLibrary::CacheNormalMapPath(diffuseName, resolved);
-   return resolved;
+   return found != candidates.end() ? *found : std::string{};
 }
 
-namespace {
 TextureID
 ResolveNormalMapID(const std::string& diffuseName)
 {
@@ -65,7 +60,49 @@ ResolveNormalMapID(const std::string& diffuseName)
    }
    return -1;
 }
+
+TextureID
+ResolveHeightMapID(const std::string& diffuseName)
+{
+   const auto candidate = ResolveHeightMapPath(diffuseName);
+   if (candidate.empty())
+   {
+      return -1;
+   }
+   if (TextureLibrary::HasTexture(candidate)
+       || TextureLibrary::GetNumTextures() < MAX_NUM_TEXTURES)
+   {
+      return TextureLibrary::GetTexture(TextureType::HEIGHT_MAP, candidate)->GetID();
+   }
+   return -1;
+}
 } // namespace
+
+std::string
+ResolveNormalMapPath(const std::string& diffuseName)
+{
+   if (TextureLibrary::HasCachedNormalMapPath(diffuseName))
+   {
+      return TextureLibrary::GetCachedNormalMapPath(diffuseName);
+   }
+
+   auto resolved = ResolveCompanionMapPath(diffuseName, "Normal", "_Normal", "_normal");
+   TextureLibrary::CacheNormalMapPath(diffuseName, resolved);
+   return resolved;
+}
+
+std::string
+ResolveHeightMapPath(const std::string& diffuseName)
+{
+   if (TextureLibrary::HasCachedHeightMapPath(diffuseName))
+   {
+      return TextureLibrary::GetCachedHeightMapPath(diffuseName);
+   }
+
+   auto resolved = ResolveCompanionMapPath(diffuseName, "Height", "_Height", "_height");
+   TextureLibrary::CacheHeightMapPath(diffuseName, resolved);
+   return resolved;
+}
 
 void
 Sprite::ClearData() const
@@ -170,7 +207,7 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
       TextureLibrary::GetTexture(fileName)->GetID(),
       -1,
       ResolveNormalMapID(fileName),
-      -1,
+      ResolveHeightMapID(fileName),
    };
 
 
@@ -316,6 +353,7 @@ Sprite::SetTextureFromFile(const std::string& filePath)
 {
    textures_.at(0) = renderer::TextureLibrary::GetTexture(filePath)->GetID();
    textures_.at(2) = ResolveNormalMapID(filePath);
+   textures_.at(3) = ResolveHeightMapID(filePath);
    changed_ = true;
 }
 
@@ -355,7 +393,7 @@ Sprite::SetTextureID(TextureType type, TextureID newID)
          textures_.at(2) = newID;
       }
       break;
-      case TextureType::SPECULAR_MAP: {
+      case TextureType::HEIGHT_MAP: {
          textures_.at(3) = newID;
       }
       break;

@@ -38,6 +38,10 @@ CollectEntityTextures(const nlohmann::json& entry,
       {
          requests.push_back({.type = renderer::TextureType::NORMAL_MAP, .name = normalPath});
       }
+      if (const auto heightPath = renderer::ResolveHeightMapPath(texName); !heightPath.empty())
+      {
+         requests.push_back({.type = renderer::TextureType::HEIGHT_MAP, .name = heightPath});
+      }
    }
 
    if (const auto animIt = entry.find("sprite_animation"); animIt != entry.end())
@@ -59,6 +63,12 @@ CollectEntityTextures(const nlohmann::json& entry,
             {
                requests.push_back(
                   {.type = renderer::TextureType::NORMAL_MAP, .name = animSet->normalTexture});
+            }
+            if (!animSet->heightTexture.empty()
+                && std::filesystem::exists(IMAGES_DIR / animSet->heightTexture))
+            {
+               requests.push_back(
+                  {.type = renderer::TextureType::HEIGHT_MAP, .name = animSet->heightTexture});
             }
          }
       }

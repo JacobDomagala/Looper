@@ -82,7 +82,8 @@ main(void)
 
    vs_out.fDiffSampl = int(curInstanceData.texSamples.x);
    vs_out.fExtraSampl = int(curInstanceData.texSamples.y);
-   vs_out.fNormalSampl = int(curInstanceData.texSamples.z);
+   uint packedExtraMaps = uint(max(curInstanceData.texSamples.z, 0.0) + 0.5);
+   vs_out.fNormalSampl = int(packedExtraMaps & 0xFFFu);
 
    mat4 mvp = ubo.u_viewProjMat * curInstanceData.modelMat;
    if (vs_out.fNormalSampl > 0)

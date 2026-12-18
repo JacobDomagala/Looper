@@ -121,6 +121,7 @@ class Texture
    VkSampler m_textureSampler = {};
    TextureProperties textureProps_ = {};
    VkFormat m_format = {};
+   uint32_t m_bytesPerPixel = 4;
    uint32_t m_mips = {};
    uint32_t m_width = {};
    uint32_t m_height = {};
@@ -176,6 +177,15 @@ class TextureLibrary
    [[nodiscard]] static bool
    HasCachedNormalMapPath(const std::string& diffuseName);
 
+   [[nodiscard]] static std::string
+   GetCachedHeightMapPath(const std::string& diffuseName);
+
+   static void
+   CacheHeightMapPath(const std::string& diffuseName, std::string heightPath);
+
+   [[nodiscard]] static bool
+   HasCachedHeightMapPath(const std::string& diffuseName);
+
    static void
    Clear();
 
@@ -192,6 +202,7 @@ class TextureLibrary
    static inline std::vector< Texture* > texturesById_ = {};
    static inline std::vector< std::pair< VkImageView, VkSampler > > viewSamplerPairs_ = {};
    static inline std::unordered_map< std::string, std::string > normalMapPathCache_ = {};
+   static inline std::unordered_map< std::string, std::string > heightMapPathCache_ = {};
    static inline TextureID currentID_ = 0;
 };
 

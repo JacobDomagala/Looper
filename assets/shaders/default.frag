@@ -2,7 +2,7 @@
 
 #extension GL_EXT_nonuniform_qualifier : require
 
-layout(set = 0, binding = 2) uniform sampler2D textures[256];
+layout(set = 0, binding = 2) uniform sampler2D textures[512];
 layout(set = 0, binding = 3) uniform sampler2D irradiance;
 layout(set = 0, binding = 4) uniform sampler2D irradianceDirX;
 layout(set = 0, binding = 5) uniform sampler2D irradianceDirY;
