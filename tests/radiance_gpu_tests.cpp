@@ -877,7 +877,7 @@ RunHeightOcclusionTest()
       "Create height test layout");
    data.radianceCascades.Create(data);
 
-   // Slot 0: white diffuse, Slot 1: low curb (0.41), Slot 2: medium prop (0.57), Slot 3: tall wall (0.85).
+   // Slot 0: white diffuse, Slot 1: low curb (0.41), Slot 2: medium prop (0.52), Slot 3: tall wall (0.85).
    struct TestTex
    {
       VulkanImage image;
@@ -887,7 +887,7 @@ RunHeightOcclusionTest()
       {
          {VK_FORMAT_R8G8B8A8_UNORM, {{1.0f, 1.0f, 1.0f, 1.0f}}},
          {VK_FORMAT_R8_UNORM, {{0.41f, 0.0f, 0.0f, 1.0f}}},
-         {VK_FORMAT_R8_UNORM, {{0.57f, 0.0f, 0.0f, 1.0f}}},
+         {VK_FORMAT_R8_UNORM, {{0.52f, 0.0f, 0.0f, 1.0f}}},
          {VK_FORMAT_R8_UNORM, {{0.85f, 0.0f, 0.0f, 1.0f}}},
       },
    };
@@ -1095,7 +1095,7 @@ RunHeightOcclusionTest()
    Require(curb.at(nearIdx) > unblockedNear * 0.90f && curb.at(farIdx) > unblockedFar * 0.90f,
            "Low curb height map must let light pass without casting a shadow");
 
-   // 2. Medium prop (height = 0.57, opacity = 0.85): casts local contact shadow near, lets light
+   // 2. Medium prop (height = 0.52, opacity = 0.85): casts local contact shadow near, lets light
    // pass to distant regions.
    instances.at(1).texSamples.z = PackOptionalTextureIDs(-1, 2);
    instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.85f};

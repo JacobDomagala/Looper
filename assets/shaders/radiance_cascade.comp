@@ -10,11 +10,12 @@ layout(set = 0, binding = 3) uniform sampler2D distanceField;
 layout(set = 0, binding = 6) uniform sampler2D heightField;
 
 const float FULL_WALL_HEIGHT = 0.95;
-const float MAX_PROP_SHADOW_TEXELS = 42.0;
+const float MIN_PROP_SHADOW_TEXELS = 18.0;
+const float MAX_PROP_SHADOW_TEXELS = 90.0;
 
 // 2.5D height-aware occlusion:
 // - Full walls / buildings (h >= 0.95) block at all distances.
-// - Medium props cast crisp local contact shadows proportional to h^2 and fade
+// - Medium props cast crisp local shadows proportional to height and fade
 //   smoothly with distance from the probe so distant lights shine over them.
 float heightBlockingFactor(float h, float distFromProbe)
 {
@@ -22,7 +23,7 @@ float heightBlockingFactor(float h, float distFromProbe)
         return 1.0;
     if (h <= 0.001)
         return 0.0;
-    float maxReach = mix(4.0, MAX_PROP_SHADOW_TEXELS, h * h);
+    float maxReach = mix(MIN_PROP_SHADOW_TEXELS, MAX_PROP_SHADOW_TEXELS, h);
     return 1.0 - smoothstep(maxReach * 0.45, maxReach, distFromProbe);
 }
 

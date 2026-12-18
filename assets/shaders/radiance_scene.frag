@@ -31,11 +31,11 @@ layout(location = 0) out vec4 outScene;
 layout(location = 1) out float outHeight;
 
 // Calibrated to the linear Relay height-map range:
-// <= 0.45: ground, sidewalks, curbs, grates, door tracks, and flush floor clutter (never blocks light)
-// 0.45..0.68: low and medium props (cast short 2.5D contact shadows without blocking distant lights)
-// >= 0.68: full walls, containers, and tall structures (block light completely at all distances)
-const float FLOOR_HEIGHT_THRESHOLD = 0.45;
-const float WALL_HEIGHT_THRESHOLD = 0.68;
+// <= 0.46: ground, sidewalks, curbs, grates, door tracks, and flush floor clutter (never blocks light)
+// 0.46..0.60: low and medium props (cast 2.5D shadows without blocking distant lights)
+// >= 0.60: buildings, walls, containers, and tall structures (block light completely at all distances)
+const float FLOOR_HEIGHT_THRESHOLD = 0.46;
+const float WALL_HEIGHT_THRESHOLD = 0.60;
 
 void main()
 {
@@ -63,15 +63,16 @@ void main()
     {
         if (fs_in.fHeightSampl > 0)
         {
-            vec2 heightUV = uv;
+            ivec2 hSize = textureSize(textures[nonuniformEXT(fs_in.fHeightSampl - 1)], 0);
+            vec2 heightUV = fs_in.fTexCoord;
             if (fs_in.fIsAtlas > 0.5)
             {
-                vec2 hSize = vec2(textureSize(textures[nonuniformEXT(fs_in.fHeightSampl - 1)], 0));
-                vec2 hHalfTexel = 0.5 / max(hSize, vec2(1.0));
-                heightUV = clamp(fs_in.fTexCoord, fs_in.fAtlasCell.xy + hHalfTexel,
+                vec2 hHalfTexel = 0.5 / max(vec2(hSize), vec2(1.0));
+                heightUV = clamp(heightUV, fs_in.fAtlasCell.xy + hHalfTexel,
                                  fs_in.fAtlasCell.zw - hHalfTexel);
             }
-            float rawHeight = texture(textures[nonuniformEXT(fs_in.fHeightSampl - 1)], heightUV).r;
+            ivec2 hTexel = clamp(ivec2(floor(heightUV * vec2(hSize))), ivec2(0), hSize - 1);
+            float rawHeight = texelFetch(textures[nonuniformEXT(fs_in.fHeightSampl - 1)], hTexel, 0).r;
             if (rawHeight <= FLOOR_HEIGHT_THRESHOLD)
             {
                 effectiveOpacity = 0.0;

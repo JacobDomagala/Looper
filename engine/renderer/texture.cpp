@@ -73,14 +73,17 @@ Texture::CreateTextureImage(const FileManager::ImageData& data, bool deferUpload
    {
       m_format = data.m_channels == 1 ? VK_FORMAT_R8_UNORM : VK_FORMAT_R8G8B8A8_UNORM;
       m_bytesPerPixel = data.m_channels == 1 ? 1U : 4U;
+      m_mips = 1U;
+      textureProps_.magFilter = VK_FILTER_NEAREST;
+      textureProps_.minFilter = VK_FILTER_NEAREST;
    }
    else
    {
       m_format =
          m_type == TextureType::DIFFUSE_MAP ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
       m_bytesPerPixel = 4U;
+      m_mips = static_cast< uint32_t >(std::floor(std::log2(std::max(m_width, m_height)))) + 1;
    }
-   m_mips = static_cast< uint32_t >(std::floor(std::log2(std::max(m_width, m_height)))) + 1;
 
    if (m_type == TextureType::DIFFUSE_MAP && m_name != "Collision")
    {
