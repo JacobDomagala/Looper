@@ -168,10 +168,10 @@ EditorObject::DeleteLinkedObject()
          dynamic_cast< const AnimationPoint& >(editor_->GetLevel().GetObjectRef(objectID_));
       auto& object = editor_->GetLevel().GetObjectRef(animationPoint.m_parent);
 
-      auto& enemy = dynamic_cast< Enemy& >(object);
-      enemy.DeleteAnimationNode(objectID_);
-      enemy.ResetAnimation();
-      enemy.Move(enemy.GetAnimationStartLocation() - enemy.GetPosition());
+      auto& gameObject = dynamic_cast< GameObject& >(object);
+      gameObject.DeleteAnimationNode(objectID_);
+      gameObject.ResetAnimation();
+      gameObject.Move(gameObject.GetAnimationStartLocation() - gameObject.GetPosition());
    }
 }
 
