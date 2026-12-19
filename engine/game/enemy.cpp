@@ -27,6 +27,8 @@ Enemy::Enemy(Application* context, const glm::vec2& pos, const glm::ivec2& size,
    timer_.ToggleTimer();
 
    animationStartPosition_ = initialPosition_;
+   startAnimationPoint_.m_parent = GetID();
+   startAnimationPoint_.m_end = initialPosition_;
    SetAnimationStartRotation(sprite_.GetRotation() + GetForwardAngleOffset());
    ResetAnimation();
 }
@@ -49,6 +51,8 @@ Enemy::Setup(Application* context, const glm::vec2& pos, const glm::ivec2& size,
    timer_.ToggleTimer();
 
    animationStartPosition_ = initialPosition_;
+   startAnimationPoint_.m_parent = GetID();
+   startAnimationPoint_.m_end = initialPosition_;
    SetAnimationStartRotation(sprite_.GetRotation() + GetForwardAngleOffset());
    ResetAnimation();
 }
@@ -267,8 +271,7 @@ Enemy::UpdateInternal(bool isReverse)
       currentState_.movedThisFrame_ = false;
       DealWithPlayer();
 
-      if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_
-          && !animationPoints_.empty())
+      if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_ && HasAnimation())
       {
          const auto moveBy = Animate(appHandle_->GetDeltaTime());
          EnemyMove(moveBy);

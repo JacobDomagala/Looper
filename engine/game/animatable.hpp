@@ -142,6 +142,18 @@ class Animatable
    [[nodiscard]] const std::vector< AnimationPoint >&
    GetAnimationKeypoints() const;
 
+   AnimationPoint&
+   GetStartAnimationPoint();
+
+   [[nodiscard]] const AnimationPoint&
+   GetStartAnimationPoint() const;
+
+   void
+   SetStartAnimationPoint(const AnimationPoint& point);
+
+   [[nodiscard]] bool
+   HasStartPointAnimation() const;
+
    [[nodiscard]] bool
    HasAnimation() const;
 
@@ -205,6 +217,7 @@ class Animatable
    State animatableCurrentState_;
 
    std::vector< AnimationPoint > animationPoints_;
+   AnimationPoint startAnimationPoint_{Object::INVALID_ID};
    ANIMATION_TYPE type_ = ANIMATION_TYPE::LOOP;
    glm::vec2 animationStartPosition_ = {};
    std::optional< float > animationStartRotation_ = std::nullopt;

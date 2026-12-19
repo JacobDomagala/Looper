@@ -264,6 +264,11 @@ Level::Load(Application* context, const std::string& pathToLevel)
          }
 
          object.SetAnimationKeypoints(std::move(keypointsPositions));
+         if (const auto startPtIt = enemy.find("start animation point");
+             startPtIt != enemy.end() && startPtIt->is_object())
+         {
+            object.SetStartAnimationPoint(ReadAnimationPoint(*startPtIt, object.GetID()));
+         }
          object.editorGroup_ = enemy.at("editor_group");
          object.GetSprite().SetLightingMaterial(
             renderer::ReadLightingMaterial(enemy.value("lighting", nlohmann::json::object()),
@@ -399,6 +404,12 @@ Level::Save(const std::string& pathToLevel)
       enemyJson.emplace(
          "animation type",
          enemy.GetAnimationType() == Animatable::ANIMATION_TYPE::LOOP ? "Loop" : "Reversable");
+
+      if (enemy.HasStartPointAnimation())
+      {
+         enemyJson.emplace("start animation point",
+                           WriteAnimationPoint(enemy.GetStartAnimationPoint()));
+      }
 
       const auto& keypoints = enemy.GetAnimationKeypoints();
       if (!keypoints.empty())

@@ -134,25 +134,46 @@ Animatable::GetAnimationType() const
 size_t
 Animatable::GetTimelineSegmentCount() const
 {
-   if (animationPoints_.empty())
+   if (!HasAnimation())
    {
       return 0U;
    }
 
-   return type_ == ANIMATION_TYPE::REVERSABLE ? animationPoints_.size() * 2U
-                                              : animationPoints_.size();
+   const size_t startOffset = HasStartPointAnimation() ? 1U : 0U;
+   const size_t waypointSegments =
+      type_ == ANIMATION_TYPE::REVERSABLE ? animationPoints_.size() * 2U : animationPoints_.size();
+   return startOffset + waypointSegments;
 }
 
 Animatable::TimelineSegment
 Animatable::GetTimelineSegment(size_t index) const
 {
-   const size_t count = animationPoints_.size();
+   const size_t startOffset = HasStartPointAnimation() ? 1U : 0U;
    TimelineSegment segment{};
 
-   if (index < count)
+   if (startOffset > 0U && index == 0U)
    {
-      const auto& point = animationPoints_.at(index);
-      segment.begin = (index == 0U) ? animationStartPosition_ : animationPoints_.at(index - 1U).m_end;
+      segment.begin = animationStartPosition_;
+      segment.end = animationStartPosition_;
+      segment.moveDurationMs = 0.0f;
+      segment.pauseDurationMs = ToNonNegativeMs(startAnimationPoint_.m_pauseDuration);
+      segment.rotationMode = startAnimationPoint_.m_rotationMode;
+      segment.rotationDegrees = startAnimationPoint_.m_rotation;
+      segment.rotationDurationMs =
+         (startAnimationPoint_.m_rotationMode != AnimationPoint::RotationMode::None)
+            ? ToNonNegativeMs(startAnimationPoint_.m_rotationDuration)
+            : 0.0f;
+      return segment;
+   }
+
+   const size_t waypointIdx = index - startOffset;
+   const size_t count = animationPoints_.size();
+
+   if (waypointIdx < count)
+   {
+      const auto& point = animationPoints_.at(waypointIdx);
+      segment.begin =
+         (waypointIdx == 0U) ? animationStartPosition_ : animationPoints_.at(waypointIdx - 1U).m_end;
       segment.end = point.m_end;
       segment.moveDurationMs = ToNonNegativeMs(point.m_timeDuration);
       segment.pauseDurationMs = ToNonNegativeMs(point.m_pauseDuration);
@@ -166,7 +187,7 @@ Animatable::GetTimelineSegment(size_t index) const
 
    // Reverse pass: traverse waypoints back to animationStartPosition_.
    // Reaching an interior waypoint (i > 0) applies that destination waypoint's pause/rotation.
-   const size_t reverseStep = index - count;
+   const size_t reverseStep = waypointIdx - count;
    const size_t pointIdx = count - 1U - reverseStep;
    const auto& movingPoint = animationPoints_.at(pointIdx);
 
@@ -212,7 +233,19 @@ Animatable::EvaluateTimeline(float timeMs) const
    TimelineSample sample{};
    sample.position = animationStartPosition_;
    sample.rotation = animationStartRotation_;
-   sample.phase = AnimationPhase::MOVING;
+   if (startAnimationPoint_.m_pauseDuration.count() > 0.0f)
+   {
+      sample.phase = AnimationPhase::PAUSED;
+   }
+   else if (startAnimationPoint_.m_rotationMode != AnimationPoint::RotationMode::None
+            && startAnimationPoint_.m_rotationDuration.count() > 0.0f)
+   {
+      sample.phase = AnimationPhase::ROTATING;
+   }
+   else
+   {
+      sample.phase = AnimationPhase::MOVING;
+   }
 
    const size_t segmentCount = GetTimelineSegmentCount();
    if (segmentCount == 0U || timeMs <= 0.0f)
@@ -302,7 +335,7 @@ Animatable::EvaluateTimeline(float timeMs) const
 glm::vec2
 Animatable::SetAnimation(time::milliseconds updateTime)
 {
-   if (animationPoints_.empty())
+   if (!HasAnimation())
    {
       ResetAnimation();
       return {};
@@ -331,7 +364,7 @@ Animatable::SetAnimation(time::milliseconds updateTime)
 glm::vec2
 Animatable::Animate(time::milliseconds updateTime)
 {
-   if (animationPoints_.empty())
+   if (!HasAnimation())
    {
       return {};
    }
@@ -484,10 +517,46 @@ Animatable::GetAnimationKeypoints() const
    return animationPoints_;
 }
 
+AnimationPoint&
+Animatable::GetStartAnimationPoint()
+{
+   return startAnimationPoint_;
+}
+
+const AnimationPoint&
+Animatable::GetStartAnimationPoint() const
+{
+   return startAnimationPoint_;
+}
+
+void
+Animatable::SetStartAnimationPoint(const AnimationPoint& point)
+{
+   if (point.m_parent != Object::INVALID_ID)
+   {
+      startAnimationPoint_.m_parent = point.m_parent;
+   }
+   startAnimationPoint_.m_end = animationStartPosition_;
+   startAnimationPoint_.m_timeDuration = time::seconds(0);
+   startAnimationPoint_.m_pauseDuration = time::seconds(std::max(0.0f, point.m_pauseDuration.count()));
+   startAnimationPoint_.m_rotationMode = point.m_rotationMode;
+   startAnimationPoint_.m_rotation = point.m_rotation;
+   startAnimationPoint_.m_rotationDuration =
+      time::seconds(std::max(0.0f, point.m_rotationDuration.count()));
+   UpdateAnimationData();
+}
+
+bool
+Animatable::HasStartPointAnimation() const
+{
+   return startAnimationPoint_.m_pauseDuration.count() > 0.0f
+          || startAnimationPoint_.m_rotationMode != AnimationPoint::RotationMode::None;
+}
+
 bool
 Animatable::HasAnimation() const
 {
-   return !animationPoints_.empty();
+   return !animationPoints_.empty() || HasStartPointAnimation();
 }
 
 time::seconds
@@ -518,7 +587,19 @@ void
 Animatable::ResetAnimation()
 {
    animatableCurrentState_.currentAnimationPosition_ = animationStartPosition_;
-   animatableCurrentState_.currentPhase_ = AnimationPhase::MOVING;
+   if (startAnimationPoint_.m_pauseDuration.count() > 0.0f)
+   {
+      animatableCurrentState_.currentPhase_ = AnimationPhase::PAUSED;
+   }
+   else if (startAnimationPoint_.m_rotationMode != AnimationPoint::RotationMode::None
+            && startAnimationPoint_.m_rotationDuration.count() > 0.0f)
+   {
+      animatableCurrentState_.currentPhase_ = AnimationPhase::ROTATING;
+   }
+   else
+   {
+      animatableCurrentState_.currentPhase_ = AnimationPhase::MOVING;
+   }
    animatableCurrentState_.currentRotation_ = animationStartRotation_.value_or(0.0f);
    animatableCurrentState_.hasCurrentRotation_ = animationStartRotation_.has_value();
    animatableCurrentState_.animationFinished_ = false;
@@ -534,7 +615,7 @@ Animatable::GetTotalTimeElapsed() const
 void
 Animatable::UpdateAnimationData()
 {
-   if (animationPoints_.empty())
+   if (!HasAnimation())
    {
       ResetAnimation();
       return;
@@ -585,6 +666,7 @@ void
 Animatable::SetAnimationStartLocation(const glm::vec2& position)
 {
    animationStartPosition_ = position;
+   startAnimationPoint_.m_end = position;
 
    if (animatableCurrentState_.totalTimeElapsed_.count() <= 0.0f)
    {
