@@ -4,46 +4,89 @@
 #include "state_list.hpp"
 #include "utils/time/timer.hpp"
 
+#include <cstdint>
 #include <glm/glm.hpp>
-#include <memory>
+#include <nlohmann/json.hpp>
+#include <optional>
+#include <string_view>
 #include <vector>
 
 namespace looper {
 
 struct AnimationPoint : public Object
 {
+   enum class RotationMode : std::uint8_t
+   {
+      None,
+      Relative,
+      Absolute
+   };
+
    explicit AnimationPoint(ID parentID) : Object(ObjectType::ANIMATION_POINT), m_parent(parentID)
    {
    }
 
-   AnimationPoint(ID parentID, const glm::vec2& endPosition, time::seconds timeDuration)
+   AnimationPoint(ID parentID, const glm::vec2& endPosition, time::seconds timeDuration,
+                  time::seconds pauseDuration = time::seconds(0),
+                  RotationMode rotationMode = RotationMode::None, float rotation = 0.0f,
+                  time::seconds rotationDuration = time::seconds(0))
       : Object(ObjectType::ANIMATION_POINT),
         m_parent(parentID),
         m_timeDuration(timeDuration),
-        m_end(endPosition)
+        m_pauseDuration(pauseDuration),
+        m_end(endPosition),
+        m_rotationMode(rotationMode),
+        m_rotation(rotation),
+        m_rotationDuration(rotationDuration)
    {
    }
 
+   [[nodiscard]] static std::string_view
+   RotationModeToString(RotationMode mode);
+
+   [[nodiscard]] static RotationMode
+   RotationModeFromString(std::string_view value);
+
    ID m_parent = INVALID_ID;
 
-   // duration of adnimation throughout entire animation section
+   // duration of movement throughout this animation section
    time::seconds m_timeDuration = time::seconds(0);
 
-   // duration of pause which object will make after reaching endpoint of this animation section
+   // duration of pause after reaching endpoint of this animation section
    time::seconds m_pauseDuration = time::seconds(0);
 
    glm::vec2 m_end = glm::vec2(0.0f, 0.0f);
 
+   // how rotation is applied after pausing at the endpoint
+   RotationMode m_rotationMode = RotationMode::None;
+
+   // rotation value in degrees (delta for Relative, world angle for Absolute)
    float m_rotation = 0.0f;
+
+   // duration over which rotation interpolates after pausing (0 = instant snap)
+   time::seconds m_rotationDuration = time::seconds(0);
 };
+
+[[nodiscard]] AnimationPoint
+ReadAnimationPoint(const nlohmann::json& json, Object::ID parentID);
+
+[[nodiscard]] nlohmann::json
+WriteAnimationPoint(const AnimationPoint& point);
 
 class Animatable
 {
  public:
-   enum class ANIMATION_TYPE
+   enum class ANIMATION_TYPE : std::uint8_t
    {
       LOOP,
       REVERSABLE
+   };
+
+   enum class AnimationPhase : std::uint8_t
+   {
+      MOVING,
+      PAUSED,
+      ROTATING
    };
 
    Animatable() = default;
@@ -68,8 +111,15 @@ class Animatable
    glm::vec2
    SingleAnimate(time::milliseconds updateTime);
 
-   bool
+   [[nodiscard]] bool
    AnimationFinished() const;
+
+   [[nodiscard]] AnimationPhase
+   GetAnimationPhase() const;
+
+   // Returns the current world heading in radians (normalized to [-pi, pi]) when defined
+   [[nodiscard]] std::optional< float >
+   GetAnimationRotation() const;
 
    AnimationPoint
    CreateAnimationNode(Object::ID parentID, const glm::vec2& position = glm::vec2{});
@@ -91,6 +141,18 @@ class Animatable
 
    [[nodiscard]] const std::vector< AnimationPoint >&
    GetAnimationKeypoints() const;
+
+   AnimationPoint&
+   GetStartAnimationPoint();
+
+   [[nodiscard]] const AnimationPoint&
+   GetStartAnimationPoint() const;
+
+   void
+   SetStartAnimationPoint(const AnimationPoint& point);
+
+   [[nodiscard]] bool
+   HasStartPointAnimation() const;
 
    [[nodiscard]] bool
    HasAnimation() const;
@@ -116,6 +178,13 @@ class Animatable
    [[nodiscard]] glm::vec2
    GetAnimationStartLocation() const;
 
+   // World heading in radians at the start of the animation (used as fallback before first move)
+   void
+   SetAnimationStartRotation(float radians);
+
+   [[nodiscard]] std::optional< float >
+   GetAnimationStartRotation() const;
+
    [[nodiscard]] time::milliseconds
    GetTotalTimeElapsed() const;
 
@@ -134,17 +203,11 @@ class Animatable
 
    struct State
    {
-      std::vector< AnimationPoint >::iterator currentAnimationPoint_ = {};
-      glm::vec2 currentAnimationBegin_;
-      glm::vec2 currentAnimationEnd_;
-      glm::vec2 currentAnimationPosition_;
-      glm::vec2 currentAnimationDistance_;
-
-      bool isReverse_ = false;
+      glm::vec2 currentAnimationPosition_ = {};
+      AnimationPhase currentPhase_ = AnimationPhase::MOVING;
+      float currentRotation_ = 0.0f;
+      bool hasCurrentRotation_ = false;
       bool animationFinished_ = false;
-
-      // time from current Animation Point start
-      time::milliseconds currentTimeElapsed_ = time::milliseconds(0);
 
       // time from Animation start
       time::milliseconds totalTimeElapsed_ = time::milliseconds(0);
@@ -154,46 +217,44 @@ class Animatable
    State animatableCurrentState_;
 
    std::vector< AnimationPoint > animationPoints_;
+   AnimationPoint startAnimationPoint_{Object::INVALID_ID};
    ANIMATION_TYPE type_ = ANIMATION_TYPE::LOOP;
    glm::vec2 animationStartPosition_ = {};
+   std::optional< float > animationStartRotation_ = std::nullopt;
 
    bool renderAnimationSteps_ = false;
    bool lockAnimationSteps_ = false;
 
  private:
-   // Uses 'updateTime' value to determine which animation point is appropriate for this time value
-   // Will fill internal structure 'm_currentAnimationState' with correct values
-   // Returns animationDistance calculated by traversing all Animation Points using 'updateTime'
-   // 'updateTime' will be changed to the remaining time in current Animation Point
-   //
-   // Example:
-   // Animation Points:
-   // 1. X=20 Y=40  Time=3s
-   // 2. X=2  Y=100 Time=5s
-   // 3. X=40 Y=1   Time=1s
-   //
-   // updateTime = 5000ms -> 5s
-   //
-   // Return:
-   // - Current Animation Point -> (2)
-   // - animationDistance -> (20,40)
-   // - updateTime -> (2000ms -> 2s)
-   glm::vec2
-   SetCorrectAnimationPoint(time::milliseconds& updateTime);
+   struct TimelineSegment
+   {
+      glm::vec2 begin = {};
+      glm::vec2 end = {};
+      float moveDurationMs = 0.0f;
+      float pauseDurationMs = 0.0f;
+      AnimationPoint::RotationMode rotationMode = AnimationPoint::RotationMode::None;
+      float rotationDegrees = 0.0f;
+      float rotationDurationMs = 0.0f;
+   };
 
-   // Updates animation in current section
-   // This should only be called after SetCorrectAnimationPoint
-   glm::vec2
-   AnimateInCurrentSection(time::milliseconds updateTime);
+   struct TimelineSample
+   {
+      glm::vec2 position = {};
+      std::optional< float > rotation = std::nullopt;
+      AnimationPhase phase = AnimationPhase::MOVING;
+   };
 
-   // Iterate to next animation point and set all internal data related to it
-   // For Reverse it's backward iteration, forward otherwise
-   void
-   UpdateAnimationPoint();
+   [[nodiscard]] size_t
+   GetTimelineSegmentCount() const;
 
-   // Calculate next animation step based on current animation point and 'updateTime'
-   [[nodiscard]] glm::vec2
-   CalculateNextStep(time::milliseconds updateTime) const;
+   [[nodiscard]] TimelineSegment
+   GetTimelineSegment(size_t index) const;
+
+   [[nodiscard]] float
+   GetTotalDurationMs() const;
+
+   [[nodiscard]] TimelineSample
+   EvaluateTimeline(float timeMs) const;
 };
 
 } // namespace looper

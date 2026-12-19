@@ -169,6 +169,7 @@ class EditorGUI : public InputListener
    bool exitPushed_ = false;
    bool profilerWindowOpen_ = false;
    bool profilerHideSyncWaits_ = false;
+   bool startAnimationPointSelected_ = false;
    std::string profilerExportStatus_;
 
    struct ObjectInfo

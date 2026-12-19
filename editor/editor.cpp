@@ -1113,39 +1113,78 @@ Editor::Render(VkCommandBuffer cmdBuffer)
 void
 Editor::DrawAnimationPoints()
 {
-   bool drawLines = false;
-   std::vector< Object::ID > animaltionPointIDs = {};
-   glm::vec2 lineStart = {};
+   for (auto& point : animationPoints_)
+   {
+      point.Render();
+   }
 
    if (currentSelectedGameObject_ != Object::INVALID_ID)
    {
       auto& baseObject = currentLevel_->GetObjectRef(currentSelectedGameObject_);
-      auto* animatable = dynamic_cast< Animatable* >(&baseObject);
+      const auto* animatable = dynamic_cast< const Animatable* >(&baseObject);
 
-      if (animatable and animatable->GetRenderAnimationSteps())
+      if (animatable != nullptr && animatable->GetRenderAnimationSteps())
       {
-         drawLines = true;
+         const auto& keypoints = animatable->GetAnimationKeypoints();
+         glm::vec2 lineStart = animatable->GetAnimationStartLocation();
+         float lastHeading = animatable->GetAnimationStartRotation().value_or(0.0f);
 
-         const auto& animationPoints = animatable->GetAnimationKeypoints();
-         std::ranges::transform(
-            animationPoints, std::back_inserter(animaltionPointIDs),
-            [](const auto& animationKeyPoint) { return animationKeyPoint.GetID(); });
+         constexpr float kArrowLength = 36.0f;
+         constexpr float kArrowHeadLength = 10.0f;
+         constexpr float kArrowHeadAngle = 2.6179939f; // 150 degrees
 
-         lineStart = animatable->GetAnimationStartLocation();
-      }
-   }
+         auto const drawHeadingArrow = [](const glm::vec2& origin, float targetHeading) {
+            const glm::vec2 dir(std::cos(targetHeading), std::sin(targetHeading));
+            const glm::vec2 tip = origin + (dir * kArrowLength);
+            const glm::vec2 wing1 =
+               tip
+               + (glm::vec2(std::cos(targetHeading + kArrowHeadAngle),
+                            std::sin(targetHeading + kArrowHeadAngle))
+                  * kArrowHeadLength);
+            const glm::vec2 wing2 =
+               tip
+               + (glm::vec2(std::cos(targetHeading - kArrowHeadAngle),
+                            std::sin(targetHeading - kArrowHeadAngle))
+                  * kArrowHeadLength);
 
-   for (auto& point : animationPoints_)
-   {
-      point.Render();
+            renderer::DrawDynamicLine(origin, tip);
+            renderer::DrawDynamicLine(tip, wing1);
+            renderer::DrawDynamicLine(tip, wing2);
+         };
 
-      if (drawLines
-          && (std::ranges::find(animaltionPointIDs, point.GetLinkedObjectID())
-              != animaltionPointIDs.end()))
+         const auto& startPoint = animatable->GetStartAnimationPoint();
+         if (startPoint.m_rotationMode != AnimationPoint::RotationMode::None)
+         {
+            const float targetHeading =
+               (startPoint.m_rotationMode == AnimationPoint::RotationMode::Relative)
+                  ? (lastHeading + glm::radians(startPoint.m_rotation))
+                  : glm::radians(startPoint.m_rotation);
+            drawHeadingArrow(lineStart, targetHeading);
+            lastHeading = targetHeading;
+         }
 
-      {
-         renderer::DrawDynamicLine(lineStart, point.GetPosition());
-         lineStart = point.GetCenteredPosition();
+         for (const auto& kp : keypoints)
+         {
+            renderer::DrawDynamicLine(lineStart, kp.m_end);
+
+            const glm::vec2 travelVec = kp.m_end - lineStart;
+            if (glm::length(travelVec) > 1e-4f)
+            {
+               lastHeading = glm::atan(travelVec.y, travelVec.x);
+            }
+
+            if (kp.m_rotationMode != AnimationPoint::RotationMode::None)
+            {
+               const float targetHeading =
+                  (kp.m_rotationMode == AnimationPoint::RotationMode::Relative)
+                     ? (lastHeading + glm::radians(kp.m_rotation))
+                     : glm::radians(kp.m_rotation);
+               drawHeadingArrow(kp.m_end, targetHeading);
+               lastHeading = targetHeading;
+            }
+
+            lineStart = kp.m_end;
+         }
       }
    }
 
@@ -1321,6 +1360,11 @@ Editor::LoadLevel(const std::string& levelPath)
                auto& editorObject = animationPoints_.emplace_back(
                   this, point.m_end, glm::vec2(20, 20), "NodeSprite.png", point.GetID());
 
+               if (point.m_rotationMode != AnimationPoint::RotationMode::None)
+               {
+                  editorObject.GetSprite().Rotate(point.m_rotation,
+                                                  renderer::RotationType::degrees);
+               }
                editorObject.SetName(fmt::format("AnimationPoint{}", enemy.GetName()));
                editorObject.SetVisible(false);
                editorObject.Render();
@@ -1478,11 +1522,17 @@ Editor::ToggleAnimateObject(Object::ID objectID)
    }
 
    auto& baseObject = currentLevel_->GetObjectRef(objectID);
-   const auto* animatable = dynamic_cast< const Animatable* >(&baseObject);
+   auto* animatable = dynamic_cast< Animatable* >(&baseObject);
    auto* gameObject = dynamic_cast< GameObject* >(&baseObject);
    if (animatable == nullptr || gameObject == nullptr || !animatable->HasAnimation())
    {
       return;
+   }
+
+   if (!pathAnimationController_.IsTracked(objectID))
+   {
+      animatable->SetAnimationStartRotation(gameObject->GetSprite().GetRotation()
+                                            + gameObject->GetForwardAngleOffset());
    }
 
    const bool isNowActive =
@@ -1589,6 +1639,12 @@ Editor::SetObjectAnimationTime(Object::ID objectID, time::milliseconds time)
       return;
    }
 
+   if (!pathAnimationController_.IsTracked(objectID))
+   {
+      animatable->SetAnimationStartRotation(gameObject->GetSprite().GetRotation()
+                                            + gameObject->GetForwardAngleOffset());
+   }
+
    pathAnimationController_.TrackForScrub(objectID, gameObject->GetSprite().GetRotation());
 
    const auto offset = animatable->SetAnimation(time);
@@ -1597,6 +1653,31 @@ Editor::SetObjectAnimationTime(Object::ID objectID, time::milliseconds time)
    if (glm::length(moveDelta) > 0.0f)
    {
       gameObject->Move(moveDelta);
+   }
+
+   if (const auto animRot = animatable->GetAnimationRotation(); animRot.has_value())
+   {
+      const float viewAngle = std::remainder(*animRot - gameObject->GetForwardAngleOffset(),
+                                             2.0f * std::numbers::pi_v< float >);
+      gameObject->Rotate(viewAngle);
+   }
+
+   if (gameObject->HasSpriteAnimation())
+   {
+      if (animatable->GetAnimationPhase() == Animatable::AnimationPhase::MOVING
+          && time.count() > 0.0f)
+      {
+         if (!gameObject->GetSpriteAnimator().SetClip("Walk"))
+         {
+            gameObject->GetSpriteAnimator().SetClip("Cruise");
+         }
+      }
+      else if (!gameObject->GetSpriteAnimator().SetClip("Idle")
+               && !gameObject->GetSpriteAnimator().SetClip("Hover"))
+      {
+         gameObject->GetSpriteAnimator().SetClip(gameObject->GetSpriteAnimationConfig().clip);
+      }
+      gameObject->ApplySpriteAnimationFrame();
    }
 
    if (gizmoActive_ && currentSelectedEditorObject_ == Object::INVALID_ID
@@ -1616,6 +1697,12 @@ Editor::OnObjectRotated(Object::ID objectID)
    }
 
    auto& gameObject = currentLevel_->GetGameObjectRef(objectID);
+   if (auto* animatable = dynamic_cast< Animatable* >(&currentLevel_->GetObjectRef(objectID));
+       animatable != nullptr)
+   {
+      animatable->SetAnimationStartRotation(gameObject.GetSprite().GetRotation()
+                                            + gameObject.GetForwardAngleOffset());
+   }
    const bool wasActive = pathAnimationController_.IsActive(objectID);
    pathAnimationController_.UpdateInitialRotation(objectID, gameObject.GetSprite().GetRotation());
    if (wasActive)
@@ -1708,6 +1795,11 @@ Editor::SetPreviewPathAnimations(bool preview)
    {
       if (enemy.HasAnimation())
       {
+         if (!pathAnimationController_.IsTracked(enemy.GetID()))
+         {
+            enemy.SetAnimationStartRotation(enemy.GetSprite().GetRotation()
+                                            + enemy.GetForwardAngleOffset());
+         }
          pathAnimationController_.StartObject(enemy.GetID(), enemy.GetSprite().GetRotation());
       }
    }
@@ -1767,29 +1859,41 @@ Editor::Update()
          }
 
          const auto moveBy = enemy.Animate(clampedDelta);
+         const bool moved = glm::length(moveBy) > 0.0f;
 
-         if (glm::length(moveBy) > 0.0f)
+         if (moved)
          {
-            const float rawAngle = glm::atan(moveBy.y, moveBy.x) - enemy.GetForwardAngleOffset();
-            const float viewAngle = std::remainder(rawAngle, 2.0f * std::numbers::pi_v< float >);
-
-            enemy.Rotate(viewAngle);
             enemy.Move(moveBy);
-
-            if (enemy.HasSpriteAnimation())
-            {
-               if (!enemy.GetSpriteAnimator().SetClip("Walk"))
-               {
-                  enemy.GetSpriteAnimator().SetClip("Cruise");
-               }
-               enemy.ApplySpriteAnimationFrame();
-            }
 
             if (currentSelectedGameObject_ == enemyID
                 || stl::find(selectedObjects_, enemyID) != selectedObjects_.end())
             {
                selectedObjectMoved = true;
             }
+         }
+
+         if (const auto animRot = enemy.GetAnimationRotation(); animRot.has_value())
+         {
+            const float viewAngle = std::remainder(*animRot - enemy.GetForwardAngleOffset(),
+                                                   2.0f * std::numbers::pi_v< float >);
+            enemy.Rotate(viewAngle);
+         }
+
+         if (enemy.HasSpriteAnimation())
+         {
+            if (moved)
+            {
+               if (!enemy.GetSpriteAnimator().SetClip("Walk"))
+               {
+                  enemy.GetSpriteAnimator().SetClip("Cruise");
+               }
+            }
+            else if (!enemy.GetSpriteAnimator().SetClip("Idle")
+                     && !enemy.GetSpriteAnimator().SetClip("Hover"))
+            {
+               enemy.GetSpriteAnimator().SetClip(enemy.GetSpriteAnimationConfig().clip);
+            }
+            enemy.ApplySpriteAnimationFrame();
          }
 
          if (enemy.AnimationFinished())

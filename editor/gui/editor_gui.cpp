@@ -441,6 +441,7 @@ void
 EditorGUI::LevelLoaded(const std::shared_ptr< Level >& loadedLevel)
 {
    currentLevel_ = loadedLevel;
+   startAnimationPointSelected_ = false;
    const auto& objects = currentLevel_->GetObjects();
 
    for (const auto& object : objects)
@@ -542,6 +543,10 @@ EditorGUI::ObjectSelected(Object::ID ID, bool groupSelect)
 
    if (not groupSelect)
    {
+      if (currentlySelectedGameObject_ != ID)
+      {
+         startAnimationPointSelected_ = false;
+      }
       currentlySelectedGameObject_ = ID;
    }
 }
@@ -552,6 +557,7 @@ EditorGUI::ObjectUnselected(Object::ID ID)
    if (currentlySelectedGameObject_ == ID)
    {
       currentlySelectedGameObject_ = Object::INVALID_ID;
+      startAnimationPointSelected_ = false;
    }
    else
    {

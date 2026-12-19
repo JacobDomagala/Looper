@@ -27,6 +27,9 @@ Enemy::Enemy(Application* context, const glm::vec2& pos, const glm::ivec2& size,
    timer_.ToggleTimer();
 
    animationStartPosition_ = initialPosition_;
+   startAnimationPoint_.m_parent = GetID();
+   startAnimationPoint_.m_end = initialPosition_;
+   SetAnimationStartRotation(sprite_.GetRotation() + GetForwardAngleOffset());
    ResetAnimation();
 }
 
@@ -48,6 +51,9 @@ Enemy::Setup(Application* context, const glm::vec2& pos, const glm::ivec2& size,
    timer_.ToggleTimer();
 
    animationStartPosition_ = initialPosition_;
+   startAnimationPoint_.m_parent = GetID();
+   startAnimationPoint_.m_end = initialPosition_;
+   SetAnimationStartRotation(sprite_.GetRotation() + GetForwardAngleOffset());
    ResetAnimation();
 }
 
@@ -265,10 +271,30 @@ Enemy::UpdateInternal(bool isReverse)
       currentState_.movedThisFrame_ = false;
       DealWithPlayer();
 
-      if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_
-          && !animationPoints_.empty())
+      if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_ && HasAnimation())
       {
-         EnemyMove(Animate(appHandle_->GetDeltaTime()));
+         const auto moveBy = Animate(appHandle_->GetDeltaTime());
+         EnemyMove(moveBy);
+
+         if (appHandle_->IsGame())
+         {
+            if (const auto animRot = GetAnimationRotation(); animRot.has_value())
+            {
+               const float viewAngle = std::remainder(
+                  *animRot - GetForwardAngleOffset(), 2.0f * std::numbers::pi_v< float >);
+               currentState_.viewAngle_ = viewAngle;
+               sprite_.Rotate(viewAngle);
+            }
+         }
+
+         if (AnimationFinished())
+         {
+            const auto snapDelta = GetAnimationStartLocation() - GetPosition();
+            if (glm::length(snapDelta) > 0.0f)
+            {
+               Move(snapDelta);
+            }
+         }
       }
 
       if (spriteAnimator_.IsActive())
