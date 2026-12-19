@@ -208,6 +208,10 @@ EditorObject::Rotate(float angle, bool cumulative)
       auto& animationPoint =
          dynamic_cast< AnimationPoint& >(editor_->GetLevel().GetObjectRef(objectID_));
       animationPoint.m_rotation = rotate;
+      if (animationPoint.m_rotationMode == AnimationPoint::RotationMode::None)
+      {
+         animationPoint.m_rotationMode = AnimationPoint::RotationMode::Absolute;
+      }
       editor_->UpdateAnimationData(animationPoint.m_parent);
    }
 }
