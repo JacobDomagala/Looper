@@ -256,15 +256,11 @@ Level::Load(Application* context, const std::string& pathToLevel)
          if (const auto pointsIt = enemy.find("animate positions");
              pointsIt != enemy.end() && pointsIt->is_array())
          {
-            for (const auto& point : *pointsIt)
-            {
-               AnimationPoint animationPoint(object.GetID());
-               animationPoint.m_end =
-                  glm::vec2(point.at("end position").at(0), point.at("end position").at(1));
-               animationPoint.m_timeDuration = time::seconds(point.at("time duration"));
-
-               keypointsPositions.emplace_back(animationPoint);
-            }
+            keypointsPositions.reserve(pointsIt->size());
+            std::ranges::transform(*pointsIt, std::back_inserter(keypointsPositions),
+                                   [enemyID = object.GetID()](const auto& point) {
+                                      return ReadAnimationPoint(point, enemyID);
+                                   });
          }
 
          object.SetAnimationKeypoints(std::move(keypointsPositions));
@@ -280,6 +276,8 @@ Level::Load(Application* context, const std::string& pathToLevel)
          {
             object.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
          }
+         object.SetAnimationStartRotation(object.GetSprite().GetRotation()
+                                          + object.GetForwardAngleOffset());
          object.SyncCollision();
       }
    }
@@ -402,18 +400,14 @@ Level::Save(const std::string& pathToLevel)
          "animation type",
          enemy.GetAnimationType() == Animatable::ANIMATION_TYPE::LOOP ? "Loop" : "Reversable");
 
-      const auto keypoints = enemy.GetAnimationKeypoints();
+      const auto& keypoints = enemy.GetAnimationKeypoints();
       if (!keypoints.empty())
       {
          enemyJson.emplace("animate positions", nlohmann::json::array());
       }
       for (const auto& point : keypoints)
       {
-         nlohmann::json animationPoint;
-         animationPoint.emplace("end position", nlohmann::json{point.m_end.x, point.m_end.y});
-         animationPoint.emplace("time duration", point.m_timeDuration.count());
-
-         enemyJson.at("animate positions").emplace_back(animationPoint);
+         enemyJson.at("animate positions").emplace_back(WriteAnimationPoint(point));
       }
 
       json.at("ENEMIES").emplace_back(enemyJson);
