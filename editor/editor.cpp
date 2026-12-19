@@ -1133,6 +1133,36 @@ Editor::DrawAnimationPoints()
          constexpr float kArrowHeadLength = 10.0f;
          constexpr float kArrowHeadAngle = 2.6179939f; // 150 degrees
 
+         auto const drawHeadingArrow = [](const glm::vec2& origin, float targetHeading) {
+            const glm::vec2 dir(std::cos(targetHeading), std::sin(targetHeading));
+            const glm::vec2 tip = origin + (dir * kArrowLength);
+            const glm::vec2 wing1 =
+               tip
+               + (glm::vec2(std::cos(targetHeading + kArrowHeadAngle),
+                            std::sin(targetHeading + kArrowHeadAngle))
+                  * kArrowHeadLength);
+            const glm::vec2 wing2 =
+               tip
+               + (glm::vec2(std::cos(targetHeading - kArrowHeadAngle),
+                            std::sin(targetHeading - kArrowHeadAngle))
+                  * kArrowHeadLength);
+
+            renderer::DrawDynamicLine(origin, tip);
+            renderer::DrawDynamicLine(tip, wing1);
+            renderer::DrawDynamicLine(tip, wing2);
+         };
+
+         const auto& startPoint = animatable->GetStartAnimationPoint();
+         if (startPoint.m_rotationMode != AnimationPoint::RotationMode::None)
+         {
+            const float targetHeading =
+               (startPoint.m_rotationMode == AnimationPoint::RotationMode::Relative)
+                  ? (lastHeading + glm::radians(startPoint.m_rotation))
+                  : glm::radians(startPoint.m_rotation);
+            drawHeadingArrow(lineStart, targetHeading);
+            lastHeading = targetHeading;
+         }
+
          for (const auto& kp : keypoints)
          {
             renderer::DrawDynamicLine(lineStart, kp.m_end);
@@ -1149,22 +1179,7 @@ Editor::DrawAnimationPoints()
                   (kp.m_rotationMode == AnimationPoint::RotationMode::Relative)
                      ? (lastHeading + glm::radians(kp.m_rotation))
                      : glm::radians(kp.m_rotation);
-               const glm::vec2 dir(std::cos(targetHeading), std::sin(targetHeading));
-               const glm::vec2 tip = kp.m_end + (dir * kArrowLength);
-               const glm::vec2 wing1 =
-                  tip
-                  + (glm::vec2(std::cos(targetHeading + kArrowHeadAngle),
-                               std::sin(targetHeading + kArrowHeadAngle))
-                     * kArrowHeadLength);
-               const glm::vec2 wing2 =
-                  tip
-                  + (glm::vec2(std::cos(targetHeading - kArrowHeadAngle),
-                               std::sin(targetHeading - kArrowHeadAngle))
-                     * kArrowHeadLength);
-
-               renderer::DrawDynamicLine(kp.m_end, tip);
-               renderer::DrawDynamicLine(tip, wing1);
-               renderer::DrawDynamicLine(tip, wing2);
+               drawHeadingArrow(kp.m_end, targetHeading);
                lastHeading = targetHeading;
             }
 
