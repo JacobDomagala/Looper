@@ -3,8 +3,116 @@
 #include "logger.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <numbers>
+#include <string>
 
 namespace looper {
+
+namespace {
+
+constexpr float kDirectionEpsilon = 1e-4f;
+constexpr float kEndTimeEpsilonMs = 1e-3f;
+
+[[nodiscard]] float
+NormalizeAngle(float radians)
+{
+   return std::remainder(radians, 2.0f * std::numbers::pi_v< float >);
+}
+
+[[nodiscard]] float
+ReadJsonFloat(const nlohmann::json& json, const char* key, float fallback)
+{
+   if (const auto it = json.find(key); it != json.end() && it->is_number())
+   {
+      const auto value = it->get< float >();
+      return std::isfinite(value) ? value : fallback;
+   }
+   return fallback;
+}
+
+[[nodiscard]] float
+ToNonNegativeMs(time::seconds duration)
+{
+   return std::max(0.0f, time::Timer::ConvertToMs(duration).count());
+}
+
+} // namespace
+
+std::string_view
+AnimationPoint::RotationModeToString(RotationMode mode)
+{
+   switch (mode)
+   {
+      case RotationMode::RELATIVE:
+         return "Relative";
+      case RotationMode::ABSOLUTE:
+         return "Absolute";
+      case RotationMode::NONE:
+      default:
+         return "None";
+   }
+}
+
+AnimationPoint::RotationMode
+AnimationPoint::RotationModeFromString(std::string_view value)
+{
+   if (value == "Relative" || value == "relative")
+   {
+      return RotationMode::RELATIVE;
+   }
+   if (value == "Absolute" || value == "absolute")
+   {
+      return RotationMode::ABSOLUTE;
+   }
+   return RotationMode::NONE;
+}
+
+AnimationPoint
+ReadAnimationPoint(const nlohmann::json& json, Object::ID parentID)
+{
+   AnimationPoint point(parentID);
+   if (!json.is_object())
+   {
+      return point;
+   }
+
+   if (const auto endIt = json.find("end position");
+       endIt != json.end() && endIt->is_array() && endIt->size() >= 2U && endIt->at(0).is_number()
+       && endIt->at(1).is_number())
+   {
+      point.m_end = glm::vec2(endIt->at(0).get< float >(), endIt->at(1).get< float >());
+   }
+
+   point.m_timeDuration = time::seconds(std::max(0.0f, ReadJsonFloat(json, "time duration", 0.0f)));
+   point.m_pauseDuration =
+      time::seconds(std::max(0.0f, ReadJsonFloat(json, "pause duration", 0.0f)));
+
+   if (const auto modeIt = json.find("rotation mode"); modeIt != json.end() && modeIt->is_string())
+   {
+      point.m_rotationMode =
+         AnimationPoint::RotationModeFromString(modeIt->get< std::string >());
+   }
+
+   point.m_rotation = ReadJsonFloat(json, "rotation", 0.0f);
+   point.m_rotationDuration =
+      time::seconds(std::max(0.0f, ReadJsonFloat(json, "rotation duration", 0.0f)));
+
+   return point;
+}
+
+nlohmann::json
+WriteAnimationPoint(const AnimationPoint& point)
+{
+   return {
+      {"end position", nlohmann::json{point.m_end.x, point.m_end.y}},
+      {"time duration", std::max(0.0f, point.m_timeDuration.count())},
+      {"pause duration", std::max(0.0f, point.m_pauseDuration.count())},
+      {"rotation mode", std::string(AnimationPoint::RotationModeToString(point.m_rotationMode))},
+      {"rotation", point.m_rotation},
+      {"rotation duration", std::max(0.0f, point.m_rotationDuration.count())},
+   };
+}
 
 Animatable::Animatable(ANIMATION_TYPE type) : type_(type)
 {
@@ -23,163 +131,172 @@ Animatable::GetAnimationType() const
    return type_;
 }
 
-void
-Animatable::UpdateAnimationPoint()
+size_t
+Animatable::GetTimelineSegmentCount() const
 {
    if (animationPoints_.empty())
    {
-      return;
+      return 0U;
    }
 
-   if (animatableCurrentState_.isReverse_
-       and animatableCurrentState_.currentAnimationPoint_ == animationPoints_.begin())
+   return type_ == ANIMATION_TYPE::REVERSABLE ? animationPoints_.size() * 2U
+                                              : animationPoints_.size();
+}
+
+Animatable::TimelineSegment
+Animatable::GetTimelineSegment(size_t index) const
+{
+   const size_t count = animationPoints_.size();
+   TimelineSegment segment{};
+
+   if (index < count)
    {
-      return;
+      const auto& point = animationPoints_.at(index);
+      segment.begin = (index == 0U) ? animationStartPosition_ : animationPoints_.at(index - 1U).m_end;
+      segment.end = point.m_end;
+      segment.moveDurationMs = ToNonNegativeMs(point.m_timeDuration);
+      segment.pauseDurationMs = ToNonNegativeMs(point.m_pauseDuration);
+      segment.rotationMode = point.m_rotationMode;
+      segment.rotationDegrees = point.m_rotation;
+      segment.rotationDurationMs = (point.m_rotationMode != AnimationPoint::RotationMode::NONE)
+                                      ? ToNonNegativeMs(point.m_rotationDuration)
+                                      : 0.0f;
+      return segment;
    }
-   if (not animatableCurrentState_.isReverse_
-       and animatableCurrentState_.currentAnimationPoint_ == animationPoints_.end())
+
+   // Reverse pass: traverse waypoints back to animationStartPosition_.
+   // Reaching an interior waypoint (i > 0) applies that destination waypoint's pause/rotation.
+   const size_t reverseStep = index - count;
+   const size_t pointIdx = count - 1U - reverseStep;
+   const auto& movingPoint = animationPoints_.at(pointIdx);
+
+   segment.begin = movingPoint.m_end;
+   segment.moveDurationMs = ToNonNegativeMs(movingPoint.m_timeDuration);
+
+   if (pointIdx > 0U)
    {
-      return;
-   }
-
-   animatableCurrentState_.isReverse_ ? --animatableCurrentState_.currentAnimationPoint_
-                                      : ++animatableCurrentState_.currentAnimationPoint_;
-
-   auto const updateReverseAnimation = [this] {
-      animatableCurrentState_.currentAnimationBegin_ =
-         animatableCurrentState_.currentAnimationPoint_->m_end;
-
-      if (animatableCurrentState_.currentAnimationPoint_ != animationPoints_.begin())
-      {
-         auto const previousStep = std::prev(animatableCurrentState_.currentAnimationPoint_);
-         animatableCurrentState_.currentAnimationEnd_ = previousStep->m_end;
-      }
-      else
-      {
-         animatableCurrentState_.currentAnimationEnd_ = animationStartPosition_;
-      }
-   };
-
-   // If forward pass is finished
-   if (animatableCurrentState_.currentAnimationPoint_ == animationPoints_.end())
-   {
-      // For reversable animations start going back
-      if (type_ == Animatable::ANIMATION_TYPE::REVERSABLE)
-      {
-         animatableCurrentState_.isReverse_ = true;
-         --animatableCurrentState_.currentAnimationPoint_;
-
-         updateReverseAnimation();
-      }
-      // For loop animation position on the end
-      else
-      {
-         ResetAnimation();
-         animatableCurrentState_.animationFinished_ = true;
-      }
+      const auto& arrivalPoint = animationPoints_.at(pointIdx - 1U);
+      segment.end = arrivalPoint.m_end;
+      segment.pauseDurationMs = ToNonNegativeMs(arrivalPoint.m_pauseDuration);
+      segment.rotationMode = arrivalPoint.m_rotationMode;
+      segment.rotationDegrees = arrivalPoint.m_rotation;
+      segment.rotationDurationMs =
+         (arrivalPoint.m_rotationMode != AnimationPoint::RotationMode::NONE)
+            ? ToNonNegativeMs(arrivalPoint.m_rotationDuration)
+            : 0.0f;
    }
    else
    {
-      if (animatableCurrentState_.isReverse_)
-      {
-         updateReverseAnimation();
-      }
-      else
-      {
-         animatableCurrentState_.currentAnimationBegin_ =
-            animatableCurrentState_.currentAnimationEnd_;
-         animatableCurrentState_.currentAnimationEnd_ =
-            animatableCurrentState_.currentAnimationPoint_->m_end;
-      }
+      segment.end = animationStartPosition_;
    }
+
+   return segment;
 }
 
-glm::vec2
-Animatable::SetCorrectAnimationPoint(time::milliseconds& updateTime)
+float
+Animatable::GetTotalDurationMs() const
 {
-   auto animationValue = glm::vec2();
-
-   ResetAnimation();
-
-   if (animationPoints_.empty())
+   float totalMs = 0.0f;
+   const size_t segmentCount = GetTimelineSegmentCount();
+   for (size_t i = 0U; i < segmentCount; ++i)
    {
-      updateTime = time::milliseconds(0);
-      return animationValue;
+      const auto seg = GetTimelineSegment(i);
+      totalMs += seg.moveDurationMs + seg.pauseDurationMs + seg.rotationDurationMs;
    }
-
-   auto animationDurationMs =
-      time::Timer::ConvertToMs(animatableCurrentState_.currentAnimationPoint_->m_timeDuration);
-
-   while ((updateTime.count() > 0.0f) && (updateTime >= animationDurationMs))
-   {
-      updateTime -= animationDurationMs;
-      animationValue += animatableCurrentState_.currentAnimationEnd_
-                        - animatableCurrentState_.currentAnimationBegin_;
-
-      if (animatableCurrentState_.isReverse_
-          && animatableCurrentState_.currentAnimationPoint_ == animationPoints_.begin())
-      {
-         ResetAnimation();
-         animatableCurrentState_.animationFinished_ = true;
-         updateTime = time::milliseconds(0);
-         break;
-      }
-
-      UpdateAnimationPoint();
-      if (animatableCurrentState_.animationFinished_)
-      {
-         updateTime = time::milliseconds(0);
-         break;
-      }
-
-      animationDurationMs =
-         time::Timer::ConvertToMs(animatableCurrentState_.currentAnimationPoint_->m_timeDuration);
-   }
-
-   return animationValue;
+   return totalMs;
 }
 
-glm::vec2
-Animatable::CalculateNextStep(time::milliseconds updateTime) const
+Animatable::TimelineSample
+Animatable::EvaluateTimeline(float timeMs) const
 {
-   if (animationPoints_.empty()
-       || animatableCurrentState_.currentAnimationPoint_ == animationPoints_.end())
+   TimelineSample sample{};
+   sample.position = animationStartPosition_;
+   sample.rotation = animationStartRotation_;
+   sample.phase = AnimationPhase::MOVING;
+
+   const size_t segmentCount = GetTimelineSegmentCount();
+   if (segmentCount == 0U || timeMs <= 0.0f)
    {
-      return {};
+      return sample;
    }
 
-   const auto startPosition = animatableCurrentState_.currentAnimationBegin_;
-   const auto destination = animatableCurrentState_.currentAnimationEnd_;
-   const auto animationDurationMs =
-      time::Timer::ConvertToMs(animatableCurrentState_.currentAnimationPoint_->m_timeDuration);
+   float remaining = timeMs;
+   glm::vec2 pos = animationStartPosition_;
+   std::optional< float > heading = animationStartRotation_;
+   AnimationPhase lastPhase = AnimationPhase::MOVING;
 
-   const auto timeLeft = static_cast< float >(
-      (animationDurationMs - animatableCurrentState_.currentTimeElapsed_).count());
+   for (size_t i = 0U; i < segmentCount; ++i)
+   {
+      const auto seg = GetTimelineSegment(i);
+      const glm::vec2 travelVec = seg.end - seg.begin;
+      const bool hasMoveHeading = glm::length(travelVec) > kDirectionEpsilon;
+      const float moveHeading =
+         hasMoveHeading ? NormalizeAngle(glm::atan(travelVec.y, travelVec.x)) : 0.0f;
 
-   // Make sure we don't divide by 0 and clamp step to [0, 1] so segments do not overshoot
-   const auto sizeOfStep =
-      (timeLeft > 0.0f) ? std::clamp(static_cast< float >(updateTime.count()) / timeLeft, 0.0f, 1.0f)
-                        : 1.0f;
+      // Phase 1: Move along segment
+      if (seg.moveDurationMs > 0.0f && remaining < seg.moveDurationMs)
+      {
+         const float t = remaining / seg.moveDurationMs;
+         sample.position = glm::mix(seg.begin, seg.end, t);
+         sample.rotation = hasMoveHeading ? std::optional< float >(moveHeading) : heading;
+         sample.phase = AnimationPhase::MOVING;
+         return sample;
+      }
 
-   const auto currentAnimationSectonLength = destination - startPosition;
-   const auto currentAnimationStepSize =
-      (currentAnimationSectonLength - animatableCurrentState_.currentAnimationDistance_)
-      * sizeOfStep;
+      remaining -= seg.moveDurationMs;
+      pos = seg.end;
+      if (hasMoveHeading)
+      {
+         heading = moveHeading;
+      }
+      lastPhase = AnimationPhase::MOVING;
 
-   return currentAnimationStepSize;
-}
+      // Phase 2: Pause at waypoint before rotating
+      if (seg.pauseDurationMs > 0.0f && remaining < seg.pauseDurationMs)
+      {
+         sample.position = pos;
+         sample.rotation = heading;
+         sample.phase = AnimationPhase::PAUSED;
+         return sample;
+      }
 
-glm::vec2
-Animatable::AnimateInCurrentSection(time::milliseconds updateTime)
-{
-   auto const animationValue = CalculateNextStep(updateTime);
+      remaining -= seg.pauseDurationMs;
+      if (seg.pauseDurationMs > 0.0f)
+      {
+         lastPhase = AnimationPhase::PAUSED;
+      }
 
-   // Object position after adding animation step
-   animatableCurrentState_.currentAnimationPosition_ += animationValue;
-   animatableCurrentState_.currentAnimationDistance_ += animationValue;
-   animatableCurrentState_.currentTimeElapsed_ += updateTime;
+      // Phase 3: Rotate at waypoint before leaving for next segment
+      if (seg.rotationMode != AnimationPoint::RotationMode::NONE)
+      {
+         const float startHeading = heading.value_or(0.0f);
+         const float targetRad = glm::radians(seg.rotationDegrees);
+         const float deltaRad = (seg.rotationMode == AnimationPoint::RotationMode::RELATIVE)
+                                   ? targetRad
+                                   : NormalizeAngle(targetRad - startHeading);
 
-   return animationValue;
+         if (seg.rotationDurationMs > 0.0f && remaining < seg.rotationDurationMs)
+         {
+            const float t = remaining / seg.rotationDurationMs;
+            sample.position = pos;
+            sample.rotation = NormalizeAngle(startHeading + (t * deltaRad));
+            sample.phase = AnimationPhase::ROTATING;
+            return sample;
+         }
+
+         remaining -= seg.rotationDurationMs;
+         heading = NormalizeAngle(startHeading + deltaRad);
+         if (seg.rotationDurationMs > 0.0f)
+         {
+            lastPhase = AnimationPhase::ROTATING;
+         }
+      }
+   }
+
+   sample.position = pos;
+   sample.rotation = heading;
+   sample.phase = lastPhase;
+   return sample;
 }
 
 glm::vec2
@@ -191,60 +308,71 @@ Animatable::SetAnimation(time::milliseconds updateTime)
       return {};
    }
 
-   const auto totalDurationMs = time::Timer::ConvertToMs(GetAnimationDuration());
-   if (totalDurationMs.count() <= 0.0f)
+   const float totalDurationMs = GetTotalDurationMs();
+   if (totalDurationMs <= 0.0f)
    {
       ResetAnimation();
       return {};
    }
 
-   const auto clampedTime =
-      time::milliseconds(std::clamp(updateTime.count(), 0.0f, totalDurationMs.count()));
-   auto remainingTime = clampedTime;
+   const float clampedMs = std::clamp(updateTime.count(), 0.0f, totalDurationMs);
+   const auto sample = EvaluateTimeline(clampedMs);
 
-   auto animationValue = SetCorrectAnimationPoint(remainingTime);
-   if (!animatableCurrentState_.animationFinished_ && remainingTime.count() > 0.0f)
-   {
-      animationValue += AnimateInCurrentSection(remainingTime);
-   }
+   animatableCurrentState_.totalTimeElapsed_ = time::milliseconds(clampedMs);
+   animatableCurrentState_.currentAnimationPosition_ = sample.position;
+   animatableCurrentState_.currentPhase_ = sample.phase;
+   animatableCurrentState_.currentRotation_ = sample.rotation.value_or(0.0f);
+   animatableCurrentState_.hasCurrentRotation_ = sample.rotation.has_value();
+   animatableCurrentState_.animationFinished_ = (clampedMs + kEndTimeEpsilonMs >= totalDurationMs);
 
-   animatableCurrentState_.totalTimeElapsed_ = clampedTime;
-   animatableCurrentState_.currentAnimationPosition_ = animationStartPosition_ + animationValue;
-
-   return animationValue;
+   return sample.position - animationStartPosition_;
 }
 
 glm::vec2
 Animatable::Animate(time::milliseconds updateTime)
 {
-   if (animationPoints_.empty() || GetAnimationDuration().count() <= 0)
+   if (animationPoints_.empty())
    {
       return {};
    }
 
-   animatableCurrentState_.animationFinished_ = false;
-   animatableCurrentState_.totalTimeElapsed_ += updateTime;
-
-   auto const animateBy = AnimateInCurrentSection(updateTime);
-   if (animatableCurrentState_.currentTimeElapsed_
-       >= animatableCurrentState_.currentAnimationPoint_->m_timeDuration)
+   const float totalDurationMs = GetTotalDurationMs();
+   if (totalDurationMs <= 0.0f)
    {
-      animatableCurrentState_.currentTimeElapsed_ = time::milliseconds(0);
-      animatableCurrentState_.currentAnimationDistance_ = glm::vec2(0.0f, 0.0f);
-
-      if (animatableCurrentState_.isReverse_
-          && animationPoints_.begin() == animatableCurrentState_.currentAnimationPoint_)
-      {
-         ResetAnimation();
-         animatableCurrentState_.animationFinished_ = true;
-      }
-      else
-      {
-         UpdateAnimationPoint();
-      }
+      return {};
    }
 
-   return animateBy;
+   const float dtMs = std::max(0.0f, updateTime.count());
+   const glm::vec2 prevPos = animatableCurrentState_.currentAnimationPosition_;
+   animatableCurrentState_.animationFinished_ = false;
+
+   const float nextTimeMs = animatableCurrentState_.totalTimeElapsed_.count() + dtMs;
+   if (nextTimeMs + kEndTimeEpsilonMs >= totalDurationMs)
+   {
+      const auto endSample = EvaluateTimeline(totalDurationMs);
+      const glm::vec2 delta = endSample.position - prevPos;
+
+      // Reset cycle progress for the next tick while retaining the finishing frame's pose
+      animatableCurrentState_.totalTimeElapsed_ = time::milliseconds(0.0f);
+      animatableCurrentState_.currentAnimationPosition_ = animationStartPosition_;
+      animatableCurrentState_.currentPhase_ = endSample.phase;
+      animatableCurrentState_.currentRotation_ = endSample.rotation.value_or(0.0f);
+      animatableCurrentState_.hasCurrentRotation_ = endSample.rotation.has_value();
+      animatableCurrentState_.animationFinished_ = true;
+
+      return delta;
+   }
+
+   const auto sample = EvaluateTimeline(nextTimeMs);
+   const glm::vec2 delta = sample.position - prevPos;
+
+   animatableCurrentState_.totalTimeElapsed_ = time::milliseconds(nextTimeMs);
+   animatableCurrentState_.currentAnimationPosition_ = sample.position;
+   animatableCurrentState_.currentPhase_ = sample.phase;
+   animatableCurrentState_.currentRotation_ = sample.rotation.value_or(0.0f);
+   animatableCurrentState_.hasCurrentRotation_ = sample.rotation.has_value();
+
+   return delta;
 }
 
 glm::vec2
@@ -263,6 +391,22 @@ bool
 Animatable::AnimationFinished() const
 {
    return animatableCurrentState_.animationFinished_;
+}
+
+Animatable::AnimationPhase
+Animatable::GetAnimationPhase() const
+{
+   return animatableCurrentState_.currentPhase_;
+}
+
+std::optional< float >
+Animatable::GetAnimationRotation() const
+{
+   if (!animatableCurrentState_.hasCurrentRotation_)
+   {
+      return std::nullopt;
+   }
+   return animatableCurrentState_.currentRotation_;
 }
 
 AnimationPoint
@@ -295,6 +439,10 @@ Animatable::UpdateAnimationNode(const AnimationPoint& updatedAnimationPoint)
    {
       updatedPointIt->m_end = updatedAnimationPoint.m_end;
       updatedPointIt->m_timeDuration = updatedAnimationPoint.m_timeDuration;
+      updatedPointIt->m_pauseDuration = updatedAnimationPoint.m_pauseDuration;
+      updatedPointIt->m_rotationMode = updatedAnimationPoint.m_rotationMode;
+      updatedPointIt->m_rotation = updatedAnimationPoint.m_rotation;
+      updatedPointIt->m_rotationDuration = updatedAnimationPoint.m_rotationDuration;
    }
 
    UpdateNodes();
@@ -305,7 +453,6 @@ Animatable::DeleteAnimationNode(Object::ID animationID)
 {
    auto const it = std::ranges::find_if(
       animationPoints_, [animationID](const auto& point) { return point.GetID() == animationID; });
-   /*auto it = std::find(animationPoints_.begin(), animationPoints_.end(), pathNodeMapPosition);*/
 
    if (it != animationPoints_.end())
    {
@@ -346,16 +493,7 @@ Animatable::HasAnimation() const
 time::seconds
 Animatable::GetAnimationDuration() const
 {
-   auto totalDuration = time::seconds(0);
-
-   for (const auto& animationPoint : animationPoints_)
-   {
-      totalDuration += animationPoint.m_timeDuration;
-      totalDuration += animationPoint.m_pauseDuration;
-   }
-
-   // REVERSABLE animation takes twice as long
-   return type_ == ANIMATION_TYPE::REVERSABLE ? 2 * totalDuration : totalDuration;
+   return time::seconds(GetTotalDurationMs() / 1000.0f);
 }
 
 void
@@ -379,16 +517,11 @@ Animatable::UpdateNodes()
 void
 Animatable::ResetAnimation()
 {
-   animatableCurrentState_.currentAnimationPoint_ = animationPoints_.begin();
-   animatableCurrentState_.currentAnimationBegin_ = animationStartPosition_;
-   animatableCurrentState_.currentAnimationEnd_ =
-      animationPoints_.empty() ? animationStartPosition_
-                               : animatableCurrentState_.currentAnimationPoint_->m_end;
    animatableCurrentState_.currentAnimationPosition_ = animationStartPosition_;
-   animatableCurrentState_.currentAnimationDistance_ = glm::vec2(0.0f, 0.0f);
-   animatableCurrentState_.isReverse_ = false;
+   animatableCurrentState_.currentPhase_ = AnimationPhase::MOVING;
+   animatableCurrentState_.currentRotation_ = animationStartRotation_.value_or(0.0f);
+   animatableCurrentState_.hasCurrentRotation_ = animationStartRotation_.has_value();
    animatableCurrentState_.animationFinished_ = false;
-   animatableCurrentState_.currentTimeElapsed_ = time::milliseconds(0);
    animatableCurrentState_.totalTimeElapsed_ = time::milliseconds(0);
 }
 
@@ -407,37 +540,21 @@ Animatable::UpdateAnimationData()
       return;
    }
 
-   if (animatableCurrentState_.isReverse_)
+   const float totalDurationMs = GetTotalDurationMs();
+   if (totalDurationMs <= 0.0f)
    {
-      if (animatableCurrentState_.currentAnimationPoint_ != animationPoints_.begin())
-      {
-         animatableCurrentState_.currentAnimationEnd_ =
-            std::prev(animatableCurrentState_.currentAnimationPoint_)->m_end;
-      }
-      else
-      {
-         animatableCurrentState_.currentAnimationEnd_ = animationStartPosition_;
-      }
-
-      animatableCurrentState_.currentAnimationBegin_ =
-         animatableCurrentState_.currentAnimationPoint_->m_end;
+      ResetAnimation();
+      return;
    }
-   else
-   {
-      if (animatableCurrentState_.currentAnimationPoint_ != animationPoints_.begin())
-      {
-         animatableCurrentState_.currentAnimationBegin_ =
-            std::prev(animatableCurrentState_.currentAnimationPoint_)->m_end;
-      }
-      else
-      {
-         animatableCurrentState_.currentAnimationBegin_ = animationStartPosition_;
-      }
 
-      animatableCurrentState_.currentAnimationEnd_ =
-         animationPoints_.empty() ? animationStartPosition_
-                                  : animatableCurrentState_.currentAnimationPoint_->m_end;
-   }
+   const float clampedMs =
+      std::clamp(animatableCurrentState_.totalTimeElapsed_.count(), 0.0f, totalDurationMs);
+   const auto sample = EvaluateTimeline(clampedMs);
+   animatableCurrentState_.totalTimeElapsed_ = time::milliseconds(clampedMs);
+   animatableCurrentState_.currentAnimationPosition_ = sample.position;
+   animatableCurrentState_.currentPhase_ = sample.phase;
+   animatableCurrentState_.currentRotation_ = sample.rotation.value_or(0.0f);
+   animatableCurrentState_.hasCurrentRotation_ = sample.rotation.has_value();
 }
 
 void
@@ -469,12 +586,9 @@ Animatable::SetAnimationStartLocation(const glm::vec2& position)
 {
    animationStartPosition_ = position;
 
-   if (animatableCurrentState_.currentAnimationPoint_ == animationPoints_.begin())
+   if (animatableCurrentState_.totalTimeElapsed_.count() <= 0.0f)
    {
-      animatableCurrentState_.currentAnimationBegin_ = animationStartPosition_;
       animatableCurrentState_.currentAnimationPosition_ = animationStartPosition_;
-      animatableCurrentState_.currentAnimationDistance_ = glm::vec2(0.0f, 0.0f);
-      animatableCurrentState_.currentTimeElapsed_ = time::milliseconds(0);
    }
 }
 
@@ -482,6 +596,23 @@ glm::vec2
 Animatable::GetAnimationStartLocation() const
 {
    return animationStartPosition_;
+}
+
+void
+Animatable::SetAnimationStartRotation(float radians)
+{
+   animationStartRotation_ = NormalizeAngle(radians);
+   if (animatableCurrentState_.totalTimeElapsed_.count() <= 0.0f)
+   {
+      animatableCurrentState_.currentRotation_ = *animationStartRotation_;
+      animatableCurrentState_.hasCurrentRotation_ = true;
+   }
+}
+
+std::optional< float >
+Animatable::GetAnimationStartRotation() const
+{
+   return animationStartRotation_;
 }
 
 } // namespace looper
