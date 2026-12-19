@@ -567,9 +567,11 @@ EditorGUI::RenderGameObjectContent()
 
          ImGui::EndDisabled();
 
+         const auto selectedID = parent_.GetSelectedEditorObject();
+
          auto& animationPoints = animatable.GetAnimationKeypoints();
          auto newNodePosition = gameObject.GetPosition();
-         ImGui::BeginChild("Animation Points", {0, 100}, true);
+         ImGui::BeginChild("Animation Points", {0, 120}, true);
          if (ImGui::BeginTable("AnimationPointTable", 2))
          {
             auto const contentWidth = ImGui::GetContentRegionAvail().x;
@@ -581,11 +583,30 @@ EditorGUI::RenderGameObjectContent()
             for (uint32_t i = 0; i < animationPoints.size(); ++i) // NOLINT
             {
                const auto& node = animationPoints.at(i);
-               const auto label = fmt::format("[{}] Time={}s", i, node.m_timeDuration.count());
+               auto label = fmt::format("[{}] {:.1f}s", i, node.m_timeDuration.count());
+               if (node.m_pauseDuration.count() > 0.0f)
+               {
+                  label += fmt::format(" | Pause {:.1f}s", node.m_pauseDuration.count());
+               }
+               if (node.m_rotationMode != AnimationPoint::RotationMode::NONE)
+               {
+                  const auto* modeTag =
+                     (node.m_rotationMode == AnimationPoint::RotationMode::RELATIVE) ? "Rot"
+                                                                                     : "Face";
+                  if (node.m_rotationDuration.count() > 0.0f)
+                  {
+                     label += fmt::format(" | {} {:.0f}deg ({:.1f}s)", modeTag, node.m_rotation,
+                                          node.m_rotationDuration.count());
+                  }
+                  else
+                  {
+                     label += fmt::format(" | {} {:.0f}deg", modeTag, node.m_rotation);
+                  }
+               }
 
                ImGui::TableNextRow();
                ImGui::TableNextColumn();
-               if (ImGui::Selectable(label.c_str()))
+               if (ImGui::Selectable(label.c_str(), node.GetID() == selectedID))
                {
                   parent_.SelectAnimationPoint(node);
                }
@@ -612,7 +633,6 @@ EditorGUI::RenderGameObjectContent()
          }
          ImGui::EndChild();
 
-         const auto selectedID = parent_.GetSelectedEditorObject();
          if (Object::GetTypeFromID(selectedID) == ObjectType::ANIMATION_POINT)
          {
             BlankLine();
@@ -622,7 +642,7 @@ EditorGUI::RenderGameObjectContent()
                auto& node =
                   dynamic_cast< AnimationPoint& >(parent_.GetLevel().GetObjectRef(selectedID));
 
-               if (ImGui::BeginTable("AnimationPointTable", 2))
+               if (ImGui::BeginTable("SelectedAnimationPointTable", 2))
                {
                   const auto it =
                      stl::find_if(animationPoints, [selectedID](const auto& animationPoint) {
@@ -636,13 +656,83 @@ EditorGUI::RenderGameObjectContent()
                   ImGui::EndTable();
                }
 
-               DrawWidget(fmt::format("Duration (sec)", node.m_end.x, node.m_end.y), [&node] {
-                  auto seconds = static_cast< int32_t >(node.m_timeDuration.count());
-                  if (ImGui::SliderInt("##distance", &seconds, 0, 10))
+               DrawWidget("Move (s)", [this, &node] {
+                  auto seconds = node.m_timeDuration.count();
+                  if (ImGui::DragFloat("##MoveDuration", &seconds, 0.1f, 0.0f, 60.0f, "%.2f s"))
                   {
-                     node.m_timeDuration = std::chrono::seconds(seconds);
+                     node.m_timeDuration = time::seconds(std::max(0.0f, seconds));
+                     parent_.UpdateAnimationData(node.m_parent);
                   }
                });
+
+               DrawWidget("Pause (s)", [this, &node] {
+                  auto pauseSeconds = node.m_pauseDuration.count();
+                  if (ImGui::DragFloat("##PauseDuration", &pauseSeconds, 0.1f, 0.0f, 60.0f,
+                                       "%.2f s"))
+                  {
+                     node.m_pauseDuration = time::seconds(std::max(0.0f, pauseSeconds));
+                     parent_.UpdateAnimationData(node.m_parent);
+                  }
+               });
+
+               DrawWidget("Rotation", [this, &node] {
+                  constexpr std::array< AnimationPoint::RotationMode, 3 > kRotationModes = {
+                     AnimationPoint::RotationMode::NONE,
+                     AnimationPoint::RotationMode::RELATIVE,
+                     AnimationPoint::RotationMode::ABSOLUTE,
+                  };
+                  const auto currentLabel =
+                     std::string(AnimationPoint::RotationModeToString(node.m_rotationMode));
+                  if (ImGui::BeginCombo("##RotationMode", currentLabel.c_str()))
+                  {
+                     for (const auto mode : kRotationModes)
+                     {
+                        const bool isSelected = (node.m_rotationMode == mode);
+                        const auto modeLabel =
+                           std::string(AnimationPoint::RotationModeToString(mode));
+                        if (ImGui::Selectable(modeLabel.c_str(), isSelected))
+                        {
+                           node.m_rotationMode = mode;
+                           parent_.UpdateAnimationData(node.m_parent);
+                        }
+                        if (isSelected)
+                        {
+                           ImGui::SetItemDefaultFocus();
+                        }
+                     }
+                     ImGui::EndCombo();
+                  }
+               });
+
+               if (node.m_rotationMode != AnimationPoint::RotationMode::NONE)
+               {
+                  const auto* angleLabel =
+                     (node.m_rotationMode == AnimationPoint::RotationMode::RELATIVE)
+                        ? "Delta (deg)"
+                        : "Angle (deg)";
+                  DrawWidget(angleLabel, [this, &node, selectedID] {
+                     auto rotationDeg = node.m_rotation;
+                     if (ImGui::DragFloat("##RotationAngle", &rotationDeg, 1.0f, -360.0f, 360.0f,
+                                          "%.1f deg"))
+                     {
+                        node.m_rotation = rotationDeg;
+                        parent_.GetEditorObjectRefByLinkedID(selectedID)
+                           .GetSprite()
+                           .Rotate(rotationDeg, renderer::RotationType::degrees);
+                        parent_.UpdateAnimationData(node.m_parent);
+                     }
+                  });
+
+                  DrawWidget("Rotate (s)", [this, &node] {
+                     auto rotSeconds = node.m_rotationDuration.count();
+                     if (ImGui::DragFloat("##RotationDuration", &rotSeconds, 0.1f, 0.0f, 60.0f,
+                                          "%.2f s"))
+                     {
+                        node.m_rotationDuration = time::seconds(std::max(0.0f, rotSeconds));
+                        parent_.UpdateAnimationData(node.m_parent);
+                     }
+                  });
+               }
             }
          }
       }
