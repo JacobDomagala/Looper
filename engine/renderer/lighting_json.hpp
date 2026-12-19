@@ -2,6 +2,7 @@
 
 #include "lighting.hpp"
 #include <nlohmann/json.hpp>
+#include <string>
 
 namespace looper::renderer {
 
@@ -17,6 +18,13 @@ ReadLightingBool(const nlohmann::json& json, const char* key, bool fallback)
 {
    const auto entry = json.find(key);
    return entry != json.end() && entry->is_boolean() ? entry->get< bool >() : fallback;
+}
+
+inline std::string
+ReadLightingString(const nlohmann::json& json, const char* key, const std::string& fallback = {})
+{
+   const auto entry = json.find(key);
+   return entry != json.end() && entry->is_string() ? entry->get< std::string >() : fallback;
 }
 
 inline LightingSettings
@@ -61,17 +69,76 @@ ReadLightingMaterial(const nlohmann::json& json, LightingMaterial material = {})
       ReadLightingNumber(json, "emission_strength", material.emissionStrength);
    material.opacity = ReadLightingNumber(json, "opacity", material.opacity);
    material.receivesLight = ReadLightingBool(json, "receives_light", material.receivesLight);
+
+   if (const auto modeStr = ReadLightingString(json, "emitter_mode"); !modeStr.empty())
+   {
+      material.emitterMode = LightEmitterModeFromString(modeStr);
+   }
+   material.onDuration = ReadLightingNumber(json, "on_duration", material.onDuration);
+   material.offDuration = ReadLightingNumber(json, "off_duration", material.offDuration);
+   material.fadeDuration = ReadLightingNumber(json, "fade_duration", material.fadeDuration);
+   material.phaseOffset = ReadLightingNumber(json, "phase_offset", material.phaseOffset);
+   material.minIntensity = ReadLightingNumber(json, "min_intensity", material.minIntensity);
+   material.pulseSpeed = ReadLightingNumber(json, "pulse_speed", material.pulseSpeed);
+
+   material.coneAngle = ReadLightingNumber(json, "cone_angle", material.coneAngle);
+   material.coneSoftness = ReadLightingNumber(json, "cone_softness", material.coneSoftness);
+   material.coneDirection = ReadLightingNumber(json, "cone_direction", material.coneDirection);
+
+   if (const auto rotModeStr = ReadLightingString(json, "rotation_mode"); !rotModeStr.empty())
+   {
+      material.rotationMode = LightRotationModeFromString(rotModeStr);
+   }
+   material.rotationSpeed = ReadLightingNumber(json, "rotation_speed", material.rotationSpeed);
+   material.sweepAngle = ReadLightingNumber(json, "sweep_angle", material.sweepAngle);
+
    return SanitizeLighting(material);
 }
 
 inline nlohmann::json
-WriteLightingMaterial(const LightingMaterial& material)
+WriteLightingMaterial(const LightingMaterial& rawMaterial)
 {
-   return {{"emission_color",
-            {material.emissionColor.x, material.emissionColor.y, material.emissionColor.z}},
-           {"emission_strength", material.emissionStrength},
-           {"opacity", material.opacity},
-           {"receives_light", material.receivesLight}};
+   const auto material = SanitizeLighting(rawMaterial);
+   nlohmann::json result = {
+      {"emission_color",
+       {material.emissionColor.x, material.emissionColor.y, material.emissionColor.z}},
+      {"emission_strength", material.emissionStrength},
+      {"opacity", material.opacity},
+      {"receives_light", material.receivesLight},
+   };
+
+   if (material.emitterMode != LightEmitterMode::Static)
+   {
+      result.emplace("emitter_mode", std::string(LightEmitterModeToString(material.emitterMode)));
+      result.emplace("on_duration", material.onDuration);
+      result.emplace("off_duration", material.offDuration);
+      result.emplace("fade_duration", material.fadeDuration);
+      result.emplace("phase_offset", material.phaseOffset);
+      result.emplace("min_intensity", material.minIntensity);
+      result.emplace("pulse_speed", material.pulseSpeed);
+   }
+
+   if (HasCone(material) || material.coneDirection != 0.0f
+       || material.rotationMode != LightRotationMode::None)
+   {
+      result.emplace("cone_angle", material.coneAngle);
+      result.emplace("cone_softness", material.coneSoftness);
+      result.emplace("cone_direction", material.coneDirection);
+   }
+
+   if (material.rotationMode != LightRotationMode::None)
+   {
+      result.emplace("rotation_mode",
+                     std::string(LightRotationModeToString(material.rotationMode)));
+      result.emplace("rotation_speed", material.rotationSpeed);
+      result.emplace("sweep_angle", material.sweepAngle);
+      if (!result.contains("phase_offset") && material.phaseOffset != 0.0f)
+      {
+         result.emplace("phase_offset", material.phaseOffset);
+      }
+   }
+
+   return result;
 }
 
 } // namespace looper::renderer
