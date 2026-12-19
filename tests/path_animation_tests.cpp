@@ -597,6 +597,112 @@ TestAnimationPointJsonSerialization()
            "Negative rotation duration must clamp to 0");
 }
 
+void
+TestStartAnimationPoint()
+{
+   // 1. Start point ONLY (no waypoints) with pause + Absolute rotation
+   Animatable stationary(Animatable::ANIMATION_TYPE::LOOP);
+   const glm::vec2 origin = {40.0f, 80.0f};
+   stationary.SetAnimationStartLocation(origin);
+   stationary.SetAnimationStartRotation(0.0f);
+   Require(!stationary.HasStartPointAnimation(),
+           "Default start point must not count as active animation");
+   Require(!stationary.HasAnimation(), "Empty animatable with default start point has no animation");
+
+   const AnimationPoint startCfg(80, {999.0f, 999.0f}, time::seconds(5.0f), time::seconds(1.0f),
+                                 AnimationPoint::RotationMode::Absolute, 90.0f,
+                                 time::seconds(1.0f));
+   stationary.SetStartAnimationPoint(startCfg);
+   Require(stationary.HasStartPointAnimation() && stationary.HasAnimation(),
+           "Configured start point must activate HasAnimation()");
+   Require(VecNear(stationary.GetStartAnimationPoint().m_end, origin, 1e-4f),
+           "Start point position must remain synced to animationStartPosition");
+   Require(FloatNear(stationary.GetStartAnimationPoint().m_timeDuration.count(), 0.0f),
+           "Start point move duration must be clamped to 0");
+   Require(FloatNear(stationary.GetAnimationDuration().count(), 2.0f),
+           "Start-only duration must be pause(1s) + rotate(1s) = 2s");
+
+   // At 0.5s: PAUSED at origin facing 0 deg
+   const auto atPause = stationary.SetAnimation(time::milliseconds(500.0f));
+   Require(VecNear(atPause, {0.0f, 0.0f}), "Start-only pause must have zero offset");
+   Require(stationary.GetAnimationPhase() == Animatable::AnimationPhase::PAUSED,
+           "Phase at 0.5s must be PAUSED");
+   Require(stationary.GetAnimationRotation().has_value()
+              && AngleNear(*stationary.GetAnimationRotation(), 0.0f),
+           "Heading during start pause must hold initial rotation");
+
+   // At 1.5s: ROTATING halfway from 0 to 90 deg -> 45 deg
+   (void)stationary.SetAnimation(time::milliseconds(1500.0f));
+   Require(stationary.GetAnimationPhase() == Animatable::AnimationPhase::ROTATING,
+           "Phase at 1.5s must be ROTATING");
+   Require(stationary.GetAnimationRotation().has_value()
+              && AngleNear(*stationary.GetAnimationRotation(), glm::radians(45.0f)),
+           "Heading halfway through start rotation must be 45 deg");
+
+   // 2. Start point + waypoint in REVERSABLE mode
+   Animatable patrol(Animatable::ANIMATION_TYPE::REVERSABLE);
+   const glm::vec2 startPos = {0.0f, 0.0f};
+   const glm::vec2 pt1 = {100.0f, 0.0f};
+   patrol.SetAnimationStartLocation(startPos);
+   patrol.SetAnimationStartRotation(glm::radians(180.0f));
+   patrol.SetStartAnimationPoint(AnimationPoint(81, startPos, time::seconds(0.0f),
+                                                time::seconds(1.0f),
+                                                AnimationPoint::RotationMode::Relative, -90.0f,
+                                                time::seconds(0.5f)));
+   patrol.SetAnimationKeypoints({
+      AnimationPoint(81, pt1, time::seconds(2.0f), time::seconds(0.5f),
+                     AnimationPoint::RotationMode::None, 0.0f, time::seconds(0.0f)),
+   });
+
+   // Start(1.0 + 0.5) + Forward(2.0 + 0.5) + Reverse(2.0) = 6.0s
+   Require(FloatNear(patrol.GetAnimationDuration().count(), 6.0f),
+           "Reversable duration with start point must be 6.0s");
+
+   // Scrub during start pause (0.5s) -> still at startPos facing 180 deg
+   Require(VecNear(patrol.SetAnimation(time::milliseconds(500.0f)), {0.0f, 0.0f}),
+           "Start pause must hold at origin");
+   Require(patrol.GetAnimationPhase() == Animatable::AnimationPhase::PAUSED,
+           "Must be PAUSED during start pause");
+   Require(patrol.GetAnimationRotation().has_value()
+              && AngleNear(*patrol.GetAnimationRotation(), glm::radians(180.0f)),
+           "Start pause must hold start heading");
+
+   // Scrub during start rotation (1.25s = halfway through -90 deg from 180 -> 135 deg)
+   (void)patrol.SetAnimation(time::milliseconds(1250.0f));
+   Require(patrol.GetAnimationPhase() == Animatable::AnimationPhase::ROTATING,
+           "Must be ROTATING during start rotation");
+   Require(patrol.GetAnimationRotation().has_value()
+              && AngleNear(*patrol.GetAnimationRotation(), glm::radians(135.0f)),
+           "Start relative rotation must interpolate from start heading");
+
+   // Scrub halfway through forward move (2.5s = 1.0s into 2.0s move) -> (50, 0)
+   const auto midForward = patrol.SetAnimation(time::milliseconds(2500.0f));
+   Require(VecNear(midForward, {50.0f, 0.0f}), "Forward move must begin after start pause+rotate");
+   Require(patrol.GetAnimationPhase() == Animatable::AnimationPhase::MOVING,
+           "Must be MOVING at 2.5s");
+
+   // Playback 2 full cycles (12s at 20ms/frame = 600 frames) with zero drift
+   patrol.ResetAnimation();
+   glm::vec2 pos = startPos;
+   int cycles = 0;
+   for (int frame = 0; frame < 600; ++frame)
+   {
+      pos += patrol.Animate(time::milliseconds(20.0f));
+      if (patrol.AnimationFinished())
+      {
+         ++cycles;
+         Require(VecNear(pos, startPos, 0.5f),
+                 "Patrol with modifiable start point must return accurately to start");
+      }
+   }
+   Require(cycles == 2, "12s playback of 6s patrol must complete 2 cycles");
+
+   // Resetting start point back to None/0s disables start point animation
+   stationary.SetStartAnimationPoint(AnimationPoint(80));
+   Require(!stationary.HasStartPointAnimation() && !stationary.HasAnimation(),
+           "Clearing start point options must disable start animation");
+}
+
 } // namespace
 
 int
@@ -613,6 +719,7 @@ main()
       TestAbsoluteRotationShortestPathAndInstantSnap();
       TestReversablePauseAndRotationAndTimeReversal();
       TestAnimationPointJsonSerialization();
+      TestStartAnimationPoint();
       std::cout << "All path animation tests passed!\n";
       return EXIT_SUCCESS;
    }
