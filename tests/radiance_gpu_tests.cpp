@@ -1127,6 +1127,49 @@ RunHeightOcclusionTest()
              << ", medium=" << medium.at(nearIdx) << '/' << medium.at(farIdx)
              << ", wall=" << wall.at(nearIdx) << '/' << wall.at(farIdx) << ")\n";
 
+   // 5. Directional cone light test: place a single 60-degree cone emitter at the center.
+   data.numMeshes.at(2) = 1;
+   instances.at(0).model =
+      glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, 0.0f}) * glm::scale(glm::mat4(1.0f), {0.08f, 0.08f, 1.0f});
+   instances.at(0).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+   instances.at(0).emissionOpacity = {10.0f, 10.0f, 10.0f, 0.0f};
+
+   const size_t eastIdx = ((row * layout.width) + static_cast< size_t >(layout.width * 75 / 100)) * 4;
+   const size_t westIdx = ((row * layout.width) + static_cast< size_t >(layout.width * 25 / 100)) * 4;
+   const size_t northIdx =
+      ((static_cast< size_t >(layout.height * 25 / 100) * layout.width) + (layout.width / 2)) * 4;
+
+   // Cone pointing East (0 rad), 60-degree full angle (half-angle = 30 deg), crisp softness
+   PackConeParameters(instances.at(0).model, 0.0f, glm::radians(30.0f), 0.1f);
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto coneEast = render(1);
+   Require(coneEast.at(eastIdx) > 0.1f,
+           "East-pointing cone light must strongly illuminate the East sample");
+   Require(coneEast.at(westIdx) < coneEast.at(eastIdx) * 0.05f,
+           "East-pointing cone light must not illuminate behind the emitter (West)");
+   Require(coneEast.at(northIdx) < coneEast.at(eastIdx) * 0.05f,
+           "60-degree East cone must not illuminate perpendicular direction (North)");
+
+   // Rotate cone 180 degrees to point West (pi rad)
+   PackConeParameters(instances.at(0).model, glm::radians(180.0f), glm::radians(30.0f), 0.1f);
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto coneWest = render(0);
+   Require(coneWest.at(westIdx) > 0.1f,
+           "West-pointing cone light must strongly illuminate the West sample");
+   Require(coneWest.at(eastIdx) < coneWest.at(westIdx) * 0.05f,
+           "West-pointing cone light must not illuminate behind the emitter (East)");
+
+   // Omnidirectional (half-angle = 0) illuminates East and West symmetrically
+   PackConeParameters(instances.at(0).model, 0.0f, 0.0f, 0.0f);
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto omni = render(1);
+   Require(omni.at(eastIdx) > 0.1f && omni.at(westIdx) > 0.1f,
+           "Omnidirectional emitter must illuminate both East and West samples");
+
+   std::cout << "Cone light GPU test passed (east=" << coneEast.at(eastIdx) << '/'
+             << coneEast.at(westIdx) << ", west=" << coneWest.at(westIdx) << '/'
+             << coneWest.at(eastIdx) << ")\n";
+
    readback.Destroy();
    vkDestroyDescriptorPool(Data::vk_device, data.descriptorPool, nullptr);
    data.radianceCascades.Destroy();
