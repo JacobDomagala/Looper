@@ -61,11 +61,11 @@ enum class TextureType
 {
    DIFFUSE_MAP = 0,
    MASK_MAP = 1,
-   SPECULAR_MAP = 2,
+   HEIGHT_MAP = 2,
    NORMAL_MAP = 3
 };
 
-// DIFFUSE_MAP MASK_MAP SPECULAR_MAP NORMAL_MAP
+// DIFFUSE_MAP MASK_MAP NORMAL_MAP HEIGHT_MAP
 using TextureMaps = std::array< std::string, 4 >;
 using TextureID = int32_t;
 using TextureIDs = std::array< TextureID, 4 >;
@@ -136,11 +136,30 @@ UnpackSpriteSheetFrame(float packedValue)
    return {.columns = cols, .rows = rows, .frameIndex = frame};
 }
 
+[[nodiscard]] constexpr float
+PackOptionalTextureIDs(TextureID normalId, TextureID heightId)
+{
+   constexpr uint32_t maxEncodedId = 0xFFFU;
+   const uint32_t encodedNormal =
+      normalId >= 0 ? (static_cast< uint32_t >(normalId) + 1U > maxEncodedId
+                          ? maxEncodedId
+                          : static_cast< uint32_t >(normalId) + 1U)
+                    : 0U;
+   const uint32_t encodedHeight =
+      heightId >= 0 ? (static_cast< uint32_t >(heightId) + 1U > maxEncodedId
+                          ? maxEncodedId
+                          : static_cast< uint32_t >(heightId) + 1U)
+                    : 0U;
+   // Fits in 24 bits (12 bits normal + 12 bits height) so IEEE-754 float represents it exactly.
+   return static_cast< float >(encodedNormal | (encodedHeight << 12U));
+}
+
 struct PerInstanceBuffer
 {
    alignas(16) glm::mat4 model = {};
    glm::vec4 color = {};
-   // x: diffuse ID, y: mask ID + 1 (0 = none), z: normal ID + 1 (0 = none), w: packed SpriteSheetFrame (0 = full).
+   // x: diffuse ID, y: mask ID + 1 (0 = none), z: packed (normal ID + 1) | ((height ID + 1) << 12),
+   // w: packed SpriteSheetFrame (0 = full).
    glm::vec4 texSamples = {};
    // RGB: emission. W: opacity for lit sprites, -(opacity + 1) for unlit sprites.
    // Keep the stride at 112 bytes so MAX_NUM_SPRITES fits a 128 MiB storage buffer.

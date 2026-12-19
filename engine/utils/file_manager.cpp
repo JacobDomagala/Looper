@@ -63,10 +63,10 @@ FileManager::ReadFile(const std::string& fileName, [[maybe_unused]] FileType typ
 }
 
 FileManager::ImageData
-FileManager::LoadImageData(std::string_view fileName)
+FileManager::LoadImageData(std::string_view fileName, int32_t desiredChannels)
 {
    const auto pathToImage = std::filesystem::path(IMAGES_DIR / fileName).string();
-   const int force_channels = STBI_rgb_alpha;
+   const int force_channels = desiredChannels == 1 ? STBI_grey : STBI_rgb_alpha;
    int w = 0;
    int h = 0;
    int n = 0;
@@ -79,7 +79,12 @@ FileManager::LoadImageData(std::string_view fileName)
       Logger::Fatal("FileManager::LoadImage -> {} can't be opened!", pathToImage);
    }
 
-   return {.m_bytes = std::move(textureData), .m_size = {w, h}, .m_format = n};
+   return {
+      .m_bytes = std::move(textureData),
+      .m_size = {w, h},
+      .m_format = n,
+      .m_channels = force_channels,
+   };
 }
 
 nlohmann::json

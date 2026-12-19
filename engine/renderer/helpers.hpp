@@ -301,6 +301,7 @@ IsDeviceSuitable(VkPhysicalDevice device, VkSurfaceKHR surface)
 
    return queueFamilies.IsComplete() && extensionsSupported && swapChainAdequate
           && supportedFeatures.features.samplerAnisotropy && supportedFeatures.features.wideLines
+          && supportedFeatures.features.independentBlend
           && features12.descriptorBindingPartiallyBound
           && features12.descriptorBindingSampledImageUpdateAfterBind
           && features12.shaderSampledImageArrayNonUniformIndexing && features13.dynamicRendering

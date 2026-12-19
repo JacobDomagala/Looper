@@ -240,6 +240,16 @@ GameObject::SetSpriteAnimation(const SpriteAnimationConfig& config)
             sprite_.SetTextureID(renderer::TextureType::NORMAL_MAP, normalTex->GetID());
          }
       }
+      if (!animSet->heightTexture.empty()
+          && std::filesystem::exists(IMAGES_DIR / animSet->heightTexture))
+      {
+         const auto* heightTex = renderer::TextureLibrary::GetTexture(
+            renderer::TextureType::HEIGHT_MAP, animSet->heightTexture);
+         if (heightTex != nullptr)
+         {
+            sprite_.SetTextureID(renderer::TextureType::HEIGHT_MAP, heightTex->GetID());
+         }
+      }
 
       sprite_.SetModifiers({.scale = {animSet->sizeMultiplier, animSet->sizeMultiplier}});
       sprite_.SetSheetFrame(spriteAnimator_.GetCurrentSheetFrame());
