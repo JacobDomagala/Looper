@@ -1,6 +1,8 @@
 #include "renderer/lighting_json.hpp"
 #include "renderer/types.hpp"
 
+#include <glm/gtc/matrix_access.hpp>
+
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -247,14 +249,16 @@ try
                    -15.0f, 1e-2f),
               "Sweep must reach coneDirection - sweepAngle at three-quarter cycle");
 
-      glm::mat4 mat(1.0f);
-      mat[3] = {10.0f, 20.0f, 0.0f, 1.0f};
+      glm::mat4 mat = glm::column(glm::mat4(1.0f), 3, glm::vec4{10.0f, 20.0f, 0.0f, 1.0f});
       PackConeParameters(mat, 0.5f, 0.75f, 0.3f);
-      Require(near(mat[0][3], 0.5f) && near(mat[1][3], 0.75f) && near(mat[2][3], 0.3f)
-                 && near(mat[3][0], 10.0f) && near(mat[3][3], 1.0f),
+      const auto packedRow = glm::row(mat, 3);
+      const auto translationCol = glm::column(mat, 3);
+      Require(near(packedRow.x, 0.5f) && near(packedRow.y, 0.75f) && near(packedRow.z, 0.3f)
+                 && near(translationCol.x, 10.0f) && near(packedRow.w, 1.0f),
               "PackConeParameters must store cone values in bottom row without touching transform");
       PackConeParameters(mat, 0.0f, std::numbers::pi_v< float >, 0.5f);
-      Require(near(mat[1][3], 0.0f), "Full 360 cone half-angle (>= pi) must pack as 0 (omni)");
+      Require(near(glm::row(mat, 3).y, 0.0f),
+              "Full 360 cone half-angle (>= pi) must pack as 0 (omni)");
    }
 
    // JSON round-trip & backward compatibility for extended LightingMaterial fields

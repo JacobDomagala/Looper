@@ -1461,10 +1461,11 @@ void
 Editor::SaveLevel(const std::string& levelPath)
 {
    ResetAllObjectAnimations();
-   if (currentLevel_)
+   if (!currentLevel_)
    {
-      currentLevel_->ResetDynamicLights();
+      return;
    }
+   currentLevel_->ResetDynamicLights();
    levelFileName_ = levelPath;
    currentLevel_->Save(levelFileName_);
    gui_.SaveConfigFile();
@@ -1789,10 +1790,11 @@ void
 Editor::PlayLevel()
 {
    ResetAllObjectAnimations();
-   if (currentLevel_)
+   if (!currentLevel_)
    {
-      currentLevel_->ResetDynamicLights();
+      return;
    }
+   currentLevel_->ResetDynamicLights();
    // TODO: For future we'd want to check if anything got changed,
    //       so we don't always save (this can get costly later!)
    currentLevel_->Save(levelFileName_);
