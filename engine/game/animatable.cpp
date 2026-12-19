@@ -44,11 +44,11 @@ AnimationPoint::RotationModeToString(RotationMode mode)
 {
    switch (mode)
    {
-      case RotationMode::RELATIVE:
+      case RotationMode::Relative:
          return "Relative";
-      case RotationMode::ABSOLUTE:
+      case RotationMode::Absolute:
          return "Absolute";
-      case RotationMode::NONE:
+      case RotationMode::None:
       default:
          return "None";
    }
@@ -59,13 +59,13 @@ AnimationPoint::RotationModeFromString(std::string_view value)
 {
    if (value == "Relative" || value == "relative")
    {
-      return RotationMode::RELATIVE;
+      return RotationMode::Relative;
    }
    if (value == "Absolute" || value == "absolute")
    {
-      return RotationMode::ABSOLUTE;
+      return RotationMode::Absolute;
    }
-   return RotationMode::NONE;
+   return RotationMode::None;
 }
 
 AnimationPoint
@@ -158,7 +158,7 @@ Animatable::GetTimelineSegment(size_t index) const
       segment.pauseDurationMs = ToNonNegativeMs(point.m_pauseDuration);
       segment.rotationMode = point.m_rotationMode;
       segment.rotationDegrees = point.m_rotation;
-      segment.rotationDurationMs = (point.m_rotationMode != AnimationPoint::RotationMode::NONE)
+      segment.rotationDurationMs = (point.m_rotationMode != AnimationPoint::RotationMode::None)
                                       ? ToNonNegativeMs(point.m_rotationDuration)
                                       : 0.0f;
       return segment;
@@ -181,7 +181,7 @@ Animatable::GetTimelineSegment(size_t index) const
       segment.rotationMode = arrivalPoint.m_rotationMode;
       segment.rotationDegrees = arrivalPoint.m_rotation;
       segment.rotationDurationMs =
-         (arrivalPoint.m_rotationMode != AnimationPoint::RotationMode::NONE)
+         (arrivalPoint.m_rotationMode != AnimationPoint::RotationMode::None)
             ? ToNonNegativeMs(arrivalPoint.m_rotationDuration)
             : 0.0f;
    }
@@ -267,11 +267,11 @@ Animatable::EvaluateTimeline(float timeMs) const
       }
 
       // Phase 3: Rotate at waypoint before leaving for next segment
-      if (seg.rotationMode != AnimationPoint::RotationMode::NONE)
+      if (seg.rotationMode != AnimationPoint::RotationMode::None)
       {
          const float startHeading = heading.value_or(0.0f);
          const float targetRad = glm::radians(seg.rotationDegrees);
-         const float deltaRad = (seg.rotationMode == AnimationPoint::RotationMode::RELATIVE)
+         const float deltaRad = (seg.rotationMode == AnimationPoint::RotationMode::Relative)
                                    ? targetRad
                                    : NormalizeAngle(targetRad - startHeading);
 

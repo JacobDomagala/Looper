@@ -296,7 +296,7 @@ TestPauseThenRelativeRotation()
    anim.SetAnimationStartLocation(startPos);
    anim.SetAnimationKeypoints({
       AnimationPoint(40, pt1, time::seconds(1.0f), time::seconds(1.0f),
-                     AnimationPoint::RotationMode::RELATIVE, 90.0f, time::seconds(1.0f)),
+                     AnimationPoint::RotationMode::Relative, 90.0f, time::seconds(1.0f)),
    });
 
    Require(FloatNear(anim.GetAnimationDuration().count(), 3.0f),
@@ -341,7 +341,7 @@ TestPauseThenRelativeRotation()
    bigSpin.SetAnimationStartLocation(startPos);
    bigSpin.SetAnimationKeypoints({
       AnimationPoint(41, pt1, time::seconds(1.0f), time::seconds(0.0f),
-                     AnimationPoint::RotationMode::RELATIVE, 270.0f, time::seconds(2.0f)),
+                     AnimationPoint::RotationMode::Relative, 270.0f, time::seconds(2.0f)),
    });
    (void)bigSpin.SetAnimation(time::milliseconds(2000.0f));
    Require(bigSpin.GetAnimationPhase() == Animatable::AnimationPhase::ROTATING,
@@ -408,7 +408,7 @@ TestAbsoluteRotationShortestPathAndInstantSnap()
    anim.SetAnimationStartLocation(startPos);
    anim.SetAnimationKeypoints({
       AnimationPoint(50, pt1, time::seconds(1.0f), time::seconds(0.5f),
-                     AnimationPoint::RotationMode::ABSOLUTE, -170.0f, time::seconds(1.0f)),
+                     AnimationPoint::RotationMode::Absolute, -170.0f, time::seconds(1.0f)),
    });
 
    Require(FloatNear(anim.GetAnimationDuration().count(), 2.5f),
@@ -422,24 +422,24 @@ TestAbsoluteRotationShortestPathAndInstantSnap()
               && AngleNear(*anim.GetAnimationRotation(), std::numbers::pi_v< float >),
            "Shortest path from +170 deg to -170 deg must pass through 180 deg");
 
-   // RotationMode::NONE must ignore stale rotationDuration
+   // RotationMode::None must ignore stale rotationDuration
    Animatable noneMode(Animatable::ANIMATION_TYPE::LOOP);
    noneMode.SetAnimationStartLocation(startPos);
    noneMode.SetAnimationKeypoints({
       AnimationPoint(51, {100.0f, 0.0f}, time::seconds(1.0f), time::seconds(0.5f),
-                     AnimationPoint::RotationMode::NONE, 90.0f, time::seconds(5.0f)),
+                     AnimationPoint::RotationMode::None, 90.0f, time::seconds(5.0f)),
    });
    Require(FloatNear(noneMode.GetAnimationDuration().count(), 1.5f),
-           "RotationMode::NONE must not add rotationDuration to total duration");
+           "RotationMode::None must not add rotationDuration to total duration");
 
    // Instant snap (rotationDuration == 0) must snap heading without adding duration
    Animatable snap(Animatable::ANIMATION_TYPE::LOOP);
    snap.SetAnimationStartLocation(startPos);
    snap.SetAnimationKeypoints({
       AnimationPoint(52, {100.0f, 0.0f}, time::seconds(1.0f), time::seconds(0.5f),
-                     AnimationPoint::RotationMode::ABSOLUTE, -90.0f, time::seconds(0.0f)),
+                     AnimationPoint::RotationMode::Absolute, -90.0f, time::seconds(0.0f)),
       AnimationPoint(52, {100.0f, 0.0f}, time::seconds(0.0f), time::seconds(1.0f),
-                     AnimationPoint::RotationMode::NONE, 0.0f, time::seconds(0.0f)),
+                     AnimationPoint::RotationMode::None, 0.0f, time::seconds(0.0f)),
    });
    Require(FloatNear(snap.GetAnimationDuration().count(), 2.5f),
            "Zero-duration rotation must not add extra time");
@@ -462,9 +462,9 @@ TestReversablePauseAndRotationAndTimeReversal()
    anim.SetAnimationStartRotation(0.0f);
    anim.SetAnimationKeypoints({
       AnimationPoint(60, pt0, time::seconds(1.0f), time::seconds(0.5f),
-                     AnimationPoint::RotationMode::ABSOLUTE, 90.0f, time::seconds(0.5f)),
+                     AnimationPoint::RotationMode::Absolute, 90.0f, time::seconds(0.5f)),
       AnimationPoint(60, pt1, time::seconds(2.0f), time::seconds(1.0f),
-                     AnimationPoint::RotationMode::RELATIVE, 180.0f, time::seconds(0.5f)),
+                     AnimationPoint::RotationMode::Relative, 180.0f, time::seconds(0.5f)),
    });
 
    // Forward 0: 1 + 0.5 + 0.5 = 2.0s
@@ -511,7 +511,7 @@ TestReversablePauseAndRotationAndTimeReversal()
    stationary.SetAnimationStartRotation(glm::radians(30.0f));
    stationary.SetAnimationKeypoints({
       AnimationPoint(61, {50.0f, 50.0f}, time::seconds(0.0f), time::seconds(0.5f),
-                     AnimationPoint::RotationMode::RELATIVE, 60.0f, time::seconds(0.5f)),
+                     AnimationPoint::RotationMode::Relative, 60.0f, time::seconds(0.5f)),
    });
    stationary.UpdateAnimation(false);
    (void)stationary.Animate(time::milliseconds(250.0f)); // in PAUSED (30 deg)
@@ -541,7 +541,7 @@ TestAnimationPointJsonSerialization()
 {
    // Round-trip all fields
    const AnimationPoint original(70, {123.5f, -45.25f}, time::seconds(2.5f), time::seconds(1.25f),
-                                 AnimationPoint::RotationMode::ABSOLUTE, -135.0f,
+                                 AnimationPoint::RotationMode::Absolute, -135.0f,
                                  time::seconds(0.75f));
    const auto serialized = WriteAnimationPoint(original);
    const auto loaded = ReadAnimationPoint(serialized, 70);
@@ -550,7 +550,7 @@ TestAnimationPointJsonSerialization()
    Require(VecNear(loaded.m_end, original.m_end, 1e-4f), "Loaded end position must match");
    Require(FloatNear(loaded.m_timeDuration.count(), 2.5f), "Loaded move duration must match");
    Require(FloatNear(loaded.m_pauseDuration.count(), 1.25f), "Loaded pause duration must match");
-   Require(loaded.m_rotationMode == AnimationPoint::RotationMode::ABSOLUTE,
+   Require(loaded.m_rotationMode == AnimationPoint::RotationMode::Absolute,
            "Loaded rotation mode must be ABSOLUTE");
    Require(FloatNear(loaded.m_rotation, -135.0f), "Loaded rotation angle must match");
    Require(FloatNear(loaded.m_rotationDuration.count(), 0.75f),
@@ -558,9 +558,9 @@ TestAnimationPointJsonSerialization()
 
    // Relative mode round-trip
    const AnimationPoint relOrig(71, {10.0f, 20.0f}, time::seconds(1.0f), time::seconds(0.0f),
-                                AnimationPoint::RotationMode::RELATIVE, 90.0f, time::seconds(0.5f));
+                                AnimationPoint::RotationMode::Relative, 90.0f, time::seconds(0.5f));
    const auto relLoaded = ReadAnimationPoint(WriteAnimationPoint(relOrig), 71);
-   Require(relLoaded.m_rotationMode == AnimationPoint::RotationMode::RELATIVE,
+   Require(relLoaded.m_rotationMode == AnimationPoint::RotationMode::Relative,
            "Relative mode must round-trip cleanly");
 
    // Legacy JSON backward compatibility (only end position & time duration)
@@ -573,7 +573,7 @@ TestAnimationPointJsonSerialization()
    Require(FloatNear(legacyLoaded.m_timeDuration.count(), 3.0f), "Legacy duration must load");
    Require(FloatNear(legacyLoaded.m_pauseDuration.count(), 0.0f),
            "Legacy pause duration must default to 0");
-   Require(legacyLoaded.m_rotationMode == AnimationPoint::RotationMode::NONE,
+   Require(legacyLoaded.m_rotationMode == AnimationPoint::RotationMode::None,
            "Legacy rotation mode must default to NONE");
    Require(FloatNear(legacyLoaded.m_rotation, 0.0f), "Legacy rotation must default to 0");
    Require(FloatNear(legacyLoaded.m_rotationDuration.count(), 0.0f),
@@ -591,7 +591,7 @@ TestAnimationPointJsonSerialization()
    const auto sanitized = ReadAnimationPoint(invalid, 73);
    Require(FloatNear(sanitized.m_timeDuration.count(), 0.0f), "Negative time must clamp to 0");
    Require(FloatNear(sanitized.m_pauseDuration.count(), 0.0f), "Negative pause must clamp to 0");
-   Require(sanitized.m_rotationMode == AnimationPoint::RotationMode::NONE,
+   Require(sanitized.m_rotationMode == AnimationPoint::RotationMode::None,
            "Unknown rotation mode must fallback to NONE");
    Require(FloatNear(sanitized.m_rotationDuration.count(), 0.0f),
            "Negative rotation duration must clamp to 0");

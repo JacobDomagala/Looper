@@ -1143,10 +1143,10 @@ Editor::DrawAnimationPoints()
                lastHeading = glm::atan(travelVec.y, travelVec.x);
             }
 
-            if (kp.m_rotationMode != AnimationPoint::RotationMode::NONE)
+            if (kp.m_rotationMode != AnimationPoint::RotationMode::None)
             {
                const float targetHeading =
-                  (kp.m_rotationMode == AnimationPoint::RotationMode::RELATIVE)
+                  (kp.m_rotationMode == AnimationPoint::RotationMode::Relative)
                      ? (lastHeading + glm::radians(kp.m_rotation))
                      : glm::radians(kp.m_rotation);
                const glm::vec2 dir(std::cos(targetHeading), std::sin(targetHeading));
@@ -1345,7 +1345,7 @@ Editor::LoadLevel(const std::string& levelPath)
                auto& editorObject = animationPoints_.emplace_back(
                   this, point.m_end, glm::vec2(20, 20), "NodeSprite.png", point.GetID());
 
-               if (point.m_rotationMode != AnimationPoint::RotationMode::NONE)
+               if (point.m_rotationMode != AnimationPoint::RotationMode::None)
                {
                   editorObject.GetSprite().Rotate(point.m_rotation,
                                                   renderer::RotationType::degrees);

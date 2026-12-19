@@ -17,9 +17,9 @@ struct AnimationPoint : public Object
 {
    enum class RotationMode : std::uint8_t
    {
-      NONE,
-      RELATIVE,
-      ABSOLUTE
+      None,
+      Relative,
+      Absolute
    };
 
    explicit AnimationPoint(ID parentID) : Object(ObjectType::ANIMATION_POINT), m_parent(parentID)
@@ -28,7 +28,7 @@ struct AnimationPoint : public Object
 
    AnimationPoint(ID parentID, const glm::vec2& endPosition, time::seconds timeDuration,
                   time::seconds pauseDuration = time::seconds(0),
-                  RotationMode rotationMode = RotationMode::NONE, float rotation = 0.0f,
+                  RotationMode rotationMode = RotationMode::None, float rotation = 0.0f,
                   time::seconds rotationDuration = time::seconds(0))
       : Object(ObjectType::ANIMATION_POINT),
         m_parent(parentID),
@@ -58,9 +58,9 @@ struct AnimationPoint : public Object
    glm::vec2 m_end = glm::vec2(0.0f, 0.0f);
 
    // how rotation is applied after pausing at the endpoint
-   RotationMode m_rotationMode = RotationMode::NONE;
+   RotationMode m_rotationMode = RotationMode::None;
 
-   // rotation value in degrees (delta for RELATIVE, world angle for ABSOLUTE)
+   // rotation value in degrees (delta for Relative, world angle for Absolute)
    float m_rotation = 0.0f;
 
    // duration over which rotation interpolates after pausing (0 = instant snap)
@@ -219,7 +219,7 @@ class Animatable
       glm::vec2 end = {};
       float moveDurationMs = 0.0f;
       float pauseDurationMs = 0.0f;
-      AnimationPoint::RotationMode rotationMode = AnimationPoint::RotationMode::NONE;
+      AnimationPoint::RotationMode rotationMode = AnimationPoint::RotationMode::None;
       float rotationDegrees = 0.0f;
       float rotationDurationMs = 0.0f;
    };

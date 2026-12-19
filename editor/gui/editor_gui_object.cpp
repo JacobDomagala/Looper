@@ -588,10 +588,10 @@ EditorGUI::RenderGameObjectContent()
                {
                   label += fmt::format(" | Pause {:.1f}s", node.m_pauseDuration.count());
                }
-               if (node.m_rotationMode != AnimationPoint::RotationMode::NONE)
+               if (node.m_rotationMode != AnimationPoint::RotationMode::None)
                {
                   const auto* modeTag =
-                     (node.m_rotationMode == AnimationPoint::RotationMode::RELATIVE) ? "Rot"
+                     (node.m_rotationMode == AnimationPoint::RotationMode::Relative) ? "Rot"
                                                                                      : "Face";
                   if (node.m_rotationDuration.count() > 0.0f)
                   {
@@ -677,9 +677,9 @@ EditorGUI::RenderGameObjectContent()
 
                DrawWidget("Rotation", [this, &node] {
                   constexpr std::array< AnimationPoint::RotationMode, 3 > kRotationModes = {
-                     AnimationPoint::RotationMode::NONE,
-                     AnimationPoint::RotationMode::RELATIVE,
-                     AnimationPoint::RotationMode::ABSOLUTE,
+                     AnimationPoint::RotationMode::None,
+                     AnimationPoint::RotationMode::Relative,
+                     AnimationPoint::RotationMode::Absolute,
                   };
                   const auto currentLabel =
                      std::string(AnimationPoint::RotationModeToString(node.m_rotationMode));
@@ -704,10 +704,10 @@ EditorGUI::RenderGameObjectContent()
                   }
                });
 
-               if (node.m_rotationMode != AnimationPoint::RotationMode::NONE)
+               if (node.m_rotationMode != AnimationPoint::RotationMode::None)
                {
                   const auto* angleLabel =
-                     (node.m_rotationMode == AnimationPoint::RotationMode::RELATIVE)
+                     (node.m_rotationMode == AnimationPoint::RotationMode::Relative)
                         ? "Delta (deg)"
                         : "Angle (deg)";
                   DrawWidget(angleLabel, [this, &node, selectedID] {
