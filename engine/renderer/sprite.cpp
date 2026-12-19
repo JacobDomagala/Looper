@@ -145,7 +145,8 @@ Sprite::ChangeRenderLayer(int32_t newLayer)
    const auto oldLayer = renderInfo_.layer;
 
    renderInfo_ = MeshLoaded(vertices_, textures_, transformMat, currentState_.color_,
-                            currentState_.lighting, currentState_.sheetFrame_);
+                            currentState_.lighting, currentState_.sheetFrame_,
+                            currentState_.lightTime_);
    changed_ = true;
 
    SetupVertexBuffer(oldLayer);
@@ -212,7 +213,8 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
 
 
    renderInfo_ = MeshLoaded(vertices_, textures_, transformMat, currentState_.color_,
-                            currentState_.lighting, currentState_.sheetFrame_);
+                            currentState_.lighting, currentState_.sheetFrame_,
+                            currentState_.lightTime_);
 }
 
 void
@@ -252,7 +254,7 @@ Sprite::Render()
 
       renderer::SubmitMeshData(static_cast< uint32_t >(renderInfo_.idx), textures_, transformMat,
                                currentState_.color_, currentState_.lighting,
-                               currentState_.sheetFrame_);
+                               currentState_.sheetFrame_, currentState_.lightTime_);
 
       changed_ = false;
    }
@@ -336,6 +338,39 @@ const LightingMaterial&
 Sprite::GetLightingMaterial() const
 {
    return currentState_.lighting;
+}
+
+void
+Sprite::StepLightTime(float deltaSeconds)
+{
+   if (renderer::HasDynamicLight(currentState_.lighting) && std::isfinite(deltaSeconds)
+       && deltaSeconds != 0.0f)
+   {
+      currentState_.lightTime_ += deltaSeconds;
+      changed_ = true;
+   }
+}
+
+void
+Sprite::ResetLightTime()
+{
+   if (currentState_.lightTime_ != 0.0f)
+   {
+      currentState_.lightTime_ = 0.0f;
+      changed_ = true;
+   }
+}
+
+float
+Sprite::GetLightTime() const
+{
+   return currentState_.lightTime_;
+}
+
+bool
+Sprite::HasDynamicLight() const
+{
+   return renderer::HasDynamicLight(currentState_.lighting);
 }
 
 void

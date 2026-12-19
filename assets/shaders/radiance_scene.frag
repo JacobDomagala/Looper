@@ -25,10 +25,12 @@ layout(location = 0) in VS_OUT
     flat int fHeightSampl;
     flat vec4 fEmissionOpacity;
     flat float fReceivesLight;
+    flat vec4 fConeData;
 } fs_in;
 
 layout(location = 0) out vec4 outScene;
 layout(location = 1) out float outHeight;
+layout(location = 2) out vec4 outCone;
 
 // Calibrated to the linear Relay height-map range:
 // <= 0.46: ground, sidewalks, curbs, grates, door tracks, and flush floor clutter (never blocks light)
@@ -132,4 +134,24 @@ void main()
     float outAlpha = effectiveOpacity * surface.a;
     outScene = vec4(surface.rgb * (emission + bounceRadiance) * borderFade * surface.a, outAlpha);
     outHeight = outAlpha > 0.001 ? occlusionHeight : 0.0;
+
+    if (hasEmission && fs_in.fConeData.z > 0.001)
+    {
+        float halfAngle = fs_in.fConeData.z;
+        float softness = clamp(fs_in.fConeData.w, 0.0, 1.0);
+        float cosOuter = cos(halfAngle);
+        float cosInner = cos(halfAngle * (1.0 - softness));
+        float dirAngle = atan(fs_in.fConeData.y, fs_in.fConeData.x);
+        outCone = vec4(dirAngle, cosOuter, cosInner, 1.0);
+    }
+    else if (hasEmission)
+    {
+        // Omnidirectional emitter overwrites any underlying cone direction.
+        outCone = vec4(0.0, -2.0, -2.0, 1.0);
+    }
+    else
+    {
+        // Non-emitting occluder preserves underlying cone data via SRC_ALPHA = 0.
+        outCone = vec4(0.0);
+    }
 }

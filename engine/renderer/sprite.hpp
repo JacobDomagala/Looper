@@ -46,6 +46,18 @@ class Sprite
    GetLightingMaterial() const;
 
    void
+   StepLightTime(float deltaSeconds);
+
+   void
+   ResetLightTime();
+
+   [[nodiscard]] float
+   GetLightTime() const;
+
+   [[nodiscard]] bool
+   HasDynamicLight() const;
+
+   void
    SetTextureFromFile(const std::string& filePath);
 
    void
@@ -200,6 +212,7 @@ class Sprite
       glm::vec4 color_ = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
 
       LightingMaterial lighting = {};
+      float lightTime_ = 0.0f;
 
       // sprite's position
       glm::vec2 currentPosition_ = {0.0f, 0.0f};

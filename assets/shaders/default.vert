@@ -85,7 +85,12 @@ main(void)
    uint packedExtraMaps = uint(max(curInstanceData.texSamples.z, 0.0) + 0.5);
    vs_out.fNormalSampl = int(packedExtraMaps & 0xFFFu);
 
-   mat4 mvp = ubo.u_viewProjMat * curInstanceData.modelMat;
+   mat4 modelMat = curInstanceData.modelMat;
+   // Unused affine bottom-row entries carry cone parameters for radiance capture.
+   modelMat[0][3] = 0.0;
+   modelMat[1][3] = 0.0;
+   modelMat[2][3] = 0.0;
+   mat4 mvp = ubo.u_viewProjMat * modelMat;
    if (vs_out.fNormalSampl > 0)
    {
       vec2 viewportSize = max(ubo.u_viewport.xy, vec2(1.0));

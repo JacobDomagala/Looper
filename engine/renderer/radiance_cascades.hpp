@@ -50,6 +50,7 @@ class RadianceCascades
    {
       Image scene;
       Image height;
+      Image cone;
       std::array< Image, 2 > seeds;
       Image sdf;
       std::array< Image, 2 > cascades;
@@ -72,7 +73,7 @@ class RadianceCascades
    CreateComputePipeline(const char* shader, VkPipelineCache pipelineCache) const;
    [[nodiscard]] VkDescriptorSet
    CreateSet(const Image& scene, const Image& input, const Image& output0, const Image& sdf,
-             const Image& output1, const Image& output2, const Image& height,
+             const Image& output1, const Image& output2, const Image& height, const Image& cone,
              VkSampler inputSampler) const;
 
    // Kept in sync with MAX_FRAMES_IN_FLIGHT (asserted in the implementation).

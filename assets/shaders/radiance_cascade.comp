@@ -8,10 +8,23 @@ layout(set = 0, binding = 1) uniform sampler2D upperCascade;
 layout(rgba16f, set = 0, binding = 2) writeonly uniform image2D currentCascade;
 layout(set = 0, binding = 3) uniform sampler2D distanceField;
 layout(set = 0, binding = 6) uniform sampler2D heightField;
+layout(set = 0, binding = 7) uniform sampler2D emitterCone;
 
 const float FULL_WALL_HEIGHT = 0.95;
 const float MIN_PROP_SHADOW_TEXELS = 18.0;
 const float MAX_PROP_SHADOW_TEXELS = 90.0;
+
+// Evaluate directional cone attenuation for an emitting cell.
+// Ray travels from probe -> emitter along `rayDir`, so light leaves the emitter along `-rayDir`.
+float evaluateConeMask(ivec2 cell, vec2 rayDir)
+{
+    vec4 cone = texelFetch(emitterCone, cell, 0);
+    if (cone.a < 0.5 || cone.g < -1.5)
+        return 1.0;
+    vec2 lightDir = vec2(cos(cone.r), sin(cone.r));
+    float alignment = dot(-rayDir, lightDir);
+    return smoothstep(cone.g, max(cone.b, cone.g + 1e-4), alignment);
+}
 
 // 2.5D height-aware occlusion:
 // - Full walls / buildings (h >= 0.95) block at all distances.
@@ -126,13 +139,17 @@ vec4 traceSegment(vec2 startPos, vec2 endPos, float startDist, bool startInBound
         if (dist <= 0.5 && dt > 1e-5)
         {
             vec4 hit = texelFetch(scene, cell, 0);
+            bool hasHitEmission = any(greaterThan(hit.rgb, vec3(0.0)));
             if (hit.a > 0.001)
             {
                 float cellHeight = texelFetch(heightField, cell, 0).r;
                 float effAlpha = hit.a * heightBlockingFactor(cellHeight, startDist + t + 0.5 * dt);
                 if (effAlpha >= 0.999)
                 {
-                    result.rgb += result.a * hit.rgb;
+                    if (hasHitEmission)
+                    {
+                        result.rgb += result.a * hit.rgb * evaluateConeMask(cell, dir);
+                    }
                     result.a = 0.0;
                     break;
                 }
@@ -140,14 +157,18 @@ vec4 traceSegment(vec2 startPos, vec2 endPos, float startDist, bool startInBound
                 {
                     // Exact isotropic Beer-Lambert attenuation & homogeneous emission over chord dt.
                     float cellTrans = pow(max(1.0 - effAlpha, 0.0), dt);
-                    result.rgb += result.a * hit.rgb * ((1.0 - cellTrans) / hit.a);
+                    if (hasHitEmission)
+                    {
+                        float coneMask = evaluateConeMask(cell, dir);
+                        result.rgb += result.a * hit.rgb * coneMask * ((1.0 - cellTrans) / hit.a);
+                    }
                     result.a *= cellTrans;
                 }
             }
-            else if (any(greaterThan(hit.rgb, vec3(0.0))))
+            else if (hasHitEmission)
             {
                 // Non-blocking emitter adds radiance proportional to chord length dt.
-                result.rgb += result.a * hit.rgb * dt;
+                result.rgb += result.a * hit.rgb * evaluateConeMask(cell, dir) * dt;
             }
         }
 
@@ -213,7 +234,10 @@ void main()
                 float startHeight = texelFetch(heightField, startCell, 0).r;
                 if (startHit.a * heightBlockingFactor(startHeight, startDist) >= 0.999)
                 {
-                    imageStore(currentCascade, pixel, vec4(startHit.rgb, 0.0));
+                    vec3 startEmission = any(greaterThan(startHit.rgb, vec3(0.0)))
+                                             ? (startHit.rgb * evaluateConeMask(startCell, dir))
+                                             : vec3(0.0);
+                    imageStore(currentCascade, pixel, vec4(startEmission, 0.0));
                     return;
                 }
             }

@@ -1021,7 +1021,7 @@ MeshDeleted(const RenderInfo& renderInfo)
 RenderInfo
 MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
            const TextureIDs& textures_in, const glm::mat4& modelMat, const glm::vec4& color,
-           const LightingMaterial& material, const SpriteSheetFrame& sheetFrame)
+           const LightingMaterial& material, const SpriteSheetFrame& sheetFrame, float lightTime)
 {
    auto* renderData = &Data::renderData_[boundApplication_];
    // convert from depth value to render layer
@@ -1088,7 +1088,8 @@ MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
 
    ++renderData->totalNumMeshes;
 
-   SubmitMeshData(static_cast< uint32_t >(idx), textures_in, modelMat, color, material, sheetFrame);
+   SubmitMeshData(static_cast< uint32_t >(idx), textures_in, modelMat, color, material, sheetFrame,
+                  lightTime);
    updateVertexBuffer_ = true;
    renderLayersChanged_.set(static_cast< size_t >(layer));
 
@@ -1098,13 +1099,17 @@ MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
 void
 SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& modelMat,
                const glm::vec4& color, const LightingMaterial& material,
-               const SpriteSheetFrame& sheetFrame)
+               const SpriteSheetFrame& sheetFrame, float lightTime)
 {
    auto& object = Data::renderData_[boundApplication_].perInstance.at(idx);
    object.model = modelMat;
    object.color = color;
    const auto lighting = SanitizeLighting(material);
-   object.emissionOpacity = {lighting.emissionColor * lighting.emissionStrength,
+   const float intensityScale = EvaluateEmitterIntensity(lighting, lightTime);
+   const float coneDirRad = glm::radians(EvaluateEmitterConeDirectionDeg(lighting, lightTime));
+   const float coneHalfAngleRad = HasCone(lighting) ? glm::radians(lighting.coneAngle * 0.5f) : 0.0f;
+   PackConeParameters(object.model, coneDirRad, coneHalfAngleRad, lighting.coneSoftness);
+   object.emissionOpacity = {lighting.emissionColor * (lighting.emissionStrength * intensityScale),
                              lighting.receivesLight ? lighting.opacity : -lighting.opacity - 1.0f};
    object.texSamples.x = static_cast< float >(ids.at(0));
    // Shift optional mask/normal/height IDs by +1 so zero-initialized buffers mean "none".
