@@ -93,8 +93,11 @@ class Level
    [[nodiscard]] const GameObject&
    GetGameObjectRef(Object::ID gameObjectID) const;
 
-   const std::vector< GameObject >&
+   [[nodiscard]] const std::vector< GameObject >&
    GetObjects() const;
+
+   [[nodiscard]] std::vector< GameObject >&
+   GetObjects();
 
    [[nodiscard]] const std::vector< Enemy >&
    GetEnemies() const;
@@ -107,6 +110,18 @@ class Level
 
    void
    UpdateSpriteAnimations(time::milliseconds deltaTime);
+
+   void
+   UpdateDynamicLights(time::milliseconds deltaTime);
+
+   void
+   ResetDynamicLights();
+
+   void
+   SetPreviewDynamicLights(bool preview);
+
+   [[nodiscard]] bool
+   GetPreviewDynamicLights() const;
 
    void
    Render();
@@ -239,6 +254,7 @@ class Level
 
  private:
    renderer::LightingSettings lighting_;
+   bool previewDynamicLights_ = true;
    Application* contextPointer_ = nullptr;
    renderer::Sprite background_ = {};
    PathFinder pathFinder_ = {};

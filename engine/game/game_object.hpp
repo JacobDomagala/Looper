@@ -1,5 +1,6 @@
 #pragma once
 
+#include "animatable.hpp"
 #include "common.hpp"
 #include "object.hpp"
 #include "sprite_animation.hpp"
@@ -14,7 +15,7 @@ namespace looper {
 class Application;
 class Game;
 
-class GameObject : public Object
+class GameObject : public Object, public Animatable
 {
  public:
    GameObject(Application* application, const glm::vec2& position, const glm::vec2& size,
@@ -128,6 +129,15 @@ class GameObject : public Object
 
    void
    UpdateSpriteAnimationPreview(time::milliseconds deltaTime);
+
+   [[nodiscard]] bool
+   HasDynamicLight() const;
+
+   void
+   UpdateDynamicLightPreview(time::milliseconds deltaTime);
+
+   void
+   ResetDynamicLight();
 
    // Move object by 'moveBy'
    virtual void

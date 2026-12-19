@@ -15,9 +15,9 @@ Enemy::Enemy(Application* context, const glm::vec2& pos, const glm::ivec2& size,
              const std::string& textureName, const std::vector< AnimationPoint >& keypoints,
              Animatable::ANIMATION_TYPE animationType)
    : GameObject(context, pos, size, textureName, ObjectType::ENEMY),
-     Animatable(animationType),
      initialPosition_(sprite_.GetPosition())
 {
+   SetAnimationType(animationType);
    currentState_.currentHP_ = maxHP_;
    currentState_.visionRange_ = 1000.0f;
 

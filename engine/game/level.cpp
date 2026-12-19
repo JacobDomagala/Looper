@@ -324,6 +324,32 @@ Level::Load(Application* context, const std::string& pathToLevel)
          {
             gameObject.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
          }
+         if (const auto animTypeIt = object.find("animation type");
+             animTypeIt != object.end() && animTypeIt->is_string())
+         {
+            gameObject.SetAnimationType(animTypeIt->get< std::string >() == "Loop"
+                                           ? Animatable::ANIMATION_TYPE::LOOP
+                                           : Animatable::ANIMATION_TYPE::REVERSABLE);
+         }
+         if (const auto pointsIt = object.find("animate positions");
+             pointsIt != object.end() && pointsIt->is_array())
+         {
+            std::vector< AnimationPoint > keypointsPositions = {};
+            keypointsPositions.reserve(pointsIt->size());
+            std::ranges::transform(*pointsIt, std::back_inserter(keypointsPositions),
+                                   [objID = gameObject.GetID()](const auto& point) {
+                                      return ReadAnimationPoint(point, objID);
+                                   });
+            gameObject.SetAnimationKeypoints(std::move(keypointsPositions));
+         }
+         if (const auto startPtIt = object.find("start animation point");
+             startPtIt != object.end() && startPtIt->is_object())
+         {
+            gameObject.SetStartAnimationPoint(ReadAnimationPoint(*startPtIt, gameObject.GetID()));
+         }
+         gameObject.SetAnimationStartLocation(gameObject.GetPosition());
+         gameObject.SetAnimationStartRotation(gameObject.GetSprite().GetRotation()
+                                              + gameObject.GetForwardAngleOffset());
          gameObject.SetHasCollision(object.at("has collision"), false);
          gameObject.SyncCollision();
       }
@@ -456,6 +482,26 @@ Level::Save(const std::string& pathToLevel)
           objectAnim.enabled || !objectAnim.sheetPath.empty())
       {
          objectJson.emplace("sprite_animation", WriteSpriteAnimationConfig(objectAnim));
+      }
+      if (object.HasAnimation())
+      {
+         objectJson.emplace(
+            "animation type",
+            object.GetAnimationType() == Animatable::ANIMATION_TYPE::LOOP ? "Loop" : "Reversable");
+         if (object.HasStartPointAnimation())
+         {
+            objectJson.emplace("start animation point",
+                               WriteAnimationPoint(object.GetStartAnimationPoint()));
+         }
+         const auto& keypoints = object.GetAnimationKeypoints();
+         if (!keypoints.empty())
+         {
+            objectJson.emplace("animate positions", nlohmann::json::array());
+            for (const auto& point : keypoints)
+            {
+               objectJson.at("animate positions").emplace_back(WriteAnimationPoint(point));
+            }
+         }
       }
 
       json.at("OBJECTS").emplace_back(objectJson);
@@ -1362,6 +1408,22 @@ Level::GetObjectRef(Object::ID objectID)
                break;
             }
          }
+
+         if (requestedObject == nullptr)
+         {
+            for (auto& obj : objects_)
+            {
+               auto& points = obj.GetAnimationKeypoints();
+               auto const it = stl::find_if(
+                  points, [objectID](const auto& point) { return point.GetID() == objectID; });
+
+               if (it != points.end())
+               {
+                  requestedObject = &(*it);
+                  break;
+               }
+            }
+         }
       }
       break;
 
@@ -1460,7 +1522,8 @@ Level::Update(bool isReverse)
       LOOPER_PROFILE_SCOPE_CAT("Animated Objects", ProfileCategory::Simulation);
       for (auto& obj : objects_)
       {
-         if (obj.Visible() && obj.HasSpriteAnimation())
+         if (obj.Visible()
+             && (obj.HasSpriteAnimation() || obj.HasAnimation() || obj.HasDynamicLight()))
          {
             obj.Update(isReverse);
          }
@@ -1500,6 +1563,66 @@ Level::UpdateSpriteAnimations(time::milliseconds deltaTime)
          obj.UpdateSpriteAnimationPreview(deltaTime);
       }
    }
+}
+
+void
+Level::UpdateDynamicLights(time::milliseconds deltaTime)
+{
+   if (!previewDynamicLights_)
+   {
+      return;
+   }
+
+   LOOPER_PROFILE_SCOPE_CAT("Dynamic Lights", ProfileCategory::Simulation);
+   player_.UpdateDynamicLightPreview(deltaTime);
+
+   for (auto& enemy : enemies_)
+   {
+      if (enemy.Visible())
+      {
+         enemy.UpdateDynamicLightPreview(deltaTime);
+      }
+   }
+
+   for (auto& obj : objects_)
+   {
+      if (obj.Visible() && obj.HasDynamicLight())
+      {
+         obj.UpdateDynamicLightPreview(deltaTime);
+      }
+   }
+}
+
+void
+Level::ResetDynamicLights()
+{
+   player_.ResetDynamicLight();
+
+   for (auto& enemy : enemies_)
+   {
+      enemy.ResetDynamicLight();
+   }
+
+   for (auto& obj : objects_)
+   {
+      obj.ResetDynamicLight();
+   }
+}
+
+void
+Level::SetPreviewDynamicLights(bool preview)
+{
+   previewDynamicLights_ = preview;
+   if (!preview)
+   {
+      ResetDynamicLights();
+   }
+}
+
+bool
+Level::GetPreviewDynamicLights() const
+{
+   return previewDynamicLights_;
 }
 
 void
@@ -1550,6 +1673,12 @@ Level::MoveObjs(const glm::vec2& moveBy)
 
 const std::vector< GameObject >&
 Level::GetObjects() const
+{
+   return objects_;
+}
+
+std::vector< GameObject >&
+Level::GetObjects()
 {
    return objects_;
 }

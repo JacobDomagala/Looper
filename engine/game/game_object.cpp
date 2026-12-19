@@ -6,7 +6,9 @@
 #include "renderer/window/window.hpp"
 #include "utils/file_manager.hpp"
 
+#include <cmath>
 #include <filesystem>
+#include <numbers>
 
 namespace looper {
 
@@ -36,6 +38,11 @@ GameObject::GameObject(Application* application, const glm::vec2& position, cons
    baseTextureName_ = sprite;
    currentGameObjectState_.visible_ = true;
    currentGameObjectState_.previousPosition_ = glm::vec2(position);
+   animationStartPosition_ = sprite_.GetPosition();
+   startAnimationPoint_.m_parent = GetID();
+   startAnimationPoint_.m_end = sprite_.GetPosition();
+   SetAnimationStartRotation(sprite_.GetRotation() + GetForwardAngleOffset());
+   ResetAnimation();
 
    UpdateCollision();
 }
@@ -81,6 +88,12 @@ GameObject::Setup(Application* application, const glm::vec2& position, const glm
    spriteAnimator_.Clear();
    currentGameObjectState_.visible_ = true;
    currentGameObjectState_.previousPosition_ = position;
+   animationPoints_.clear();
+   startAnimationPoint_ = AnimationPoint(GetID());
+   animationStartPosition_ = sprite_.GetPosition();
+   startAnimationPoint_.m_end = sprite_.GetPosition();
+   SetAnimationStartRotation(sprite_.GetRotation() + GetForwardAngleOffset());
+   ResetAnimation();
 
    if (syncCollision)
    {
@@ -322,6 +335,27 @@ GameObject::UpdateSpriteAnimationPreview(time::milliseconds deltaTime)
    }
 }
 
+bool
+GameObject::HasDynamicLight() const
+{
+   return sprite_.HasDynamicLight();
+}
+
+void
+GameObject::UpdateDynamicLightPreview(time::milliseconds deltaTime)
+{
+   if (sprite_.HasDynamicLight())
+   {
+      sprite_.StepLightTime(deltaTime.count() * 0.001f);
+   }
+}
+
+void
+GameObject::ResetDynamicLight()
+{
+   sprite_.ResetLightTime();
+}
+
 void
 GameObject::SetHasCollision(bool hasCollision, bool syncCollision)
 {
@@ -434,6 +468,10 @@ GameObject::Update(bool isReverse)
    if (isReverse)
    {
       UpdateInternal(true);
+      if (GetType() == ObjectType::OBJECT && HasAnimation())
+      {
+         Animatable::UpdateAnimation(true);
+      }
       spriteAnimator_.RestoreState();
       ApplySpriteAnimationFrame();
       updateCollision_ = true;
@@ -443,6 +481,30 @@ GameObject::Update(bool isReverse)
       spriteAnimator_.SaveState();
       UpdateInternal(false);
       const auto dt = appHandle_ != nullptr ? appHandle_->GetDeltaTime() : time::milliseconds(0);
+      sprite_.StepLightTime(dt.count() * 0.001f);
+      if (GetType() == ObjectType::OBJECT && HasAnimation())
+      {
+         const auto moveBy = Animate(dt);
+         if (glm::length(moveBy) > 0.0f)
+         {
+            Move(moveBy);
+         }
+         if (const auto animRot = GetAnimationRotation(); animRot.has_value())
+         {
+            const float viewAngle = std::remainder(*animRot - GetForwardAngleOffset(),
+                                                   2.0f * std::numbers::pi_v< float >);
+            Rotate(viewAngle);
+         }
+         if (AnimationFinished())
+         {
+            const auto snapDelta = GetAnimationStartLocation() - GetPosition();
+            if (glm::length(snapDelta) > 0.0f)
+            {
+               Move(snapDelta);
+            }
+         }
+         Animatable::UpdateAnimation(false);
+      }
       spriteAnimator_.Step(dt);
       ApplySpriteAnimationFrame();
    }

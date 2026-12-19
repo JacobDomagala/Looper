@@ -12,7 +12,7 @@ namespace looper {
 
 class Application;
 
-class Enemy : public GameObject, public Animatable
+class Enemy : public GameObject
 {
  public:
    Enemy(Application* context, const glm::vec2& pos, const glm::ivec2& size,
