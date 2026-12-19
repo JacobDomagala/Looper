@@ -1136,7 +1136,7 @@ RunHeightOcclusionTest()
    uniformBuffer.Destroy();
    instanceBuffer.Destroy();
    vkDestroySampler(Data::vk_device, sampler, nullptr);
-   for (auto& tex : textures)
+   for (const auto& tex : textures)
    {
       vkDestroyImageView(Data::vk_device, tex.view, nullptr);
       vmaDestroyImage(Data::vk_hAllocator, tex.image.textureImage_, tex.image.allocation_);

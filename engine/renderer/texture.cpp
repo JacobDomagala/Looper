@@ -691,7 +691,7 @@ TextureLibrary::RefreshTextureDescriptor(TextureID id)
    if (id >= 0 && static_cast< size_t >(id) < texturesById_.size()
        && static_cast< size_t >(id) < viewSamplerPairs_.size())
    {
-      auto* const texture = texturesById_.at(static_cast< size_t >(id));
+      const auto* const texture = texturesById_.at(static_cast< size_t >(id));
       if (texture != nullptr)
       {
          viewSamplerPairs_.at(static_cast< size_t >(id)) = texture->GetImageViewAndSampler();
