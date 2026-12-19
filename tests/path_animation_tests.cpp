@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <glm/glm.hpp>
 #include <iostream>
+#include <numbers>
 #include <stdexcept>
 #include <unordered_map>
 #include <vector>
@@ -26,6 +27,19 @@ bool
 VecNear(const glm::vec2& a, const glm::vec2& b, float eps = 1e-2f)
 {
    return glm::length(a - b) <= eps;
+}
+
+bool
+AngleNear(float a, float b, float eps = 1e-2f)
+{
+   const float diff = std::remainder(a - b, 2.0f * std::numbers::pi_v< float >);
+   return std::abs(diff) <= eps;
+}
+
+bool
+FloatNear(float a, float b, float eps = 1e-3f)
+{
+   return std::abs(a - b) <= eps;
 }
 
 void
@@ -273,6 +287,316 @@ TestPathAnimationControllerMultipleObjects()
    Require(!controller.IsTracked(enemyA), "Remove must erase deleted object");
 }
 
+void
+TestPauseThenRelativeRotation()
+{
+   Animatable anim(Animatable::ANIMATION_TYPE::LOOP);
+   const glm::vec2 startPos = {0.0f, 0.0f};
+   const glm::vec2 pt1 = {100.0f, 0.0f}; // East (0 deg)
+   anim.SetAnimationStartLocation(startPos);
+   anim.SetAnimationKeypoints({
+      AnimationPoint(40, pt1, time::seconds(1.0f), time::seconds(1.0f),
+                     AnimationPoint::RotationMode::RELATIVE, 90.0f, time::seconds(1.0f)),
+   });
+
+   Require(FloatNear(anim.GetAnimationDuration().count(), 3.0f),
+           "Duration must be move(1s) + pause(1s) + rotate(1s) = 3s");
+
+   // Scrub during MOVE (0.5s)
+   const auto moveOff = anim.SetAnimation(time::milliseconds(500.0f));
+   Require(VecNear(moveOff, {50.0f, 0.0f}), "Halfway through move must be at (50, 0)");
+   Require(anim.GetAnimationPhase() == Animatable::AnimationPhase::MOVING,
+           "Phase at 0.5s must be MOVING");
+   Require(anim.GetAnimationRotation().has_value()
+              && AngleNear(*anim.GetAnimationRotation(), 0.0f),
+           "Heading during East move must be 0 rad");
+
+   // Scrub during PAUSE (1.5s) — must pause BEFORE rotating
+   const auto pauseOff = anim.SetAnimation(time::milliseconds(1500.0f));
+   Require(VecNear(pauseOff, pt1), "Position during pause must hold at waypoint");
+   Require(anim.GetAnimationPhase() == Animatable::AnimationPhase::PAUSED,
+           "Phase at 1.5s must be PAUSED");
+   Require(anim.GetAnimationRotation().has_value()
+              && AngleNear(*anim.GetAnimationRotation(), 0.0f),
+           "Heading during pause must remain at arrival heading before rotation starts");
+
+   // Scrub during ROTATE (2.5s) — halfway through +90 deg rotation -> +45 deg
+   const auto rotOff = anim.SetAnimation(time::milliseconds(2500.0f));
+   Require(VecNear(rotOff, pt1), "Position during rotation must stay at waypoint");
+   Require(anim.GetAnimationPhase() == Animatable::AnimationPhase::ROTATING,
+           "Phase at 2.5s must be ROTATING");
+   Require(anim.GetAnimationRotation().has_value()
+              && AngleNear(*anim.GetAnimationRotation(), glm::radians(45.0f)),
+           "Heading halfway through +90 deg relative rotation must be +45 deg");
+
+   // Scrub at end (3.0s) -> +90 deg
+   const auto endOff = anim.SetAnimation(time::milliseconds(3000.0f));
+   Require(VecNear(endOff, pt1), "Position at end of rotation must stay at waypoint");
+   Require(anim.GetAnimationRotation().has_value()
+              && AngleNear(*anim.GetAnimationRotation(), glm::radians(90.0f)),
+           "Heading at end of +90 deg relative rotation must be +90 deg");
+
+   // Relative rotation > 180 deg must interpolate along the requested direction (+270 -> +135 mid)
+   Animatable bigSpin(Animatable::ANIMATION_TYPE::LOOP);
+   bigSpin.SetAnimationStartLocation(startPos);
+   bigSpin.SetAnimationKeypoints({
+      AnimationPoint(41, pt1, time::seconds(1.0f), time::seconds(0.0f),
+                     AnimationPoint::RotationMode::RELATIVE, 270.0f, time::seconds(2.0f)),
+   });
+   (void)bigSpin.SetAnimation(time::milliseconds(2000.0f));
+   Require(bigSpin.GetAnimationPhase() == Animatable::AnimationPhase::ROTATING,
+           "Big relative spin must be in ROTATING phase");
+   Require(bigSpin.GetAnimationRotation().has_value()
+              && AngleNear(*bigSpin.GetAnimationRotation(), glm::radians(135.0f)),
+           "Halfway through +270 deg relative rotation must pass through +135 deg");
+
+   // Incremental playback over 2 full cycles (6s at 20ms/frame = 300 frames)
+   anim.ResetAnimation();
+   glm::vec2 pos = startPos;
+   int cycles = 0;
+   bool sawPause = false;
+   bool sawRotate = false;
+   auto prevPhase = anim.GetAnimationPhase();
+   for (int frame = 0; frame < 300; ++frame)
+   {
+      const auto delta = anim.Animate(time::milliseconds(20.0f));
+      pos += delta;
+      const auto phase = anim.GetAnimationPhase();
+      if (phase == Animatable::AnimationPhase::PAUSED)
+      {
+         sawPause = true;
+         Require(VecNear(pos, pt1, 1e-3f), "Position upon entering/during PAUSED must be at pt1");
+         if (prevPhase == Animatable::AnimationPhase::PAUSED)
+         {
+            Require(VecNear(delta, {0.0f, 0.0f}, 1e-4f),
+                    "Delta while remaining in PAUSED phase must be zero");
+         }
+      }
+      if (phase == Animatable::AnimationPhase::ROTATING)
+      {
+         sawRotate = true;
+         Require(VecNear(pos, pt1, 1e-3f), "Position during ROTATING must stay at pt1");
+         Require(VecNear(delta, {0.0f, 0.0f}, 1e-4f), "Delta during ROTATING phase must be zero");
+      }
+      if (anim.AnimationFinished())
+      {
+         ++cycles;
+         Require(VecNear(pos, pt1, 0.5f), "Cycle must finish accurately at waypoint");
+         Require(anim.GetAnimationRotation().has_value()
+                    && AngleNear(*anim.GetAnimationRotation(), glm::radians(90.0f), 0.05f),
+                 "Finishing frame must retain final rotated heading");
+         pos = anim.GetAnimationStartLocation();
+         prevPhase = Animatable::AnimationPhase::MOVING;
+      }
+      else
+      {
+         prevPhase = phase;
+      }
+   }
+   Require(sawPause && sawRotate, "Playback must visit both PAUSED and ROTATING phases");
+   Require(cycles == 2, "6s playback of 3s loop must complete 2 cycles");
+}
+
+void
+TestAbsoluteRotationShortestPathAndInstantSnap()
+{
+   // Arrival heading ~ +170 deg -> ABSOLUTE -170 deg must take shortest path (+20 deg via 180 deg)
+   Animatable anim(Animatable::ANIMATION_TYPE::LOOP);
+   const glm::vec2 startPos = {0.0f, 0.0f};
+   const float arrivalRad = glm::radians(170.0f);
+   const glm::vec2 pt1 = {std::cos(arrivalRad) * 100.0f, std::sin(arrivalRad) * 100.0f};
+   anim.SetAnimationStartLocation(startPos);
+   anim.SetAnimationKeypoints({
+      AnimationPoint(50, pt1, time::seconds(1.0f), time::seconds(0.5f),
+                     AnimationPoint::RotationMode::ABSOLUTE, -170.0f, time::seconds(1.0f)),
+   });
+
+   Require(FloatNear(anim.GetAnimationDuration().count(), 2.5f),
+           "Absolute rotation segment duration must be 2.5s");
+
+   // Halfway through rotation (t = 2.0s) -> 180 deg (pi or -pi)
+   (void)anim.SetAnimation(time::milliseconds(2000.0f));
+   Require(anim.GetAnimationPhase() == Animatable::AnimationPhase::ROTATING,
+           "Phase at 2.0s must be ROTATING");
+   Require(anim.GetAnimationRotation().has_value()
+              && AngleNear(*anim.GetAnimationRotation(), std::numbers::pi_v< float >),
+           "Shortest path from +170 deg to -170 deg must pass through 180 deg");
+
+   // RotationMode::NONE must ignore stale rotationDuration
+   Animatable noneMode(Animatable::ANIMATION_TYPE::LOOP);
+   noneMode.SetAnimationStartLocation(startPos);
+   noneMode.SetAnimationKeypoints({
+      AnimationPoint(51, {100.0f, 0.0f}, time::seconds(1.0f), time::seconds(0.5f),
+                     AnimationPoint::RotationMode::NONE, 90.0f, time::seconds(5.0f)),
+   });
+   Require(FloatNear(noneMode.GetAnimationDuration().count(), 1.5f),
+           "RotationMode::NONE must not add rotationDuration to total duration");
+
+   // Instant snap (rotationDuration == 0) must snap heading without adding duration
+   Animatable snap(Animatable::ANIMATION_TYPE::LOOP);
+   snap.SetAnimationStartLocation(startPos);
+   snap.SetAnimationKeypoints({
+      AnimationPoint(52, {100.0f, 0.0f}, time::seconds(1.0f), time::seconds(0.5f),
+                     AnimationPoint::RotationMode::ABSOLUTE, -90.0f, time::seconds(0.0f)),
+      AnimationPoint(52, {100.0f, 0.0f}, time::seconds(0.0f), time::seconds(1.0f),
+                     AnimationPoint::RotationMode::NONE, 0.0f, time::seconds(0.0f)),
+   });
+   Require(FloatNear(snap.GetAnimationDuration().count(), 2.5f),
+           "Zero-duration rotation must not add extra time");
+   (void)snap.SetAnimation(time::milliseconds(2000.0f));
+   Require(snap.GetAnimationPhase() == Animatable::AnimationPhase::PAUSED,
+           "Second stationary waypoint must be in PAUSED phase");
+   Require(snap.GetAnimationRotation().has_value()
+              && AngleNear(*snap.GetAnimationRotation(), glm::radians(-90.0f)),
+           "Instant snap rotation must carry heading into following stationary pause");
+}
+
+void
+TestReversablePauseAndRotationAndTimeReversal()
+{
+   Animatable anim(Animatable::ANIMATION_TYPE::REVERSABLE);
+   const glm::vec2 startPos = {0.0f, 0.0f};
+   const glm::vec2 pt0 = {100.0f, 0.0f};
+   const glm::vec2 pt1 = {100.0f, 200.0f};
+   anim.SetAnimationStartLocation(startPos);
+   anim.SetAnimationStartRotation(0.0f);
+   anim.SetAnimationKeypoints({
+      AnimationPoint(60, pt0, time::seconds(1.0f), time::seconds(0.5f),
+                     AnimationPoint::RotationMode::ABSOLUTE, 90.0f, time::seconds(0.5f)),
+      AnimationPoint(60, pt1, time::seconds(2.0f), time::seconds(1.0f),
+                     AnimationPoint::RotationMode::RELATIVE, 180.0f, time::seconds(0.5f)),
+   });
+
+   // Forward 0: 1 + 0.5 + 0.5 = 2.0s
+   // Forward 1: 2 + 1.0 + 0.5 = 3.5s (cum 5.5s)
+   // Reverse 1 (pt1 -> pt0, triggers pt0 pause+rotate): 2 + 0.5 + 0.5 = 3.0s (cum 8.5s)
+   // Reverse 0 (pt0 -> start): 1.0s (cum 9.5s)
+   Require(FloatNear(anim.GetAnimationDuration().count(), 9.5f),
+           "Reversable duration must include interior waypoint pause/rotate on return pass");
+
+   // Reverse arrival at pt0 (t = 7.75s = halfway through pt0's pause on return pass)
+   const auto revPausePos = anim.SetAnimation(time::milliseconds(7750.0f));
+   Require(VecNear(revPausePos, pt0), "Return pass pause must hold at interior waypoint pt0");
+   Require(anim.GetAnimationPhase() == Animatable::AnimationPhase::PAUSED,
+           "Return pass at 7.75s must be PAUSED at pt0");
+   Require(anim.GetAnimationRotation().has_value()
+              && AngleNear(*anim.GetAnimationRotation(), glm::radians(-90.0f)),
+           "Return arrival heading from pt1 to pt0 must be South (-90 deg)");
+
+   // Reverse rotation at pt0 (t = 8.49s -> nearly finished rotating to ABSOLUTE 90 deg)
+   (void)anim.SetAnimation(time::milliseconds(8490.0f));
+   Require(anim.GetAnimationPhase() == Animatable::AnimationPhase::ROTATING,
+           "Return pass at 8.49s must be ROTATING at pt0");
+
+   // Full cycle playback returns accurately to startPos
+   anim.ResetAnimation();
+   glm::vec2 pos = startPos;
+   int finishedCycles = 0;
+   for (int frame = 0; frame < 475; ++frame)
+   {
+      pos += anim.Animate(time::milliseconds(20.0f));
+      anim.UpdateAnimation(false); // push state for time-reversal test
+      if (anim.AnimationFinished())
+      {
+         ++finishedCycles;
+         Require(VecNear(pos, startPos, 0.5f),
+                 "Reversable animation with pause/rotate must return cleanly to start");
+      }
+   }
+   Require(finishedCycles == 1, "9.5s run at 20ms/frame must finish 1 full cycle");
+
+   // Stationary guard rotating from initial start rotation + time-reversal restore
+   Animatable stationary(Animatable::ANIMATION_TYPE::LOOP);
+   stationary.SetAnimationStartLocation({50.0f, 50.0f});
+   stationary.SetAnimationStartRotation(glm::radians(30.0f));
+   stationary.SetAnimationKeypoints({
+      AnimationPoint(61, {50.0f, 50.0f}, time::seconds(0.0f), time::seconds(0.5f),
+                     AnimationPoint::RotationMode::RELATIVE, 60.0f, time::seconds(0.5f)),
+   });
+   stationary.UpdateAnimation(false);
+   (void)stationary.Animate(time::milliseconds(250.0f)); // in PAUSED (30 deg)
+   stationary.UpdateAnimation(false);
+   const auto pausePhase = stationary.GetAnimationPhase();
+   const auto pauseAngle = stationary.GetAnimationRotation();
+   (void)stationary.Animate(time::milliseconds(500.0f)); // in ROTATING (60 deg)
+   stationary.UpdateAnimation(false);
+   Require(stationary.GetAnimationPhase() == Animatable::AnimationPhase::ROTATING,
+           "Stationary guard must enter ROTATING phase");
+   Require(stationary.GetAnimationRotation().has_value()
+              && AngleNear(*stationary.GetAnimationRotation(), glm::radians(60.0f)),
+           "Stationary guard must rotate from initial start rotation");
+
+   // Rewind one pushed frame back into PAUSED state
+   stationary.UpdateAnimation(true); // pop current (ROTATING)
+   stationary.UpdateAnimation(true); // restore previous (PAUSED)
+   Require(stationary.GetAnimationPhase() == pausePhase,
+           "Time reversal must restore PAUSED phase");
+   Require(stationary.GetAnimationRotation().has_value() && pauseAngle.has_value()
+              && AngleNear(*stationary.GetAnimationRotation(), *pauseAngle),
+           "Time reversal must restore previous rotation");
+}
+
+void
+TestAnimationPointJsonSerialization()
+{
+   // Round-trip all fields
+   const AnimationPoint original(70, {123.5f, -45.25f}, time::seconds(2.5f), time::seconds(1.25f),
+                                 AnimationPoint::RotationMode::ABSOLUTE, -135.0f,
+                                 time::seconds(0.75f));
+   const auto serialized = WriteAnimationPoint(original);
+   const auto loaded = ReadAnimationPoint(serialized, 70);
+
+   Require(loaded.m_parent == 70, "Loaded parent ID must match");
+   Require(VecNear(loaded.m_end, original.m_end, 1e-4f), "Loaded end position must match");
+   Require(FloatNear(loaded.m_timeDuration.count(), 2.5f), "Loaded move duration must match");
+   Require(FloatNear(loaded.m_pauseDuration.count(), 1.25f), "Loaded pause duration must match");
+   Require(loaded.m_rotationMode == AnimationPoint::RotationMode::ABSOLUTE,
+           "Loaded rotation mode must be ABSOLUTE");
+   Require(FloatNear(loaded.m_rotation, -135.0f), "Loaded rotation angle must match");
+   Require(FloatNear(loaded.m_rotationDuration.count(), 0.75f),
+           "Loaded rotation duration must match");
+
+   // Relative mode round-trip
+   const AnimationPoint relOrig(71, {10.0f, 20.0f}, time::seconds(1.0f), time::seconds(0.0f),
+                                AnimationPoint::RotationMode::RELATIVE, 90.0f, time::seconds(0.5f));
+   const auto relLoaded = ReadAnimationPoint(WriteAnimationPoint(relOrig), 71);
+   Require(relLoaded.m_rotationMode == AnimationPoint::RotationMode::RELATIVE,
+           "Relative mode must round-trip cleanly");
+
+   // Legacy JSON backward compatibility (only end position & time duration)
+   const nlohmann::json legacy = {
+      {"end position", {320.0f, 640.0f}},
+      {"time duration", 3.0f},
+   };
+   const auto legacyLoaded = ReadAnimationPoint(legacy, 72);
+   Require(VecNear(legacyLoaded.m_end, {320.0f, 640.0f}, 1e-4f), "Legacy end position must load");
+   Require(FloatNear(legacyLoaded.m_timeDuration.count(), 3.0f), "Legacy duration must load");
+   Require(FloatNear(legacyLoaded.m_pauseDuration.count(), 0.0f),
+           "Legacy pause duration must default to 0");
+   Require(legacyLoaded.m_rotationMode == AnimationPoint::RotationMode::NONE,
+           "Legacy rotation mode must default to NONE");
+   Require(FloatNear(legacyLoaded.m_rotation, 0.0f), "Legacy rotation must default to 0");
+   Require(FloatNear(legacyLoaded.m_rotationDuration.count(), 0.0f),
+           "Legacy rotation duration must default to 0");
+
+   // Negative durations & unknown mode must sanitize safely
+   const nlohmann::json invalid = {
+      {"end position", {1.0f, 2.0f}},
+      {"time duration", -5.0f},
+      {"pause duration", -2.0f},
+      {"rotation mode", "InvalidMode"},
+      {"rotation", 45.0f},
+      {"rotation duration", -1.0f},
+   };
+   const auto sanitized = ReadAnimationPoint(invalid, 73);
+   Require(FloatNear(sanitized.m_timeDuration.count(), 0.0f), "Negative time must clamp to 0");
+   Require(FloatNear(sanitized.m_pauseDuration.count(), 0.0f), "Negative pause must clamp to 0");
+   Require(sanitized.m_rotationMode == AnimationPoint::RotationMode::NONE,
+           "Unknown rotation mode must fallback to NONE");
+   Require(FloatNear(sanitized.m_rotationDuration.count(), 0.0f),
+           "Negative rotation duration must clamp to 0");
+}
+
 } // namespace
 
 int
@@ -285,6 +609,10 @@ main()
       TestAnimatableLoopMultiCycle();
       TestAnimatableScrubbingAndMutation();
       TestPathAnimationControllerMultipleObjects();
+      TestPauseThenRelativeRotation();
+      TestAbsoluteRotationShortestPathAndInstantSnap();
+      TestReversablePauseAndRotationAndTimeReversal();
+      TestAnimationPointJsonSerialization();
       std::cout << "All path animation tests passed!\n";
       return EXIT_SUCCESS;
    }
