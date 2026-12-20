@@ -66,18 +66,25 @@ float traceDirectVisibility(vec2 lightPos, float dist, vec2 dir, float elevation
     bool ddaActive = false;
 
     // Host-exit skip: when mounted on/inside an occluder (e.g., cop car roof), skip the
-    // contiguous occluder the ray starts inside until it exits into open air.
+    // contiguous occluder the ray starts inside until it traverses continuous open air.
     bool exitingHost = false;
+    float openAirDist = 0.0;
+    const float MIN_EXIT_OPEN_AIR = 1.5;
     if (ignoreHost)
     {
-        if (texelFetch(scene, cell, 0).a > 0.001)
-        {
-            exitingHost = true;
-        }
+        ivec2 lightCell = clamp(ivec2(floor(lightPos)), ivec2(0), params.extent - 1);
+        bool centerOpaque = texelFetch(scene, lightCell, 0).a > 0.001;
+        bool horizBracket =
+            texelFetch(scene, clamp(lightCell + ivec2(-1, 0), ivec2(0), params.extent - 1), 0).a > 0.001 &&
+            texelFetch(scene, clamp(lightCell + ivec2(1, 0), ivec2(0), params.extent - 1), 0).a > 0.001;
+        bool vertBracket =
+            texelFetch(scene, clamp(lightCell + ivec2(0, -1), ivec2(0), params.extent - 1), 0).a > 0.001 &&
+            texelFetch(scene, clamp(lightCell + ivec2(0, 1), ivec2(0), params.extent - 1), 0).a > 0.001;
+        exitingHost = centerOpaque || horizBracket || vertBracket;
     }
 
     float transmittance = 1.0;
-    int maxSteps = 512;
+    int maxSteps = 2048;
     while (t < tEnd && transmittance > 0.002 && maxSteps-- > 0)
     {
         if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, params.extent)))
@@ -111,10 +118,12 @@ float traceDirectVisibility(vec2 lightPos, float dist, vec2 dir, float elevation
         float tNext = min(min(tMax.x, tMax.y), tEnd);
         float dt = max(tNext - t, 0.0);
 
+        // Query opacity independent of dt so zero-length corner grazes (tMax.x == tMax.y)
+        // never falsely treat an interior solid cell as open air.
         bool cellOpaque = false;
         float cellAlpha = 0.0;
         float cellHeight = 0.0;
-        if (sdfDist <= 0.5 && dt > 1e-5)
+        if (sdfDist <= 0.5 || exitingHost)
         {
             cellAlpha = texelFetch(scene, cell, 0).a;
             if (cellAlpha > 0.001)
@@ -126,12 +135,20 @@ float traceDirectVisibility(vec2 lightPos, float dist, vec2 dir, float elevation
 
         if (exitingHost)
         {
-            if (!cellOpaque)
+            if (cellOpaque)
             {
-                exitingHost = false;
+                openAirDist = 0.0;
+            }
+            else
+            {
+                openAirDist += dt;
+                if (openAirDist >= MIN_EXIT_OPEN_AIR)
+                {
+                    exitingHost = false;
+                }
             }
         }
-        else if (cellOpaque)
+        else if (cellOpaque && dt > 1e-5)
         {
             float heightMask = elevation <= 0.001
                                    ? 1.0

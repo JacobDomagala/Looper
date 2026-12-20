@@ -1342,6 +1342,23 @@ RunHeightOcclusionTest()
       Require(mounted.at(behindWallIdx) < 0.05f,
               "Mounted roof siren must still be blocked by separate walls/buildings");
 
+      // Verify 45-degree diagonal directions around the host cop car (no corner-graze shadow spikes)
+      const size_t carPxX = static_cast< size_t >(layout.width * 375 / 1000);
+      const size_t carPxY = layout.height / 2;
+      for (const auto [dx, dy] : {
+              std::pair< int, int >{18, 18},
+              std::pair< int, int >{18, -18},
+              std::pair< int, int >{-18, 18},
+              std::pair< int, int >{-18, -18},
+           })
+      {
+         const auto sx = static_cast< size_t >(static_cast< int >(carPxX) + dx);
+         const auto sy = static_cast< size_t >(static_cast< int >(carPxY) + dy);
+         const size_t diagIdx = ((sy * layout.width) + sx) * 4;
+         Require(mounted.at(diagIdx) > 0.3f,
+                 "Mounted siren must not cast diagonal corner-graze shadow spikes from host car");
+      }
+
       // 7b. Elevated light at (0.0, 0.0) with elevation = 0.70:
       // Instance 0 = medium prop (height 0.52 -> occlusionHeight ~0.43 < 0.70) at x = -0.25
       // Instance 1 = tall wall (height 0.85 -> occlusionHeight 1.0 > 0.70) at x = +0.25
