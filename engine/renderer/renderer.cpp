@@ -18,6 +18,7 @@
 
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_access.hpp>
 #include <glm/gtx/transform.hpp>
 
 #include <array>
@@ -998,6 +999,7 @@ MeshDeleted(const RenderInfo& renderInfo)
    const auto layerIdx = static_cast< size_t >(renderInfo.layer);
    renderData->verticesAvail.at(layerIdx).reset(static_cast< size_t >(renderInfo.layerIdx));
    renderData->deletedObjs_.at(layerIdx).push_back(static_cast< uint32_t >(renderInfo.layerIdx));
+   renderData->directLights.erase(static_cast< uint32_t >(renderInfo.idx));
 
 
    for (uint32_t vertexIdx = 0; vertexIdx < VERTICES_PER_SPRITE; ++vertexIdx)
@@ -1101,14 +1103,64 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
                const glm::vec4& color, const LightingMaterial& material,
                const SpriteSheetFrame& sheetFrame, float lightTime)
 {
-   auto& object = Data::renderData_[boundApplication_].perInstance.at(idx);
+   auto& renderData = Data::renderData_[boundApplication_];
+   auto& object = renderData.perInstance.at(idx);
    object.model = modelMat;
    object.color = color;
    const auto lighting = SanitizeLighting(material);
    const float intensityScale = EvaluateEmitterIntensity(lighting, lightTime);
    const float coneDirRad = glm::radians(EvaluateEmitterConeDirectionDeg(lighting, lightTime));
    const float coneHalfAngleRad = HasCone(lighting) ? glm::radians(lighting.coneAngle * 0.5f) : 0.0f;
-   PackConeParameters(object.model, coneDirRad, coneHalfAngleRad, lighting.coneSoftness);
+   const bool usesDirect = UsesDirectLightPass(lighting);
+   if (usesDirect)
+   {
+      // Encode direct-only emission via model[2][3] = -1 so radiance_scene.vert skips RC emission.
+      PackConeParameters(object.model, coneDirRad, coneHalfAngleRad, lighting.coneSoftness);
+      object.model = glm::row(object.model, 3,
+                              glm::vec4(coneDirRad, coneHalfAngleRad, -1.0f,
+                                        glm::row(object.model, 3).w));
+      if (color.a > 0.001f && intensityScale > 0.001f)
+      {
+         const auto col0 = glm::vec2(glm::column(modelMat, 0));
+         const auto col1 = glm::vec2(glm::column(modelMat, 1));
+         const glm::vec2 basisX =
+            glm::length(col0) > 1e-6f ? glm::normalize(col0) : glm::vec2(1.0f, 0.0f);
+         const glm::vec2 basisY =
+            glm::length(col1) > 1e-6f ? glm::normalize(col1) : glm::vec2(0.0f, 1.0f);
+         const glm::vec2 rawWorldDir =
+            (basisX * std::cos(coneDirRad)) + (basisY * std::sin(coneDirRad));
+         const glm::vec2 worldDir =
+            glm::length(rawWorldDir) > 1e-6f ? glm::normalize(rawWorldDir) : glm::vec2(1.0f, 0.0f);
+         const float cosOuter = coneHalfAngleRad > 0.001f ? std::cos(coneHalfAngleRad) : -2.0f;
+         const float cosInner =
+            coneHalfAngleRad > 0.001f
+               ? std::cos(coneHalfAngleRad * (1.0f - lighting.coneSoftness))
+               : -2.0f;
+         const auto worldPos = glm::vec2(glm::column(modelMat, 3));
+         renderData.directLights[idx] = {
+            .worldPos = worldPos,
+            .worldRadius = lighting.lightRadius,
+            .elevation = lighting.lightElevation,
+            .color = lighting.emissionColor * (lighting.emissionStrength * intensityScale),
+            .ignoreHostOccluder = lighting.ignoreHostOccluder,
+            .worldConeDir = worldDir,
+            .cosOuter = cosOuter,
+            .cosInner = cosInner,
+         };
+      }
+      else
+      {
+         renderData.directLights.erase(idx);
+      }
+   }
+   else
+   {
+      PackConeParameters(object.model, coneDirRad, coneHalfAngleRad, lighting.coneSoftness);
+      if (!renderData.directLights.empty())
+      {
+         renderData.directLights.erase(idx);
+      }
+   }
    object.emissionOpacity = {lighting.emissionColor * (lighting.emissionStrength * intensityScale),
                              lighting.receivesLight ? lighting.opacity : -lighting.opacity - 1.0f};
    if (lighting.hideSprite)
@@ -1125,7 +1177,6 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
       object.texSamples.w = PackSpriteSheetFrame(sheetFrame);
    }
 
-   auto& renderData = Data::renderData_[boundApplication_];
    for (auto& dirty : renderData.dirtyInstances)
    {
       dirty.push_back(idx);
@@ -1267,6 +1318,7 @@ FreeData(renderer::ApplicationType type, bool destroyPipeline)
          }
       }
       renderData.totalNumMeshes = 0;
+      renderData.directLights.clear();
 
       for (size_t i = 0; i < renderData.uniformBuffers.size(); ++i)
       {

@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstring>
 #include <iterator>
 #include <vector>
 
@@ -17,6 +19,7 @@ constexpr VkFormat RADIANCE_FORMAT = VK_FORMAT_R16G16B16A16_SFLOAT;
 constexpr VkFormat HEIGHT_FORMAT = VK_FORMAT_R8_UNORM;
 constexpr VkFormat SEED_FORMAT = VK_FORMAT_R16G16_UINT;
 constexpr VkFormat SDF_FORMAT = VK_FORMAT_R16_SFLOAT;
+constexpr uint32_t MAX_DIRECT_LIGHTS = 128U;
 
 struct CascadePushConstants
 {
@@ -30,6 +33,32 @@ struct CascadePushConstants
 static_assert(sizeof(CascadePushConstants) == 32);
 static_assert(offsetof(CascadePushConstants, gridOrigin) == 24);
 static_assert(MAX_FRAMES_IN_FLIGHT == 2);
+
+struct DirectLightPushConstants
+{
+   glm::ivec2 extent = {};
+   int32_t lightCount = 0;
+   int32_t padding = 0;
+};
+static_assert(sizeof(DirectLightPushConstants) == 16);
+
+struct DirectLightCaptureGPU
+{
+   glm::vec4 posRadiusElev = {};
+   glm::vec4 colorFlags = {};
+   glm::vec4 coneDirCos = {};
+};
+static_assert(sizeof(DirectLightCaptureGPU) == 48);
+
+struct DirectLightBufferGPU
+{
+   uint32_t count = 0;
+   uint32_t pad0 = 0;
+   uint32_t pad1 = 0;
+   uint32_t pad2 = 0;
+   std::array< DirectLightCaptureGPU, MAX_DIRECT_LIGHTS > lights = {};
+};
+static_assert(sizeof(DirectLightBufferGPU) == 16 + (MAX_DIRECT_LIGHTS * 48));
 
 struct SceneCapturePushConstants
 {
@@ -162,7 +191,8 @@ RadianceCascades::CreateScenePipeline(const RenderData& renderData)
 }
 
 VkPipeline
-RadianceCascades::CreateComputePipeline(const char* shader, VkPipelineCache pipelineCache) const
+RadianceCascades::CreateComputePipeline(const char* shader, VkPipelineLayout layout,
+                                        VkPipelineCache pipelineCache) const
 {
    auto* const module = VulkanShader::CreateShaderModule(Data::vk_device, shader);
    const VkComputePipelineCreateInfo info = {
@@ -179,7 +209,7 @@ RadianceCascades::CreateComputePipeline(const char* shader, VkPipelineCache pipe
             .pName = "main",
             .pSpecializationInfo = {},
          },
-      .layout = computeLayout_,
+      .layout = layout,
       .basePipelineHandle = {},
       .basePipelineIndex = {},
    };
@@ -351,21 +381,73 @@ RadianceCascades::Create(const RenderData& renderData)
    vk_check_error(
       vkCreatePipelineLayout(Data::vk_device, &pipelineLayoutInfo, nullptr, &computeLayout_),
       "Failed to create radiance cascades pipeline layout");
-   distancePipeline_ = CreateComputePipeline("radiance_distance.comp.spv", renderData.pipelineCache);
-   sdfPipeline_ = CreateComputePipeline("radiance_sdf.comp.spv", renderData.pipelineCache);
-   cascadePipeline_ = CreateComputePipeline("radiance_cascade.comp.spv", renderData.pipelineCache);
-   resolvePipeline_ = CreateComputePipeline("radiance_resolve.comp.spv", renderData.pipelineCache);
+   distancePipeline_ =
+      CreateComputePipeline("radiance_distance.comp.spv", computeLayout_, renderData.pipelineCache);
+   sdfPipeline_ =
+      CreateComputePipeline("radiance_sdf.comp.spv", computeLayout_, renderData.pipelineCache);
+   cascadePipeline_ =
+      CreateComputePipeline("radiance_cascade.comp.spv", computeLayout_, renderData.pipelineCache);
+   resolvePipeline_ =
+      CreateComputePipeline("radiance_resolve.comp.spv", computeLayout_, renderData.pipelineCache);
+
+   std::array< VkDescriptorSetLayoutBinding, 7 > directBindings = {};
+   for (uint32_t i = 0; i < directBindings.size(); ++i)
+   {
+      directBindings.at(i).binding = i;
+      directBindings.at(i).descriptorCount = 1;
+      if (i <= 2)
+      {
+         directBindings.at(i).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+      }
+      else if (i <= 5)
+      {
+         directBindings.at(i).descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+      }
+      else
+      {
+         directBindings.at(i).descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+      }
+      directBindings.at(i).stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+   }
+   VkDescriptorSetLayoutCreateInfo directDescLayoutInfo = {};
+   directDescLayoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+   directDescLayoutInfo.bindingCount = static_cast< uint32_t >(directBindings.size());
+   directDescLayoutInfo.pBindings = directBindings.data();
+   vk_check_error(vkCreateDescriptorSetLayout(Data::vk_device, &directDescLayoutInfo, nullptr,
+                                              &directSetLayout_),
+                  "Failed to create direct light descriptor layout");
+   const VkPushConstantRange directPushRange = {
+      .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+      .offset = 0,
+      .size = sizeof(DirectLightPushConstants),
+   };
+   VkPipelineLayoutCreateInfo directLayoutInfo = {};
+   directLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+   directLayoutInfo.setLayoutCount = 1;
+   directLayoutInfo.pSetLayouts = &directSetLayout_;
+   directLayoutInfo.pushConstantRangeCount = 1;
+   directLayoutInfo.pPushConstantRanges = &directPushRange;
+   vk_check_error(
+      vkCreatePipelineLayout(Data::vk_device, &directLayoutInfo, nullptr, &directLayout_),
+      "Failed to create direct light pipeline layout");
+   directPipeline_ =
+      CreateComputePipeline("radiance_direct.comp.spv", directLayout_, renderData.pipelineCache);
+
    constexpr uint32_t computeSetCount = MAX_FRAMES_IN_FLIGHT * 6;
-   constexpr uint32_t totalSetCount = computeSetCount + 1; // +1 for bounce history set.
-   const std::array< VkDescriptorPoolSize, 2 > sizes = {
+   constexpr uint32_t totalSetCount = computeSetCount + MAX_FRAMES_IN_FLIGHT + 1; // +direct +history
+   const std::array< VkDescriptorPoolSize, 3 > sizes = {
       {
          {
             .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            .descriptorCount = (computeSetCount * 5) + 1,
+            .descriptorCount = (computeSetCount * 5) + (MAX_FRAMES_IN_FLIGHT * 3) + 1,
          },
          {
             .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-            .descriptorCount = computeSetCount * 3,
+            .descriptorCount = (computeSetCount * 3) + (MAX_FRAMES_IN_FLIGHT * 3),
+         },
+         {
+            .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+            .descriptorCount = MAX_FRAMES_IN_FLIGHT,
          },
       },
    };
@@ -488,6 +570,68 @@ RadianceCascades::Create(const RenderData& renderData)
       frame.resolveSet = CreateSet(frame.scene, frame.cascades.at(0), frame.irradiance, frame.sdf,
                                    frame.irradianceDirX, frame.irradianceDirY, frame.height,
                                    frame.cone, linearSampler_);
+
+      frame.directLightBuffer = Buffer::CreateBuffer(
+         sizeof(DirectLightBufferGPU), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+         VkMemoryPropertyFlags{VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT}
+            | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+      const DirectLightBufferGPU emptyLights = {};
+      std::memcpy(frame.directLightBuffer.mappedMemory_, &emptyLights, sizeof(emptyLights));
+
+      VkDescriptorSetAllocateInfo directAlloc = {};
+      directAlloc.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+      directAlloc.descriptorPool = descriptorPool_;
+      directAlloc.descriptorSetCount = 1;
+      directAlloc.pSetLayouts = &directSetLayout_;
+      vk_check_error(vkAllocateDescriptorSets(Data::vk_device, &directAlloc, &frame.directSet),
+                     "Failed to allocate direct light descriptor set");
+
+      const std::array< VkDescriptorImageInfo, 6 > directImages = {
+         {
+            {.sampler = sampler_,
+             .imageView = frame.scene.view,
+             .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+            {.sampler = sampler_,
+             .imageView = frame.sdf.view,
+             .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+            {.sampler = sampler_,
+             .imageView = frame.height.view,
+             .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+            {.sampler = VK_NULL_HANDLE,
+             .imageView = frame.irradiance.view,
+             .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+            {.sampler = VK_NULL_HANDLE,
+             .imageView = frame.irradianceDirX.view,
+             .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+            {.sampler = VK_NULL_HANDLE,
+             .imageView = frame.irradianceDirY.view,
+             .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+         },
+      };
+      const VkDescriptorBufferInfo directBufInfo = {
+         .buffer = frame.directLightBuffer.buffer_,
+         .offset = 0,
+         .range = sizeof(DirectLightBufferGPU),
+      };
+      std::array< VkWriteDescriptorSet, 7 > directWrites = {};
+      for (uint32_t i = 0; i < 6; ++i)
+      {
+         directWrites.at(i).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+         directWrites.at(i).dstSet = frame.directSet;
+         directWrites.at(i).dstBinding = i;
+         directWrites.at(i).descriptorCount = 1;
+         directWrites.at(i).descriptorType = (i <= 2) ? VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+                                                      : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+         directWrites.at(i).pImageInfo = &directImages.at(i);
+      }
+      directWrites.at(6).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+      directWrites.at(6).dstSet = frame.directSet;
+      directWrites.at(6).dstBinding = 6;
+      directWrites.at(6).descriptorCount = 1;
+      directWrites.at(6).descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+      directWrites.at(6).pBufferInfo = &directBufInfo;
+      vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(directWrites.size()),
+                             directWrites.data(), 0, nullptr);
    }
    Command::PipelineBarrier(commandBuffer, initBarriers);
    Command::EndSingleTimeCommands(commandBuffer);
@@ -763,6 +907,109 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
       dispatchBound(frame.resolveSet, layout_.width, layout_.height);
    }
 
+   if (!renderData.directLights.empty())
+   {
+      DirectLightBufferGPU gpuLights = {};
+      const glm::vec2 extentF(static_cast< float >(layout_.width),
+                              static_cast< float >(layout_.height));
+
+      for (const auto& [slotIdx, src] : renderData.directLights)
+      {
+         (void)slotIdx;
+         if (gpuLights.count >= MAX_DIRECT_LIGHTS)
+         {
+            break;
+         }
+
+         const glm::vec4 clip = viewProj * glm::vec4(src.worldPos, 0.0f, 1.0f);
+         if (std::abs(clip.w) < 1e-6f)
+         {
+            continue;
+         }
+         const glm::vec2 ndc =
+            (glm::vec2(clip.x, clip.y) / (clip.w * coverageScale)) + (2.0f * capture.uvOffset);
+         const glm::vec2 pixelPos = ((ndc * 0.5f) + 0.5f) * extentF;
+
+         const glm::vec4 clipStep = viewProj * glm::vec4(src.worldRadius, 0.0f, 0.0f, 0.0f);
+         const float pixelRadius = glm::length(
+            (glm::vec2(clipStep.x, clipStep.y) / (std::abs(clip.w) * coverageScale)) * 0.5f
+            * extentF);
+         if (pixelRadius <= 0.5f)
+         {
+            continue;
+         }
+
+         if (pixelPos.x + pixelRadius < 0.0f || pixelPos.x - pixelRadius > extentF.x
+             || pixelPos.y + pixelRadius < 0.0f || pixelPos.y - pixelRadius > extentF.y)
+         {
+            continue;
+         }
+
+         glm::vec2 captureDir(1.0f, 0.0f);
+         if (src.cosOuter > -1.5f)
+         {
+            const glm::vec4 clipDir = viewProj * glm::vec4(src.worldConeDir, 0.0f, 0.0f);
+            const glm::vec2 pixelDir = glm::vec2(clipDir.x, clipDir.y) * extentF;
+            const float dirLen = glm::length(pixelDir);
+            if (dirLen > 1e-6f)
+            {
+               captureDir = pixelDir / dirLen;
+            }
+         }
+
+         gpuLights.lights.at(gpuLights.count) = {
+            .posRadiusElev = {pixelPos.x, pixelPos.y, pixelRadius, src.elevation},
+            .colorFlags = {src.color.x, src.color.y, src.color.z,
+                           src.ignoreHostOccluder ? 1.0f : 0.0f},
+            .coneDirCos = {captureDir.x, captureDir.y, src.cosOuter, src.cosInner},
+         };
+         ++gpuLights.count;
+      }
+
+      if (gpuLights.count > 0U)
+      {
+         const GpuProfiler::ScopedPass directPass(gpuProfiler, commandBuffer, frameIndex,
+                                                  "RC: Direct Elevated Lights");
+         const size_t uploadBytes = 16U + (static_cast< size_t >(gpuLights.count) * sizeof(DirectLightCaptureGPU));
+         std::memcpy(frame.directLightBuffer.mappedMemory_, &gpuLights, uploadBytes);
+
+         const std::array< VkImageMemoryBarrier2, 3 > directPreBarriers = {{
+            Command::MakeImageBarrier(
+               frame.irradiance.image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL,
+               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+               VkAccessFlags2{VK_ACCESS_2_SHADER_STORAGE_READ_BIT}
+                  | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT),
+            Command::MakeImageBarrier(
+               frame.irradianceDirX.image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL,
+               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+               VkAccessFlags2{VK_ACCESS_2_SHADER_STORAGE_READ_BIT}
+                  | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT),
+            Command::MakeImageBarrier(
+               frame.irradianceDirY.image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL,
+               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+               VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+               VkAccessFlags2{VK_ACCESS_2_SHADER_STORAGE_READ_BIT}
+                  | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT),
+         }};
+         Command::PipelineBarrier(commandBuffer, directPreBarriers);
+
+         const DirectLightPushConstants directPush = {
+            .extent = {static_cast< int32_t >(layout_.width),
+                       static_cast< int32_t >(layout_.height)},
+            .lightCount = static_cast< int32_t >(gpuLights.count),
+            .padding = 0,
+         };
+         vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, directPipeline_);
+         vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, directLayout_, 0, 1,
+                                 &frame.directSet, 0, nullptr);
+         vkCmdPushConstants(commandBuffer, directLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0,
+                            sizeof(directPush), &directPush);
+         vkCmdDispatch(commandBuffer, (layout_.width + 7u) / 8u, (layout_.height + 7u) / 8u, 1);
+      }
+   }
+
    if (lighting.bounce > 0.001f)
    {
       const std::array< VkImageMemoryBarrier2, 4 > preCopyBarriers = {{
@@ -930,16 +1177,19 @@ RadianceCascades::Destroy()
       {
          DestroyImage(image);
       }
+      frame.directLightBuffer.Destroy();
    }
-   for (auto* const pipeline :
-        {scenePipeline_, distancePipeline_, sdfPipeline_, cascadePipeline_, resolvePipeline_})
+   for (auto* const pipeline : {scenePipeline_, distancePipeline_, sdfPipeline_, cascadePipeline_,
+                                resolvePipeline_, directPipeline_})
    {
       vkDestroyPipeline(Data::vk_device, pipeline, nullptr);
    }
    vkDestroyPipelineLayout(Data::vk_device, sceneLayout_, nullptr);
    vkDestroyPipelineLayout(Data::vk_device, computeLayout_, nullptr);
+   vkDestroyPipelineLayout(Data::vk_device, directLayout_, nullptr);
    vkDestroyDescriptorSetLayout(Data::vk_device, historySetLayout_, nullptr);
    vkDestroyDescriptorSetLayout(Data::vk_device, computeSetLayout_, nullptr);
+   vkDestroyDescriptorSetLayout(Data::vk_device, directSetLayout_, nullptr);
    vkDestroySampler(Data::vk_device, sampler_, nullptr);
    vkDestroySampler(Data::vk_device, linearSampler_, nullptr);
    *this = {};

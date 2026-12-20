@@ -92,6 +92,10 @@ ReadLightingMaterial(const nlohmann::json& json, LightingMaterial material = {})
    }
    material.rotationSpeed = ReadLightingNumber(json, "rotation_speed", material.rotationSpeed);
    material.sweepAngle = ReadLightingNumber(json, "sweep_angle", material.sweepAngle);
+   material.lightElevation = ReadLightingNumber(json, "light_elevation", material.lightElevation);
+   material.lightRadius = ReadLightingNumber(json, "light_radius", material.lightRadius);
+   material.ignoreHostOccluder =
+      ReadLightingBool(json, "ignore_host_occluder", material.ignoreHostOccluder);
 
    return SanitizeLighting(material);
 }
@@ -141,6 +145,16 @@ WriteLightingMaterial(const LightingMaterial& rawMaterial)
       if (!result.contains("phase_offset") && material.phaseOffset != 0.0f)
       {
          result.emplace("phase_offset", material.phaseOffset);
+      }
+   }
+
+   if (material.ignoreHostOccluder || material.lightElevation > 0.001f)
+   {
+      result.emplace("light_elevation", material.lightElevation);
+      result.emplace("light_radius", material.lightRadius);
+      if (material.ignoreHostOccluder)
+      {
+         result.emplace("ignore_host_occluder", true);
       }
    }
 

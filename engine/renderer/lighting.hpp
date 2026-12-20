@@ -128,6 +128,23 @@ struct LightingMaterial
    LightRotationMode rotationMode = LightRotationMode::None;
    float rotationSpeed = 45.0f; // deg/sec (Spin and Sweep peak angular speed)
    float sweepAngle = 45.0f;    // +/- degrees around coneDirection (Sweep)
+
+   // Elevated / mounted direct light options (bypasses RC self-occlusion when active)
+   float lightElevation = 0.0f;     // 0 = standard ground RC; >0 skips occluders shorter than this
+   float lightRadius = 350.0f;      // direct light reach in world units
+   bool ignoreHostOccluder = false; // skips contiguous occluder the light starts inside (e.g. car roof)
+};
+
+struct DirectLightSource
+{
+   glm::vec2 worldPos = {};
+   float worldRadius = 350.0f;
+   float elevation = 0.0f;
+   glm::vec3 color = {};
+   bool ignoreHostOccluder = false;
+   glm::vec2 worldConeDir = {1.0f, 0.0f};
+   float cosOuter = -2.0f; // < -1.5 => omnidirectional
+   float cosInner = -2.0f;
 };
 
 inline float
@@ -173,6 +190,8 @@ SanitizeLighting(LightingMaterial material)
    material.coneDirection = FiniteClamp(material.coneDirection, -360.0f, 360.0f, 0.0f);
    material.rotationSpeed = FiniteClamp(material.rotationSpeed, -720.0f, 720.0f, 45.0f);
    material.sweepAngle = FiniteClamp(material.sweepAngle, 1.0f, 180.0f, 45.0f);
+   material.lightElevation = FiniteClamp(material.lightElevation, 0.0f, 1.0f, 0.0f);
+   material.lightRadius = FiniteClamp(material.lightRadius, 10.0f, 8000.0f, 350.0f);
    return material;
 }
 
@@ -180,6 +199,17 @@ SanitizeLighting(LightingMaterial material)
 HasCone(const LightingMaterial& material)
 {
    return std::isfinite(material.coneAngle) && material.coneAngle < 359.5f;
+}
+
+[[nodiscard]] inline bool
+UsesDirectLightPass(const LightingMaterial& material)
+{
+   if (!std::isfinite(material.emissionStrength) || material.emissionStrength <= 0.0f)
+   {
+      return false;
+   }
+   return material.ignoreHostOccluder
+          || (std::isfinite(material.lightElevation) && material.lightElevation > 0.001f);
 }
 
 [[nodiscard]] inline bool

@@ -56,6 +56,13 @@ void main()
     if (receivesLight < 0.5)
         emissionOpacity.a = -emissionOpacity.a - 1.0;
 
+    // Emitters handled by the direct elevated/mounted pass encode modelMat[2][3] < -0.5 so
+    // they do not double-emit into Radiance Cascades (while still keeping their opacity blocker).
+    if (cur.modelMat[2][3] < -0.5)
+    {
+        emissionOpacity.rgb = vec3(0.0);
+    }
+
     bool hasEmission = any(greaterThan(emissionOpacity.rgb, vec3(0.0)));
     // Cull non-emitting, non-blocking, or invisible sprites before rasterization.
     if (cur.color.a <= 0.001 || (emissionOpacity.a <= 0.001 && !hasEmission))

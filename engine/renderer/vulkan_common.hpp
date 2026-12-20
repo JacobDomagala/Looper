@@ -226,6 +226,7 @@ struct RenderData
 
    LightingSettings lighting = {};
    CascadeLayout cascadeLayout = {};
+   std::unordered_map< uint32_t, DirectLightSource > directLights = {};
    RadianceCascades radianceCascades;
    GpuProfiler gpuProfiler;
 

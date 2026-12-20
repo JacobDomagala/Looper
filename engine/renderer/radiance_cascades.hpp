@@ -1,5 +1,6 @@
 #pragma once
 
+#include "buffer.hpp"
 #include "lighting.hpp"
 
 #include <array>
@@ -61,6 +62,8 @@ class RadianceCascades
       VkDescriptorSet sdfSet = VK_NULL_HANDLE;
       std::array< VkDescriptorSet, 2 > cascadeSets = {};
       VkDescriptorSet resolveSet = VK_NULL_HANDLE;
+      Buffer directLightBuffer = {};
+      VkDescriptorSet directSet = VK_NULL_HANDLE;
    };
 
    static Image
@@ -70,7 +73,8 @@ class RadianceCascades
    void
    CreateScenePipeline(const RenderData& renderData);
    [[nodiscard]] VkPipeline
-   CreateComputePipeline(const char* shader, VkPipelineCache pipelineCache) const;
+   CreateComputePipeline(const char* shader, VkPipelineLayout layout,
+                         VkPipelineCache pipelineCache) const;
    [[nodiscard]] VkDescriptorSet
    CreateSet(const Image& scene, const Image& input, const Image& output0, const Image& sdf,
              const Image& output1, const Image& output2, const Image& height, const Image& cone,
@@ -99,6 +103,9 @@ class RadianceCascades
    VkPipeline sdfPipeline_ = VK_NULL_HANDLE;
    VkPipeline cascadePipeline_ = VK_NULL_HANDLE;
    VkPipeline resolvePipeline_ = VK_NULL_HANDLE;
+   VkDescriptorSetLayout directSetLayout_ = VK_NULL_HANDLE;
+   VkPipelineLayout directLayout_ = VK_NULL_HANDLE;
+   VkPipeline directPipeline_ = VK_NULL_HANDLE;
 };
 
 } // namespace looper::renderer
