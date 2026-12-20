@@ -240,6 +240,14 @@ EditorGUI::RenderLevelMenu() // NOLINT
          }
       });
 
+      CreateActionRowLabel("Animate lights", [this] {
+         auto animateLights = currentLevel_->GetPreviewDynamicLights();
+         if (ImGui::Checkbox("##Animate lights", &animateLights))
+         {
+            currentLevel_->SetPreviewDynamicLights(animateLights);
+         }
+      });
+
       CreateActionRowLabel(
          "RenderLayer", [this] {
             const auto items = std::to_array< std::string >(

@@ -1202,14 +1202,62 @@ Editor::DrawBoundingBoxes()
       renderer::DrawDynamicLine(rect.at(3), rect.at(0));
    };
 
+   auto const drawLightConeOverlay = [](const renderer::Sprite& sprite) {
+      const auto material = renderer::SanitizeLighting(sprite.GetLightingMaterial());
+      if (material.emissionStrength <= 0.0f || !renderer::HasCone(material))
+      {
+         return;
+      }
+
+      const glm::vec2 origin = sprite.GetPosition();
+      const float baseAngle =
+         sprite.GetRotation()
+         + glm::radians(renderer::EvaluateEmitterConeDirectionDeg(material, sprite.GetLightTime()));
+      const float halfAngle = glm::radians(material.coneAngle * 0.5f);
+      constexpr float kEdgeLength = 160.0f;
+      constexpr float kCenterLength = 190.0f;
+      constexpr int kArcSegments = 8;
+
+      const glm::vec2 centerTip =
+         origin + (glm::vec2(std::cos(baseAngle), std::sin(baseAngle)) * kCenterLength);
+      const float leftAngle = baseAngle + halfAngle;
+      const float rightAngle = baseAngle - halfAngle;
+      const glm::vec2 leftTip =
+         origin + (glm::vec2(std::cos(leftAngle), std::sin(leftAngle)) * kEdgeLength);
+      const glm::vec2 rightTip =
+         origin + (glm::vec2(std::cos(rightAngle), std::sin(rightAngle)) * kEdgeLength);
+
+      renderer::DrawDynamicLine(origin, centerTip);
+      renderer::DrawDynamicLine(origin, leftTip);
+      renderer::DrawDynamicLine(origin, rightTip);
+
+      glm::vec2 prevArc = rightTip;
+      for (int i = 1; i <= kArcSegments; ++i)
+      {
+         const float t = static_cast< float >(i) / static_cast< float >(kArcSegments);
+         const float angle = rightAngle + ((leftAngle - rightAngle) * t);
+         const glm::vec2 nextArc =
+            origin + (glm::vec2(std::cos(angle), std::sin(angle)) * kEdgeLength);
+         renderer::DrawDynamicLine(prevArc, nextArc);
+         prevArc = nextArc;
+      }
+   };
+
    for (const auto object : selectedObjects_)
    {
-      drawBoundingBox(currentLevel_->GetGameObjectRef(object).GetSprite());
+      const auto& sprite = currentLevel_->GetGameObjectRef(object).GetSprite();
+      drawBoundingBox(sprite);
+      drawLightConeOverlay(sprite);
    }
 
    if (currentSelectedGameObject_ != Object::INVALID_ID)
    {
-      drawBoundingBox(currentLevel_->GetGameObjectRef(currentSelectedGameObject_).GetSprite());
+      const auto& sprite = currentLevel_->GetGameObjectRef(currentSelectedGameObject_).GetSprite();
+      drawBoundingBox(sprite);
+      if (stl::find(selectedObjects_, currentSelectedGameObject_) == selectedObjects_.end())
+      {
+         drawLightConeOverlay(sprite);
+      }
    }
 
    if (currentSelectedEditorObject_ != Object::INVALID_ID)
@@ -1345,17 +1393,18 @@ Editor::LoadLevel(const std::string& levelPath)
          SCOPED_TIMER("Animation points setup");
 
          const auto& enemies = currentLevel_->GetEnemies();
+         const auto& objects = currentLevel_->GetObjects();
          size_t totalAnimationPoints = 0;
          std::ranges::for_each(enemies, [&totalAnimationPoints](const auto& enemy) {
             totalAnimationPoints += enemy.GetAnimationKeypoints().size();
          });
+         std::ranges::for_each(objects, [&totalAnimationPoints](const auto& obj) {
+            totalAnimationPoints += obj.GetAnimationKeypoints().size();
+         });
          animationPoints_.reserve(std::max< size_t >(totalAnimationPoints, 1000U));
 
-         for (const auto& enemy : enemies)
-         {
-            const auto& animationPoints = enemy.GetAnimationKeypoints();
-
-            for (const auto& point : animationPoints)
+         auto const registerPoints = [this](const GameObject& gameObject) {
+            for (const auto& point : gameObject.GetAnimationKeypoints())
             {
                auto& editorObject = animationPoints_.emplace_back(
                   this, point.m_end, glm::vec2(20, 20), "NodeSprite.png", point.GetID());
@@ -1365,10 +1414,19 @@ Editor::LoadLevel(const std::string& levelPath)
                   editorObject.GetSprite().Rotate(point.m_rotation,
                                                   renderer::RotationType::degrees);
                }
-               editorObject.SetName(fmt::format("AnimationPoint{}", enemy.GetName()));
+               editorObject.SetName(fmt::format("AnimationPoint{}", gameObject.GetName()));
                editorObject.SetVisible(false);
                editorObject.Render();
             }
+         };
+
+         for (const auto& enemy : enemies)
+         {
+            registerPoints(enemy);
+         }
+         for (const auto& obj : objects)
+         {
+            registerPoints(obj);
          }
       }
 
@@ -1403,6 +1461,11 @@ void
 Editor::SaveLevel(const std::string& levelPath)
 {
    ResetAllObjectAnimations();
+   if (!currentLevel_)
+   {
+      return;
+   }
+   currentLevel_->ResetDynamicLights();
    levelFileName_ = levelPath;
    currentLevel_->Save(levelFileName_);
    gui_.SaveConfigFile();
@@ -1727,6 +1790,11 @@ void
 Editor::PlayLevel()
 {
    ResetAllObjectAnimations();
+   if (!currentLevel_)
+   {
+      return;
+   }
+   currentLevel_->ResetDynamicLights();
    // TODO: For future we'd want to check if anything got changed,
    //       so we don't always save (this can get costly later!)
    currentLevel_->Save(levelFileName_);
@@ -1791,17 +1859,25 @@ Editor::SetPreviewPathAnimations(bool preview)
       return;
    }
 
+   auto const startObjectPreview = [this](GameObject& obj) {
+      if (obj.HasAnimation())
+      {
+         if (!pathAnimationController_.IsTracked(obj.GetID()))
+         {
+            obj.SetAnimationStartRotation(obj.GetSprite().GetRotation()
+                                          + obj.GetForwardAngleOffset());
+         }
+         pathAnimationController_.StartObject(obj.GetID(), obj.GetSprite().GetRotation());
+      }
+   };
+
    for (auto& enemy : currentLevel_->GetEnemies())
    {
-      if (enemy.HasAnimation())
-      {
-         if (!pathAnimationController_.IsTracked(enemy.GetID()))
-         {
-            enemy.SetAnimationStartRotation(enemy.GetSprite().GetRotation()
-                                            + enemy.GetForwardAngleOffset());
-         }
-         pathAnimationController_.StartObject(enemy.GetID(), enemy.GetSprite().GetRotation());
-      }
+      startObjectPreview(enemy);
+   }
+   for (auto& obj : currentLevel_->GetObjects())
+   {
+      startObjectPreview(obj);
    }
 }
 
@@ -1839,76 +1915,89 @@ Editor::Update()
       currentLevel_->UpdateSpriteAnimations(clampedDelta);
    }
 
+   if (levelLoaded_ && currentLevel_)
+   {
+      currentLevel_->UpdateDynamicLights(clampedDelta);
+   }
+
    if (levelLoaded_ && currentLevel_ && pathAnimationController_.HasActiveAnimations())
    {
       bool selectedObjectMoved = false;
 
-      for (auto& enemy : currentLevel_->GetEnemies())
-      {
-         const auto enemyID = enemy.GetID();
-         if (!pathAnimationController_.IsActive(enemyID))
+      auto const stepAnimatedObject = [this, clampedDelta, &selectedObjectMoved](GameObject& obj) {
+         const auto objID = obj.GetID();
+         if (!pathAnimationController_.IsActive(objID))
          {
-            continue;
+            return;
          }
 
-         if (!enemy.HasAnimation())
+         if (!obj.HasAnimation())
          {
-            pathAnimationController_.Remove(enemyID);
-            RestoreDefaultSpriteClip(enemy);
-            continue;
+            pathAnimationController_.Remove(objID);
+            RestoreDefaultSpriteClip(obj);
+            return;
          }
 
-         const auto moveBy = enemy.Animate(clampedDelta);
+         const auto moveBy = obj.Animate(clampedDelta);
          const bool moved = glm::length(moveBy) > 0.0f;
 
          if (moved)
          {
-            enemy.Move(moveBy);
+            obj.Move(moveBy);
 
-            if (currentSelectedGameObject_ == enemyID
-                || stl::find(selectedObjects_, enemyID) != selectedObjects_.end())
+            if (currentSelectedGameObject_ == objID
+                || stl::find(selectedObjects_, objID) != selectedObjects_.end())
             {
                selectedObjectMoved = true;
             }
          }
 
-         if (const auto animRot = enemy.GetAnimationRotation(); animRot.has_value())
+         if (const auto animRot = obj.GetAnimationRotation(); animRot.has_value())
          {
-            const float viewAngle = std::remainder(*animRot - enemy.GetForwardAngleOffset(),
+            const float viewAngle = std::remainder(*animRot - obj.GetForwardAngleOffset(),
                                                    2.0f * std::numbers::pi_v< float >);
-            enemy.Rotate(viewAngle);
+            obj.Rotate(viewAngle);
          }
 
-         if (enemy.HasSpriteAnimation())
+         if (obj.HasSpriteAnimation())
          {
             if (moved)
             {
-               if (!enemy.GetSpriteAnimator().SetClip("Walk"))
+               if (!obj.GetSpriteAnimator().SetClip("Walk"))
                {
-                  enemy.GetSpriteAnimator().SetClip("Cruise");
+                  obj.GetSpriteAnimator().SetClip("Cruise");
                }
             }
-            else if (!enemy.GetSpriteAnimator().SetClip("Idle")
-                     && !enemy.GetSpriteAnimator().SetClip("Hover"))
+            else if (!obj.GetSpriteAnimator().SetClip("Idle")
+                     && !obj.GetSpriteAnimator().SetClip("Hover"))
             {
-               enemy.GetSpriteAnimator().SetClip(enemy.GetSpriteAnimationConfig().clip);
+               obj.GetSpriteAnimator().SetClip(obj.GetSpriteAnimationConfig().clip);
             }
-            enemy.ApplySpriteAnimationFrame();
+            obj.ApplySpriteAnimationFrame();
          }
 
-         if (enemy.AnimationFinished())
+         if (obj.AnimationFinished())
          {
-            const auto snapDelta = enemy.GetAnimationStartLocation() - enemy.GetPosition();
+            const auto snapDelta = obj.GetAnimationStartLocation() - obj.GetPosition();
             if (glm::length(snapDelta) > 0.0f)
             {
-               enemy.Move(snapDelta);
-               if (currentSelectedGameObject_ == enemyID
-                   || stl::find(selectedObjects_, enemyID) != selectedObjects_.end())
+               obj.Move(snapDelta);
+               if (currentSelectedGameObject_ == objID
+                   || stl::find(selectedObjects_, objID) != selectedObjects_.end())
                {
                   selectedObjectMoved = true;
                }
             }
          }
+      };
+
+      for (auto& enemy : currentLevel_->GetEnemies())
+      {
+         stepAnimatedObject(enemy);
+      }
+      for (auto& obj : currentLevel_->GetObjects())
+      {
+         stepAnimatedObject(obj);
       }
 
       if (selectedObjectMoved && gizmoActive_ && currentSelectedEditorObject_ == Object::INVALID_ID)

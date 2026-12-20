@@ -48,6 +48,13 @@ main(void)
    float drawID = a_texCoordDrawID.z;
    BufferData curInstanceData = Transforms[int(drawID)];
 
+   // Hidden light-only emitters (texSamples.x < 0) are culled from the visible pass.
+   if (curInstanceData.texSamples.x < -0.5)
+   {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+   }
+
    vec2 rawUV = a_texCoordDrawID.xy;
    vs_out.fMaskCoord = rawUV;
    vs_out.fTexCoord = rawUV;
@@ -85,7 +92,12 @@ main(void)
    uint packedExtraMaps = uint(max(curInstanceData.texSamples.z, 0.0) + 0.5);
    vs_out.fNormalSampl = int(packedExtraMaps & 0xFFFu);
 
-   mat4 mvp = ubo.u_viewProjMat * curInstanceData.modelMat;
+   mat4 modelMat = curInstanceData.modelMat;
+   // Unused affine bottom-row entries carry cone parameters for radiance capture.
+   modelMat[0][3] = 0.0;
+   modelMat[1][3] = 0.0;
+   modelMat[2][3] = 0.0;
+   mat4 mvp = ubo.u_viewProjMat * modelMat;
    if (vs_out.fNormalSampl > 0)
    {
       vec2 viewportSize = max(ubo.u_viewport.xy, vec2(1.0));

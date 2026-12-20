@@ -299,6 +299,211 @@ EditorGUI::RenderLightingControls(std::span< const Object::ID > objectIDs)
                   });
    renderProperty("Receives light", &renderer::LightingMaterial::receivesLight,
                   [](const char* label, bool& value) { return ImGui::Checkbox(label, &value); });
+   renderProperty("Hide sprite (light only)", &renderer::LightingMaterial::hideSprite,
+                  [](const char* label, bool& value) { return ImGui::Checkbox(label, &value); });
+
+   const bool anyEmitting = std::ranges::any_of(objectIDs, [this](Object::ID id) {
+      return currentLevel_->GetGameObjectRef(id).GetSprite().GetLightingMaterial().emissionStrength
+             > 0.0f;
+   });
+   if (!anyEmitting)
+   {
+      return;
+   }
+
+   ImGui::Separator();
+
+   renderProperty("Emitter mode", &renderer::LightingMaterial::emitterMode,
+                  [](const char* label, renderer::LightEmitterMode& value) {
+                     constexpr std::array< renderer::LightEmitterMode, 4 > kModes = {
+                        renderer::LightEmitterMode::Static,
+                        renderer::LightEmitterMode::Blink,
+                        renderer::LightEmitterMode::Pulse,
+                        renderer::LightEmitterMode::Flicker,
+                     };
+                     bool changed = false;
+                     const auto preview = std::string(renderer::LightEmitterModeToString(value));
+                     if (ImGui::BeginCombo(label, preview.c_str()))
+                     {
+                        for (const auto mode : kModes)
+                        {
+                           const bool isSelected = (value == mode);
+                           const auto itemLabel =
+                              std::string(renderer::LightEmitterModeToString(mode));
+                           if (ImGui::Selectable(itemLabel.c_str(), isSelected))
+                           {
+                              value = mode;
+                              changed = true;
+                           }
+                           if (isSelected)
+                           {
+                              ImGui::SetItemDefaultFocus();
+                           }
+                        }
+                        ImGui::EndCombo();
+                     }
+                     return changed;
+                  });
+
+   const bool anyBlink = std::ranges::any_of(objectIDs, [this](Object::ID id) {
+      return currentLevel_->GetGameObjectRef(id).GetSprite().GetLightingMaterial().emitterMode
+             == renderer::LightEmitterMode::Blink;
+   });
+   const bool anyWave = std::ranges::any_of(objectIDs, [this](Object::ID id) {
+      const auto mode =
+         currentLevel_->GetGameObjectRef(id).GetSprite().GetLightingMaterial().emitterMode;
+      return mode == renderer::LightEmitterMode::Pulse
+             || mode == renderer::LightEmitterMode::Flicker;
+   });
+   const bool anyDynamicEmitter = anyBlink || anyWave;
+
+   if (anyBlink)
+   {
+      renderProperty("On duration (s)", &renderer::LightingMaterial::onDuration,
+                     [](const char* label, float& value) {
+                        return ImGui::DragFloat(label, &value, 0.1f, 0.0f, 60.0f, "%.2f s",
+                                                ImGuiSliderFlags_AlwaysClamp);
+                     });
+      renderProperty("Off duration (s)", &renderer::LightingMaterial::offDuration,
+                     [](const char* label, float& value) {
+                        return ImGui::DragFloat(label, &value, 0.1f, 0.0f, 60.0f, "%.2f s",
+                                                ImGuiSliderFlags_AlwaysClamp);
+                     });
+      renderProperty("Fade duration (s)", &renderer::LightingMaterial::fadeDuration,
+                     [](const char* label, float& value) {
+                        return ImGui::DragFloat(label, &value, 0.05f, 0.0f, 10.0f, "%.2f s",
+                                                ImGuiSliderFlags_AlwaysClamp);
+                     });
+   }
+   if (anyWave)
+   {
+      renderProperty("Speed (Hz)", &renderer::LightingMaterial::pulseSpeed,
+                     [](const char* label, float& value) {
+                        return ImGui::DragFloat(label, &value, 0.05f, 0.05f, 20.0f, "%.2f Hz",
+                                                ImGuiSliderFlags_AlwaysClamp);
+                     });
+   }
+   if (anyDynamicEmitter)
+   {
+      renderProperty("Min intensity", &renderer::LightingMaterial::minIntensity,
+                     [](const char* label, float& value) {
+                        return ImGui::SliderFloat(label, &value, 0.0f, 1.0f, "%.2f");
+                     });
+      renderProperty("Phase offset (s)", &renderer::LightingMaterial::phaseOffset,
+                     [](const char* label, float& value) {
+                        return ImGui::DragFloat(label, &value, 0.1f, -60.0f, 60.0f, "%.2f s",
+                                                ImGuiSliderFlags_AlwaysClamp);
+                     });
+   }
+
+   ImGui::Separator();
+
+   renderProperty("Cone angle", &renderer::LightingMaterial::coneAngle,
+                  [](const char* label, float& value) {
+                     return ImGui::SliderFloat(label, &value, 1.0f, 360.0f, "%.0f deg");
+                  });
+
+   const bool anyCone = std::ranges::any_of(objectIDs, [this](Object::ID id) {
+      return renderer::HasCone(
+         currentLevel_->GetGameObjectRef(id).GetSprite().GetLightingMaterial());
+   });
+   if (anyCone)
+   {
+      renderProperty("Cone softness", &renderer::LightingMaterial::coneSoftness,
+                     [](const char* label, float& value) {
+                        return ImGui::SliderFloat(label, &value, 0.0f, 1.0f, "%.2f");
+                     });
+      renderProperty("Cone direction", &renderer::LightingMaterial::coneDirection,
+                     [](const char* label, float& value) {
+                        return ImGui::DragFloat(label, &value, 1.0f, -360.0f, 360.0f, "%.1f deg",
+                                                ImGuiSliderFlags_AlwaysClamp);
+                     });
+      renderProperty("Light rotation", &renderer::LightingMaterial::rotationMode,
+                     [](const char* label, renderer::LightRotationMode& value) {
+                        constexpr std::array< renderer::LightRotationMode, 3 > kRotModes = {
+                           renderer::LightRotationMode::None,
+                           renderer::LightRotationMode::Spin,
+                           renderer::LightRotationMode::Sweep,
+                        };
+                        bool changed = false;
+                        const auto preview =
+                           std::string(renderer::LightRotationModeToString(value));
+                        if (ImGui::BeginCombo(label, preview.c_str()))
+                        {
+                           for (const auto mode : kRotModes)
+                           {
+                              const bool isSelected = (value == mode);
+                              const auto itemLabel =
+                                 std::string(renderer::LightRotationModeToString(mode));
+                              if (ImGui::Selectable(itemLabel.c_str(), isSelected))
+                              {
+                                 value = mode;
+                                 changed = true;
+                              }
+                              if (isSelected)
+                              {
+                                 ImGui::SetItemDefaultFocus();
+                              }
+                           }
+                           ImGui::EndCombo();
+                        }
+                        return changed;
+                     });
+
+      const bool anySpin = std::ranges::any_of(objectIDs, [this](Object::ID id) {
+         return currentLevel_->GetGameObjectRef(id).GetSprite().GetLightingMaterial().rotationMode
+                == renderer::LightRotationMode::Spin;
+      });
+      const bool anySweep = std::ranges::any_of(objectIDs, [this](Object::ID id) {
+         return currentLevel_->GetGameObjectRef(id).GetSprite().GetLightingMaterial().rotationMode
+                == renderer::LightRotationMode::Sweep;
+      });
+      if (anySpin || anySweep)
+      {
+         renderProperty("Rotation speed", &renderer::LightingMaterial::rotationSpeed,
+                        [](const char* label, float& value) {
+                           return ImGui::DragFloat(label, &value, 1.0f, -720.0f, 720.0f,
+                                                   "%.1f deg/s", ImGuiSliderFlags_AlwaysClamp);
+                        });
+      }
+      if (anySweep)
+      {
+         renderProperty("Sweep angle", &renderer::LightingMaterial::sweepAngle,
+                        [](const char* label, float& value) {
+                           return ImGui::SliderFloat(label, &value, 1.0f, 180.0f, "+/- %.0f deg");
+                        });
+      }
+      if ((anySpin || anySweep) && !anyDynamicEmitter)
+      {
+         renderProperty("Phase offset (s)", &renderer::LightingMaterial::phaseOffset,
+                        [](const char* label, float& value) {
+                           return ImGui::DragFloat(label, &value, 0.1f, -60.0f, 60.0f, "%.2f s",
+                                                   ImGuiSliderFlags_AlwaysClamp);
+                        });
+      }
+   }
+
+   ImGui::Separator();
+
+   renderProperty("Mounted (ignore host)", &renderer::LightingMaterial::ignoreHostOccluder,
+                  [](const char* label, bool& value) { return ImGui::Checkbox(label, &value); });
+   renderProperty("Light elevation", &renderer::LightingMaterial::lightElevation,
+                  [](const char* label, float& value) {
+                     return ImGui::SliderFloat(label, &value, 0.0f, 1.0f, "%.2f");
+                  });
+
+   const bool anyDirectLight = std::ranges::any_of(objectIDs, [this](Object::ID id) {
+      return renderer::UsesDirectLightPass(
+         currentLevel_->GetGameObjectRef(id).GetSprite().GetLightingMaterial());
+   });
+   if (anyDirectLight)
+   {
+      renderProperty("Light radius", &renderer::LightingMaterial::lightRadius,
+                     [](const char* label, float& value) {
+                        return ImGui::DragFloat(label, &value, 5.0f, 10.0f, 4000.0f, "%.0f px",
+                                                ImGuiSliderFlags_AlwaysClamp);
+                     });
+   }
 }
 
 void
@@ -505,7 +710,8 @@ EditorGUI::RenderGameObjectContent()
       RenderSpriteAnimationControls(gameObject);
    }
 
-   if (Object::GetTypeFromID(currentlySelectedGameObject_) == ObjectType::ENEMY)
+   const auto selectedObjType = Object::GetTypeFromID(currentlySelectedGameObject_);
+   if (selectedObjType == ObjectType::ENEMY || selectedObjType == ObjectType::OBJECT)
    {
       auto& baseObject = currentLevel_->GetObjectRef(currentlySelectedGameObject_);
       auto& animatable = dynamic_cast< Animatable& >(baseObject);
@@ -513,7 +719,10 @@ EditorGUI::RenderGameObjectContent()
 
       BlankLine();
 
-      ImGui::SetNextItemOpen(true);
+      if (selectedObjType == ObjectType::ENEMY || animatable.HasAnimation())
+      {
+         ImGui::SetNextItemOpen(true);
+      }
       if (ImGui::CollapsingHeader("Animation"))
       {
          DrawWidget("Type", [&animatable] {

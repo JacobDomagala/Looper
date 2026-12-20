@@ -40,12 +40,13 @@ MeshDeleted(const RenderInfo& renderInfo);
 [[nodiscard]] RenderInfo
 MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
            const TextureIDs& textures_in, const glm::mat4& modelMat, const glm::vec4& color,
-           const LightingMaterial& material = {}, const SpriteSheetFrame& sheetFrame = {});
+           const LightingMaterial& material = {}, const SpriteSheetFrame& sheetFrame = {},
+           float lightTime = 0.0f);
 
 void
 SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& modelMat,
                const glm::vec4& color, const LightingMaterial& material = {},
-               const SpriteSheetFrame& sheetFrame = {});
+               const SpriteSheetFrame& sheetFrame = {}, float lightTime = 0.0f);
 
 void
 SetupVertexBuffer(const int32_t layer);

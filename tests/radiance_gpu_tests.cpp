@@ -1127,6 +1127,288 @@ RunHeightOcclusionTest()
              << ", medium=" << medium.at(nearIdx) << '/' << medium.at(farIdx)
              << ", wall=" << wall.at(nearIdx) << '/' << wall.at(farIdx) << ")\n";
 
+   // 5. Directional cone light test: place a single 60-degree cone emitter at the center.
+   data.numMeshes.at(2) = 1;
+   instances.at(0).model =
+      glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, 0.0f}) * glm::scale(glm::mat4(1.0f), {0.08f, 0.08f, 1.0f});
+   instances.at(0).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+   instances.at(0).emissionOpacity = {10.0f, 10.0f, 10.0f, 0.0f};
+
+   const size_t eastIdx = ((row * layout.width) + static_cast< size_t >(layout.width * 75 / 100)) * 4;
+   const size_t westIdx = ((row * layout.width) + static_cast< size_t >(layout.width * 25 / 100)) * 4;
+   const size_t northIdx =
+      ((static_cast< size_t >(layout.height * 25 / 100) * layout.width) + (layout.width / 2)) * 4;
+
+   // Cone pointing East (0 rad), 60-degree full angle (half-angle = 30 deg), crisp softness
+   PackConeParameters(instances.at(0).model, 0.0f, glm::radians(30.0f), 0.1f);
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto coneEast = render(1);
+   Require(coneEast.at(eastIdx) > 0.1f,
+           "East-pointing cone light must strongly illuminate the East sample");
+   Require(coneEast.at(westIdx) < coneEast.at(eastIdx) * 0.05f,
+           "East-pointing cone light must not illuminate behind the emitter (West)");
+   Require(coneEast.at(northIdx) < coneEast.at(eastIdx) * 0.05f,
+           "60-degree East cone must not illuminate perpendicular direction (North)");
+
+   // Rotate cone 180 degrees to point West (pi rad)
+   PackConeParameters(instances.at(0).model, glm::radians(180.0f), glm::radians(30.0f), 0.1f);
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto coneWest = render(0);
+   Require(coneWest.at(westIdx) > 0.1f,
+           "West-pointing cone light must strongly illuminate the West sample");
+   Require(coneWest.at(eastIdx) < coneWest.at(westIdx) * 0.05f,
+           "West-pointing cone light must not illuminate behind the emitter (East)");
+
+   // Omnidirectional (half-angle = 0) illuminates East and West symmetrically
+   PackConeParameters(instances.at(0).model, 0.0f, 0.0f, 0.0f);
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto omni = render(1);
+   Require(omni.at(eastIdx) > 0.1f && omni.at(westIdx) > 0.1f,
+           "Omnidirectional emitter must illuminate both East and West samples");
+
+   std::cout << "Cone light GPU test passed (east=" << coneEast.at(eastIdx) << '/'
+             << coneEast.at(westIdx) << ", west=" << coneWest.at(westIdx) << '/'
+             << coneWest.at(eastIdx) << ")\n";
+
+   // 6. Hidden light-only emitter (texSamples.x = -1): emits pure untextured light in RC
+   // (ignoring sprite color tint) while drawing zero pixels in the visible pass.
+   data.numMeshes.at(2) = 1;
+   instances.at(0).model =
+      glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, 0.0f})
+      * glm::scale(glm::mat4(1.0f), {0.08f, 0.08f, 1.0f});
+   // Tint sprite red like Editor selection; pure blue hidden emitter must still emit pure blue!
+   instances.at(0).color = {0.6f, 0.0f, 0.0f, 0.8f};
+   instances.at(0).texSamples = {-1.0f, 0.0f, 0.0f, 0.0f};
+   instances.at(0).emissionOpacity = {0.0f, 0.0f, 10.0f, 0.0f};
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto hiddenIrradiance = render(0);
+   Require(hiddenIrradiance.at(eastIdx + 2) > 0.1f && hiddenIrradiance.at(eastIdx) < 1e-3f,
+           "Hidden light-only emitter must emit pure untextured color into Radiance Cascades");
+
+   // Verify the visible sprite pipeline (default.vert + default.frag) culls the hidden emitter.
+   {
+      constexpr auto visFmt = VK_FORMAT_R16G16B16A16_SFLOAT;
+      const auto visImg = Texture::CreateImage(
+         width, height, 1, VK_SAMPLE_COUNT_1_BIT, visFmt, VK_IMAGE_TILING_OPTIMAL,
+         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+      auto* const visView =
+         Texture::CreateImageView(visImg.textureImage_, visFmt, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+
+      VkPipelineLayoutCreateInfo visLayoutInfo = {};
+      visLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+      visLayoutInfo.setLayoutCount = 1;
+      visLayoutInfo.pSetLayouts = &data.descriptorSetLayout;
+      VkPipelineLayout visLayout = VK_NULL_HANDLE;
+      vk_check_error(vkCreatePipelineLayout(Data::vk_device, &visLayoutInfo, nullptr, &visLayout),
+                     "Create hidden emitter visible layout");
+
+      const auto visBinding = Vertex::getBindingDescription();
+      const auto visAttrs = Vertex::getAttributeDescriptions();
+      auto* const visPipeline =
+         GraphicsPipelineBuilder()
+            .SetShaders("vert.spv", "frag.spv")
+            .SetVertexInput(visBinding, visAttrs)
+            .SetTopology(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST)
+            .SetRasterizer(VK_CULL_MODE_NONE, VK_FRONT_FACE_COUNTER_CLOCKWISE)
+            .SetMultisampling(VK_SAMPLE_COUNT_1_BIT)
+            .SetBlendDisabled()
+            .SetColorFormat(visFmt)
+            .SetLayout(visLayout)
+            .Build(Data::vk_device);
+
+      auto visReadback =
+         HostBuffer(static_cast< size_t >(width) * height * 8, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+      auto* const cmd = Command::BeginSingleTimeCommands();
+      Command::TransitionImage(cmd, visImg.textureImage_, VK_IMAGE_LAYOUT_UNDEFINED,
+                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
+                               VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+
+      VkRenderingAttachmentInfo visAttach = {};
+      visAttach.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+      visAttach.imageView = visView;
+      visAttach.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+      visAttach.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+      visAttach.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+      visAttach.clearValue = {};
+
+      const VkRect2D visScissor = {.offset = {.x = 0, .y = 0},
+                                   .extent = {.width = width, .height = height}};
+      const VkViewport visViewport = {.x = 0.0f,
+                                      .y = 0.0f,
+                                      .width = static_cast< float >(width),
+                                      .height = static_cast< float >(height),
+                                      .minDepth = 0.0f,
+                                      .maxDepth = 1.0f};
+      VkRenderingInfo visRenderInfo = {};
+      visRenderInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+      visRenderInfo.renderArea = visScissor;
+      visRenderInfo.layerCount = 1;
+      visRenderInfo.colorAttachmentCount = 1;
+      visRenderInfo.pColorAttachments = &visAttach;
+
+      vkCmdBeginRendering(cmd, &visRenderInfo);
+      vkCmdSetViewport(cmd, 0, 1, &visViewport);
+      vkCmdSetScissor(cmd, 0, 1, &visScissor);
+      vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, visPipeline);
+      vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, visLayout, 0, 1,
+                              &data.descriptorSets.at(0), 0, nullptr);
+      const VkDeviceSize visOffset = 0;
+      vkCmdBindVertexBuffers(cmd, 0, 1, &data.vertexBuffer.at(2).buffer_, &visOffset);
+      vkCmdBindIndexBuffer(cmd, data.indexBuffer.at(2).buffer_, 0, VK_INDEX_TYPE_UINT32);
+      vkCmdDrawIndexed(cmd, 6, 1, 0, 0, 0);
+      vkCmdEndRendering(cmd);
+
+      Command::TransitionImage(cmd, visImg.textureImage_, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                               VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                               VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
+      VkBufferImageCopy visCopy = {};
+      visCopy.imageSubresource = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                                  .mipLevel = 0,
+                                  .baseArrayLayer = 0,
+                                  .layerCount = 1};
+      visCopy.imageExtent = {.width = width, .height = height, .depth = 1};
+      vkCmdCopyImageToBuffer(cmd, visImg.textureImage_, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                             visReadback.buffer_, 1, &visCopy);
+      Command::EndSingleTimeCommands(cmd);
+
+      const auto* visPixels = static_cast< const uint16_t* >(visReadback.mappedMemory_);
+      const size_t centerPixel =
+         ((static_cast< size_t >(height / 2) * width) + (width / 2)) * 4;
+      Require(glm::unpackHalf1x16(visPixels[centerPixel + 3]) == 0.0f
+                 && glm::unpackHalf1x16(visPixels[centerPixel + 2]) == 0.0f,
+              "Hidden light-only emitter must draw zero pixels in the visible sprite pass");
+
+      visReadback.Destroy();
+      vkDestroyPipeline(Data::vk_device, visPipeline, nullptr);
+      vkDestroyPipelineLayout(Data::vk_device, visLayout, nullptr);
+      vkDestroyImageView(Data::vk_device, visView, nullptr);
+      vmaDestroyImage(Data::vk_hAllocator, visImg.textureImage_, visImg.allocation_);
+   }
+
+   std::cout << "Hidden light-only emitter GPU test passed (blue="
+             << hiddenIrradiance.at(eastIdx + 2) << ")\n";
+
+   // 7. Mounted (host-exit skip) & elevated direct light pass GPU tests:
+   // Place an opaque cop car (opacity = 1.0) at x = -0.25 NDC and a separate building wall at
+   // x = +0.25 NDC. A roof siren mounted inside the cop car must illuminate the street right
+   // outside the car while still casting shadows behind the building wall, AND the cop car must
+   // still block external ground-level lights.
+   {
+      data.viewMat = glm::mat4(1.0f);
+      data.projMat = glm::mat4(1.0f);
+      data.numMeshes.at(2) = 2;
+      // Instance 0: opaque cop car body at x = -0.25 NDC (width 0.16, height 0.30)
+      instances.at(0).model =
+         glm::translate(glm::mat4(1.0f), {-0.25f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.16f, 0.30f, 1.0f});
+      instances.at(0).color = {1.0f, 1.0f, 1.0f, 1.0f};
+      instances.at(0).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(0).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+
+      // Instance 1: separate opaque building wall at x = +0.25 NDC (width 0.08, height 0.80)
+      instances.at(1).model =
+         glm::translate(glm::mat4(1.0f), {0.25f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.08f, 0.80f, 1.0f});
+      instances.at(1).color = {1.0f, 1.0f, 1.0f, 1.0f};
+      instances.at(1).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+
+      const size_t streetMidIdx = ((row * layout.width) + (layout.width / 2)) * 4;
+      const size_t behindWallIdx =
+         ((row * layout.width) + static_cast< size_t >(layout.width * 78 / 100)) * 4;
+      const size_t leftOfCarIdx =
+         ((row * layout.width) + static_cast< size_t >(layout.width * 22 / 100)) * 4;
+
+      // 7a. Mounted red siren inside the opaque cop car (-0.25, 0.0)
+      data.directLights.clear();
+      data.directLights[0] = {
+         .worldPos = {-0.25f, 0.0f},
+         .worldRadius = 1.5f,
+         .elevation = 0.0f,
+         .color = {12.0f, 0.0f, 0.0f},
+         .ignoreHostOccluder = true,
+         .worldConeDir = {1.0f, 0.0f},
+         .cosOuter = -2.0f,
+         .cosInner = -2.0f,
+      };
+      const auto mounted = render(1);
+      Require(mounted.at(streetMidIdx) > 0.3f && mounted.at(leftOfCarIdx) > 0.3f,
+              "Mounted roof siren must exit host cop car and illuminate surrounding street");
+      Require(mounted.at(behindWallIdx) < 0.05f,
+              "Mounted roof siren must still be blocked by separate walls/buildings");
+
+      // Verify 45-degree diagonal directions around the host cop car (no corner-graze shadow spikes)
+      const auto carPxX = static_cast< std::ptrdiff_t >(layout.width * 375U / 1000U);
+      const auto carPxY = static_cast< std::ptrdiff_t >(layout.height / 2U);
+      constexpr std::array< std::pair< std::ptrdiff_t, std::ptrdiff_t >, 4 > diagOffsets = {{
+         {18, 18},
+         {18, -18},
+         {-18, 18},
+         {-18, -18},
+      }};
+      for (const auto& [dx, dy] : diagOffsets)
+      {
+         const auto sx = static_cast< size_t >(carPxX + dx);
+         const auto sy = static_cast< size_t >(carPxY + dy);
+         const size_t diagIdx = ((sy * layout.width) + sx) * 4U;
+         Require(mounted.at(diagIdx) > 0.3f,
+                 "Mounted siren must not cast diagonal corner-graze shadow spikes from host car");
+      }
+
+      // 7b. Elevated light at (0.0, 0.0) with elevation = 0.70:
+      // Instance 0 = medium prop (height 0.52 -> occlusionHeight ~0.43 < 0.70) at x = -0.25
+      // Instance 1 = tall wall (height 0.85 -> occlusionHeight 1.0 > 0.70) at x = +0.25
+      instances.at(0).texSamples.z = PackOptionalTextureIDs(-1, 2);
+      instances.at(0).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.85f};
+      instances.at(1).texSamples.z = PackOptionalTextureIDs(-1, 3);
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.85f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+
+      data.directLights.clear();
+      data.directLights[0] = {
+         .worldPos = {0.0f, 0.0f},
+         .worldRadius = 1.5f,
+         .elevation = 0.70f,
+         .color = {0.0f, 12.0f, 0.0f},
+         .ignoreHostOccluder = false,
+         .worldConeDir = {1.0f, 0.0f},
+         .cosOuter = -2.0f,
+         .cosInner = -2.0f,
+      };
+      const auto elevated = render(0);
+      Require(elevated.at(leftOfCarIdx + 1) > 0.25f,
+              "Elevated light must shine over shorter medium props");
+      Require(elevated.at(behindWallIdx + 1) < 0.05f,
+              "Elevated light must still be blocked by taller walls");
+
+      // 7c. Verify the opaque cop car still blocks external ground-level lights
+      data.directLights.clear();
+      instances.at(0).model =
+         glm::translate(glm::mat4(1.0f), {-0.75f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.08f, 0.08f, 1.0f});
+      instances.at(0).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(0).emissionOpacity = {10.0f, 10.0f, 10.0f, 0.0f};
+      instances.at(1).model =
+         glm::translate(glm::mat4(1.0f), {-0.25f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.16f, 0.60f, 1.0f});
+      instances.at(1).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      const auto externalBlocked = render(1);
+      Require(externalBlocked.at(streetMidIdx) < 0.05f,
+              "Opaque cop car must still block external ground-level lights");
+
+      std::cout << "Mounted & elevated direct light GPU test passed (mountedStreet="
+                << mounted.at(streetMidIdx) << ", behindWall=" << mounted.at(behindWallIdx)
+                << ", elevatedOverProp=" << elevated.at(leftOfCarIdx + 1)
+                << ", elevatedBehindWall=" << elevated.at(behindWallIdx + 1) << ")\n";
+   }
+
    readback.Destroy();
    vkDestroyDescriptorPool(Data::vk_device, data.descriptorPool, nullptr);
    data.radianceCascades.Destroy();

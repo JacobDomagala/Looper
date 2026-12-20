@@ -43,6 +43,7 @@ layout(location = 0) out VS_OUT
     flat int fHeightSampl;
     flat vec4 fEmissionOpacity;
     flat float fReceivesLight;
+    flat vec4 fConeData; // captureConeDir.xy, coneHalfAngleRad, coneSoftness
 } vs_out;
 
 void main()
@@ -54,6 +55,13 @@ void main()
     float receivesLight = emissionOpacity.a >= 0.0 ? 1.0 : 0.0;
     if (receivesLight < 0.5)
         emissionOpacity.a = -emissionOpacity.a - 1.0;
+
+    // Emitters handled by the direct elevated/mounted pass encode modelMat[2][3] < -0.5 so
+    // they do not double-emit into Radiance Cascades (while still keeping their opacity blocker).
+    if (cur.modelMat[2][3] < -0.5)
+    {
+        emissionOpacity.rgb = vec3(0.0);
+    }
 
     bool hasEmission = any(greaterThan(emissionOpacity.rgb, vec3(0.0)));
     // Cull non-emitting, non-blocking, or invisible sprites before rasterization.
@@ -96,7 +104,28 @@ void main()
     uint packedExtraMaps = uint(max(cur.texSamples.z, 0.0) + 0.5);
     vs_out.fHeightSampl = int((packedExtraMaps >> 12u) & 0xFFFu);
 
-    mat4 mvp = ubo.u_viewProjMat * cur.modelMat;
+    mat4 modelMat = cur.modelMat;
+    vec3 coneParams = vec3(modelMat[0][3], modelMat[1][3], modelMat[2][3]);
+    modelMat[0][3] = 0.0;
+    modelMat[1][3] = 0.0;
+    modelMat[2][3] = 0.0;
+
+    if (hasEmission && coneParams.y > 0.001)
+    {
+        vec2 basisX = length(modelMat[0].xy) > 1e-6 ? normalize(modelMat[0].xy) : vec2(1.0, 0.0);
+        vec2 basisY = length(modelMat[1].xy) > 1e-6 ? normalize(modelMat[1].xy) : vec2(0.0, 1.0);
+        vec2 worldConeDir = basisX * cos(coneParams.x) + basisY * sin(coneParams.x);
+        vec2 clipConeDir = (ubo.u_viewProjMat * vec4(worldConeDir, 0.0, 0.0)).xy;
+        vec2 pixelConeDir = clipConeDir * max(capture.lightingExtent.xy, vec2(1.0));
+        vec2 captureConeDir = length(pixelConeDir) > 1e-6 ? normalize(pixelConeDir) : vec2(1.0, 0.0);
+        vs_out.fConeData = vec4(captureConeDir, coneParams.y, coneParams.z);
+    }
+    else
+    {
+        vs_out.fConeData = vec4(1.0, 0.0, 0.0, 0.0);
+    }
+
+    mat4 mvp = ubo.u_viewProjMat * modelMat;
     float coverageScale = max(ubo.u_lighting.w, 1.0);
     vec3 localPos = a_position;
 
@@ -125,7 +154,7 @@ void main()
 
     if (capture.prevCapture.w > 0.001)
     {
-        vec4 prevClip = capture.prevViewProj * (cur.modelMat * vec4(a_position, 1.0));
+        vec4 prevClip = capture.prevViewProj * (modelMat * vec4(a_position, 1.0));
         float prevW = max(abs(prevClip.w), 1e-6);
         vs_out.fPrevLightUV = (prevClip.xy / prevW) / (2.0 * max(capture.prevCapture.x, 1.0))
                               + 0.5 + capture.prevCapture.yz;

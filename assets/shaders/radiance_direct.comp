@@ -1,0 +1,253 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0) uniform sampler2D scene;
+layout(set = 0, binding = 1) uniform sampler2D distanceField;
+layout(set = 0, binding = 2) uniform sampler2D heightField;
+layout(rgba16f, set = 0, binding = 3) uniform image2D irradiance;
+layout(rgba16f, set = 0, binding = 4) uniform image2D irradianceDirX;
+layout(rgba16f, set = 0, binding = 5) uniform image2D irradianceDirY;
+
+struct DirectLight
+{
+    vec4 posRadiusElev; // xy: capture pixel pos, z: capture pixel radius, w: elevation [0..1]
+    vec4 colorFlags;    // rgb: linear radiance, w: > 0.5 => ignoreHostOccluder
+    vec4 coneDirCos;    // xy: capture pixel unit dir, z: cosOuter (< -1.5 = omni), w: cosInner
+};
+
+layout(std430, set = 0, binding = 6) readonly buffer DirectLightsBlock
+{
+    uint lightCount;
+    uint pad0;
+    uint pad1;
+    uint pad2;
+    DirectLight lights[];
+} directLights;
+
+layout(push_constant) uniform DirectLightPush
+{
+    ivec2 extent;
+    int lightCount;
+    int pad;
+} params;
+
+float traceDirectVisibility(vec2 lightPos, float dist, vec2 dir, float elevation, bool ignoreHost)
+{
+    if (dist < 1.5 || elevation >= 0.999)
+        return 1.0;
+
+    vec2 extentF = vec2(params.extent);
+    vec2 safeDir = mix(dir, vec2(1e-8), lessThan(abs(dir), vec2(1e-8)));
+    vec2 invDir = 1.0 / safeDir;
+
+    vec2 t0 = -lightPos * invDir;
+    vec2 t1 = (extentF - lightPos) * invDir;
+    vec2 tMin = min(t0, t1);
+    vec2 tMaxBox = max(t0, t1);
+    float boxEnter = max(tMin.x, tMin.y);
+    float boxExit = min(tMaxBox.x, tMaxBox.y);
+    if (boxExit <= max(0.0, boxEnter) || boxEnter >= dist)
+        return 1.0;
+
+    float t = max(0.0, boxEnter);
+    // Stop slightly before the target pixel so the lit surface does not self-shadow.
+    float tEnd = min(max(dist - 1.5, 0.0), boxExit);
+    if (t >= tEnd)
+        return 1.0;
+
+    ivec2 stepDir = ivec2(dir.x >= 0.0 ? 1 : -1, dir.y >= 0.0 ? 1 : -1);
+    vec2 boundaryOffset = vec2(stepDir.x > 0 ? 1.0 : 0.0, stepDir.y > 0 ? 1.0 : 0.0);
+    vec2 tDelta = abs(invDir);
+
+    vec2 entryPos = lightPos + dir * min(t + 1e-4, 0.5 * (t + tEnd));
+    ivec2 cell = clamp(ivec2(floor(entryPos)), ivec2(0), params.extent - 1);
+    vec2 tMax = vec2(0.0);
+    bool ddaActive = false;
+
+    // Host-exit skip: when mounted on/inside an occluder (e.g., cop car roof), skip the
+    // contiguous occluder the ray starts inside until it traverses continuous open air.
+    bool exitingHost = false;
+    float openAirDist = 0.0;
+    const float MIN_EXIT_OPEN_AIR = 1.5;
+    if (ignoreHost)
+    {
+        ivec2 lightCell = clamp(ivec2(floor(lightPos)), ivec2(0), params.extent - 1);
+        bool centerOpaque = texelFetch(scene, lightCell, 0).a > 0.001;
+        bool horizBracket =
+            texelFetch(scene, clamp(lightCell + ivec2(-1, 0), ivec2(0), params.extent - 1), 0).a > 0.001 &&
+            texelFetch(scene, clamp(lightCell + ivec2(1, 0), ivec2(0), params.extent - 1), 0).a > 0.001;
+        bool vertBracket =
+            texelFetch(scene, clamp(lightCell + ivec2(0, -1), ivec2(0), params.extent - 1), 0).a > 0.001 &&
+            texelFetch(scene, clamp(lightCell + ivec2(0, 1), ivec2(0), params.extent - 1), 0).a > 0.001;
+        exitingHost = centerOpaque || horizBracket || vertBracket;
+    }
+
+    float transmittance = 1.0;
+    int maxSteps = 2048;
+    while (t < tEnd && transmittance > 0.002 && maxSteps-- > 0)
+    {
+        if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, params.extent)))
+            break;
+
+        float sdfDist = texelFetch(distanceField, cell, 0).r;
+        if (sdfDist > 60000.0)
+            break;
+
+        if (!exitingHost && sdfDist > 2.5)
+        {
+            float jump = sdfDist * 0.92 - 1.5;
+            if (jump > 1.0)
+            {
+                t += jump;
+                if (t >= tEnd)
+                    break;
+                vec2 jumpedPos = lightPos + dir * min(t + 1e-4, 0.5 * (t + tEnd));
+                cell = ivec2(floor(jumpedPos));
+                ddaActive = false;
+                continue;
+            }
+        }
+
+        if (!ddaActive)
+        {
+            tMax = max((vec2(cell) + boundaryOffset - lightPos) * invDir, vec2(t));
+            ddaActive = true;
+        }
+
+        float tNext = min(min(tMax.x, tMax.y), tEnd);
+        float dt = max(tNext - t, 0.0);
+
+        // Query opacity independent of dt so zero-length corner grazes (tMax.x == tMax.y)
+        // never falsely treat an interior solid cell as open air.
+        bool cellOpaque = false;
+        float cellAlpha = 0.0;
+        float cellHeight = 0.0;
+        if (sdfDist <= 0.5 || exitingHost)
+        {
+            cellAlpha = texelFetch(scene, cell, 0).a;
+            if (cellAlpha > 0.001)
+            {
+                cellHeight = texelFetch(heightField, cell, 0).r;
+                cellOpaque = true;
+            }
+        }
+
+        if (exitingHost)
+        {
+            if (cellOpaque)
+            {
+                openAirDist = 0.0;
+            }
+            else
+            {
+                openAirDist += dt;
+                if (openAirDist >= MIN_EXIT_OPEN_AIR)
+                {
+                    exitingHost = false;
+                }
+            }
+        }
+        else if (cellOpaque && dt > 1e-5)
+        {
+            float heightMask = elevation <= 0.001
+                                   ? 1.0
+                                   : smoothstep(elevation - 0.03, elevation + 0.03, cellHeight);
+            float effAlpha = cellAlpha * heightMask;
+            if (effAlpha >= 0.999)
+                return 0.0;
+            if (effAlpha > 0.001)
+            {
+                transmittance *= pow(max(1.0 - effAlpha, 0.0), dt);
+            }
+        }
+
+        t = tNext;
+        if (tMax.x < tMax.y)
+        {
+            tMax.x += tDelta.x;
+            cell.x += stepDir.x;
+        }
+        else
+        {
+            tMax.y += tDelta.y;
+            cell.y += stepDir.y;
+        }
+    }
+
+    return transmittance;
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(pixel, params.extent)))
+        return;
+
+    int count = min(params.lightCount, int(directLights.lightCount));
+    if (count <= 0)
+        return;
+
+    vec2 pixelPos = vec2(pixel) + 0.5;
+    vec3 addE0 = vec3(0.0);
+    vec3 addEx = vec3(0.0);
+    vec3 addEy = vec3(0.0);
+    const float invSqrt2 = 0.70710678118;
+
+    for (int i = 0; i < count; ++i)
+    {
+        DirectLight light = directLights.lights[i];
+        vec2 lightPos = light.posRadiusElev.xy;
+        float radius = light.posRadiusElev.z;
+        if (radius <= 0.5)
+            continue;
+
+        vec2 toPixel = pixelPos - lightPos;
+        float dist = length(toPixel);
+        if (dist >= radius)
+            continue;
+
+        vec2 dir = dist > 1e-4 ? (toPixel / dist) : vec2(1.0, 0.0);
+
+        float coneMask = 1.0;
+        if (light.coneDirCos.z > -1.5 && dist > 1.0)
+        {
+            float alignment = dot(dir, light.coneDirCos.xy);
+            coneMask = smoothstep(light.coneDirCos.z,
+                                  max(light.coneDirCos.w, light.coneDirCos.z + 1e-4),
+                                  alignment);
+            if (coneMask <= 1e-4)
+                continue;
+        }
+
+        float normDist = clamp(dist / radius, 0.0, 1.0);
+        float window = 1.0 - normDist * normDist;
+        window *= window;
+        float coreFalloff = 1.0 / (1.0 + dist / max(radius * 0.12, 2.0));
+        float atten = 0.45 * coreFalloff * window * coneMask;
+        if (atten <= 1e-4)
+            continue;
+
+        float elevation = light.posRadiusElev.w;
+        bool ignoreHost = light.colorFlags.w > 0.5;
+        float vis = traceDirectVisibility(lightPos, dist, dir, elevation, ignoreHost);
+        if (vis <= 1e-4)
+            continue;
+
+        vec3 contrib = light.colorFlags.rgb * (atten * vis);
+        addE0 += contrib;
+        // Normal-map L1 direction points from shaded pixel -> light (-dir).
+        addEx += contrib * (invSqrt2 * (-dir.x));
+        addEy += contrib * (invSqrt2 * (-dir.y));
+    }
+
+    if (any(greaterThan(addE0, vec3(0.0))))
+    {
+        vec4 e0 = imageLoad(irradiance, pixel);
+        vec4 ex = imageLoad(irradianceDirX, pixel);
+        vec4 ey = imageLoad(irradianceDirY, pixel);
+        imageStore(irradiance, pixel, vec4(e0.rgb + addE0, e0.a));
+        imageStore(irradianceDirX, pixel, vec4(ex.rgb + addEx, ex.a));
+        imageStore(irradianceDirY, pixel, vec4(ey.rgb + addEy, ey.a));
+    }
+}
