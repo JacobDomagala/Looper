@@ -634,6 +634,79 @@ Level::AddGameObject(ObjectType objectType, const glm::vec2& position)
    return newObject;
 }
 
+Object::ID
+Level::AddGameObjectWithID(ObjectType objectType, const glm::vec2& position, Object::ID forcedID)
+{
+   if (forcedID == Object::INVALID_ID)
+   {
+      return AddGameObject(objectType, position);
+   }
+
+   const auto defaultSize = glm::ivec2(128, 128);
+   const auto defaultTexture = std::string("Default128.png");
+
+   switch (objectType)
+   {
+      case ObjectType::ENEMY: {
+         auto& newEnemy = enemies_.emplace_back();
+         newEnemy.Setup(contextPointer_, position, defaultSize, defaultTexture,
+                        std::vector< AnimationPoint >{}, Animatable::ANIMATION_TYPE::REVERSABLE,
+                        false);
+         newEnemy.SetID(forcedID);
+         newEnemy.GetStartAnimationPoint().m_parent = forcedID;
+         newEnemy.SyncCollision();
+         return forcedID;
+      }
+
+      case ObjectType::PLAYER: {
+         if (player_.GetID() == Object::INVALID_ID)
+         {
+            player_.Setup(contextPointer_, glm::vec3{position, 0.0f}, defaultSize, defaultTexture);
+            player_.SetID(forcedID);
+            player_.GetStartAnimationPoint().m_parent = forcedID;
+            player_.SyncCollision();
+         }
+         return player_.GetID();
+      }
+
+      case ObjectType::OBJECT: {
+         auto& newObj = objects_.emplace_back();
+         newObj.Setup(contextPointer_, position, defaultSize, defaultTexture, ObjectType::OBJECT, 2,
+                      false);
+         newObj.SetID(forcedID);
+         newObj.GetStartAnimationPoint().m_parent = forcedID;
+         objectToIdx_[forcedID] = objects_.size() - 1;
+         newObj.SyncCollision();
+         return forcedID;
+      }
+
+      default: {
+         return Object::INVALID_ID;
+      }
+   }
+}
+
+bool
+Level::HasObject(Object::ID id) const
+{
+   switch (Object::GetTypeFromID(id))
+   {
+      case ObjectType::OBJECT: {
+         return objectToIdx_.contains(id);
+      }
+      case ObjectType::ENEMY: {
+         return std::ranges::any_of(enemies_,
+                                    [id](const auto& enemy) { return enemy.GetID() == id; });
+      }
+      case ObjectType::PLAYER: {
+         return player_.GetID() == id;
+      }
+      default: {
+         return false;
+      }
+   }
+}
+
 std::vector< Tile >
 Level::GameObjectMoved(const std::array< glm::vec2, 4 >& box,
                        const std::vector< Tile >& currentTiles, Object::ID objectID,
