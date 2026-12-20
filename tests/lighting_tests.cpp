@@ -282,6 +282,11 @@ try
       dynamicMat.rotationMode = LightRotationMode::Sweep;
       dynamicMat.rotationSpeed = 60.0f;
       dynamicMat.sweepAngle = 50.0f;
+      dynamicMat.lightElevation = 0.65f;
+      dynamicMat.lightRadius = 500.0f;
+      dynamicMat.ignoreHostOccluder = true;
+      Require(UsesDirectLightPass(dynamicMat),
+              "Mounted/elevated emitting material must report UsesDirectLightPass == true");
 
       const auto restoredDynamic = ReadLightingMaterial(WriteLightingMaterial(dynamicMat));
       Require(restoredDynamic.hideSprite == dynamicMat.hideSprite
@@ -296,7 +301,10 @@ try
                  && restoredDynamic.coneDirection == dynamicMat.coneDirection
                  && restoredDynamic.rotationMode == LightRotationMode::Sweep
                  && restoredDynamic.rotationSpeed == dynamicMat.rotationSpeed
-                 && restoredDynamic.sweepAngle == dynamicMat.sweepAngle,
+                 && restoredDynamic.sweepAngle == dynamicMat.sweepAngle
+                 && restoredDynamic.lightElevation == dynamicMat.lightElevation
+                 && restoredDynamic.lightRadius == dynamicMat.lightRadius
+                 && restoredDynamic.ignoreHostOccluder == dynamicMat.ignoreHostOccluder,
               "Extended LightingMaterial emitter/cone/rotation fields must round-trip through JSON");
 
       const auto legacyLoaded = ReadLightingMaterial({
@@ -305,7 +313,9 @@ try
          {"opacity", 0.0f},
          {"receives_light", true},
       });
-      Require(!legacyLoaded.hideSprite && legacyLoaded.emitterMode == LightEmitterMode::Static
+      Require(!legacyLoaded.hideSprite && !UsesDirectLightPass(legacyLoaded)
+                 && legacyLoaded.lightElevation == 0.0f && !legacyLoaded.ignoreHostOccluder
+                 && legacyLoaded.emitterMode == LightEmitterMode::Static
                  && !HasCone(legacyLoaded)
                  && legacyLoaded.rotationMode == LightRotationMode::None,
               "Legacy lighting JSON must default to visible static omnidirectional emitter");

@@ -1292,6 +1292,105 @@ RunHeightOcclusionTest()
    std::cout << "Hidden light-only emitter GPU test passed (blue="
              << hiddenIrradiance.at(eastIdx + 2) << ")\n";
 
+   // 7. Mounted (host-exit skip) & elevated direct light pass GPU tests:
+   // Place an opaque cop car (opacity = 1.0) at x = -0.25 NDC and a separate building wall at
+   // x = +0.25 NDC. A roof siren mounted inside the cop car must illuminate the street right
+   // outside the car while still casting shadows behind the building wall, AND the cop car must
+   // still block external ground-level lights.
+   {
+      data.viewMat = glm::mat4(1.0f);
+      data.projMat = glm::mat4(1.0f);
+      data.numMeshes.at(2) = 2;
+      // Instance 0: opaque cop car body at x = -0.25 NDC (width 0.16, height 0.30)
+      instances.at(0).model =
+         glm::translate(glm::mat4(1.0f), {-0.25f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.16f, 0.30f, 1.0f});
+      instances.at(0).color = {1.0f, 1.0f, 1.0f, 1.0f};
+      instances.at(0).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(0).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+
+      // Instance 1: separate opaque building wall at x = +0.25 NDC (width 0.08, height 0.80)
+      instances.at(1).model =
+         glm::translate(glm::mat4(1.0f), {0.25f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.08f, 0.80f, 1.0f});
+      instances.at(1).color = {1.0f, 1.0f, 1.0f, 1.0f};
+      instances.at(1).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+
+      const size_t streetMidIdx = ((row * layout.width) + (layout.width / 2)) * 4;
+      const size_t behindWallIdx =
+         ((row * layout.width) + static_cast< size_t >(layout.width * 78 / 100)) * 4;
+      const size_t leftOfCarIdx =
+         ((row * layout.width) + static_cast< size_t >(layout.width * 22 / 100)) * 4;
+
+      // 7a. Mounted red siren inside the opaque cop car (-0.25, 0.0)
+      data.directLights.clear();
+      data.directLights[0] = {
+         .worldPos = {-0.25f, 0.0f},
+         .worldRadius = 1.5f,
+         .elevation = 0.0f,
+         .color = {12.0f, 0.0f, 0.0f},
+         .ignoreHostOccluder = true,
+         .worldConeDir = {1.0f, 0.0f},
+         .cosOuter = -2.0f,
+         .cosInner = -2.0f,
+      };
+      const auto mounted = render(1);
+      Require(mounted.at(streetMidIdx) > 0.3f && mounted.at(leftOfCarIdx) > 0.3f,
+              "Mounted roof siren must exit host cop car and illuminate surrounding street");
+      Require(mounted.at(behindWallIdx) < 0.05f,
+              "Mounted roof siren must still be blocked by separate walls/buildings");
+
+      // 7b. Elevated light at (0.0, 0.0) with elevation = 0.70:
+      // Instance 0 = medium prop (height 0.52 -> occlusionHeight ~0.43 < 0.70) at x = -0.25
+      // Instance 1 = tall wall (height 0.85 -> occlusionHeight 1.0 > 0.70) at x = +0.25
+      instances.at(0).texSamples.z = PackOptionalTextureIDs(-1, 2);
+      instances.at(0).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.85f};
+      instances.at(1).texSamples.z = PackOptionalTextureIDs(-1, 3);
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.85f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+
+      data.directLights.clear();
+      data.directLights[0] = {
+         .worldPos = {0.0f, 0.0f},
+         .worldRadius = 1.5f,
+         .elevation = 0.70f,
+         .color = {0.0f, 12.0f, 0.0f},
+         .ignoreHostOccluder = false,
+         .worldConeDir = {1.0f, 0.0f},
+         .cosOuter = -2.0f,
+         .cosInner = -2.0f,
+      };
+      const auto elevated = render(0);
+      Require(elevated.at(leftOfCarIdx + 1) > 0.25f,
+              "Elevated light must shine over shorter medium props");
+      Require(elevated.at(behindWallIdx + 1) < 0.05f,
+              "Elevated light must still be blocked by taller walls");
+
+      // 7c. Verify the opaque cop car still blocks external ground-level lights
+      data.directLights.clear();
+      instances.at(0).model =
+         glm::translate(glm::mat4(1.0f), {-0.75f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.08f, 0.08f, 1.0f});
+      instances.at(0).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(0).emissionOpacity = {10.0f, 10.0f, 10.0f, 0.0f};
+      instances.at(1).model =
+         glm::translate(glm::mat4(1.0f), {-0.25f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.16f, 0.60f, 1.0f});
+      instances.at(1).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      const auto externalBlocked = render(1);
+      Require(externalBlocked.at(streetMidIdx) < 0.05f,
+              "Opaque cop car must still block external ground-level lights");
+
+      std::cout << "Mounted & elevated direct light GPU test passed (mountedStreet="
+                << mounted.at(streetMidIdx) << ", behindWall=" << mounted.at(behindWallIdx)
+                << ", elevatedOverProp=" << elevated.at(leftOfCarIdx + 1)
+                << ", elevatedBehindWall=" << elevated.at(behindWallIdx + 1) << ")\n";
+   }
+
    readback.Destroy();
    vkDestroyDescriptorPool(Data::vk_device, data.descriptorPool, nullptr);
    data.radianceCascades.Destroy();
