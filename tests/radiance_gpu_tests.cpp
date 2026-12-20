@@ -1343,18 +1343,19 @@ RunHeightOcclusionTest()
               "Mounted roof siren must still be blocked by separate walls/buildings");
 
       // Verify 45-degree diagonal directions around the host cop car (no corner-graze shadow spikes)
-      const size_t carPxX = static_cast< size_t >(layout.width * 375 / 1000);
-      const size_t carPxY = layout.height / 2;
-      for (const auto [dx, dy] : {
-              std::pair< int, int >{18, 18},
-              std::pair< int, int >{18, -18},
-              std::pair< int, int >{-18, 18},
-              std::pair< int, int >{-18, -18},
-           })
+      const auto carPxX = static_cast< std::ptrdiff_t >(layout.width * 375U / 1000U);
+      const auto carPxY = static_cast< std::ptrdiff_t >(layout.height / 2U);
+      constexpr std::array< std::pair< std::ptrdiff_t, std::ptrdiff_t >, 4 > diagOffsets = {{
+         {18, 18},
+         {18, -18},
+         {-18, 18},
+         {-18, -18},
+      }};
+      for (const auto& [dx, dy] : diagOffsets)
       {
-         const auto sx = static_cast< size_t >(static_cast< int >(carPxX) + dx);
-         const auto sy = static_cast< size_t >(static_cast< int >(carPxY) + dy);
-         const size_t diagIdx = ((sy * layout.width) + sx) * 4;
+         const auto sx = static_cast< size_t >(carPxX + dx);
+         const auto sy = static_cast< size_t >(carPxY + dy);
+         const size_t diagIdx = ((sy * layout.width) + sx) * 4U;
          Require(mounted.at(diagIdx) > 0.3f,
                  "Mounted siren must not cast diagonal corner-graze shadow spikes from host car");
       }
