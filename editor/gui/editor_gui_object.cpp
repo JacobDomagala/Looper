@@ -482,6 +482,28 @@ EditorGUI::RenderLightingControls(std::span< const Object::ID > objectIDs)
                         });
       }
    }
+
+   ImGui::Separator();
+
+   renderProperty("Mounted (ignore host)", &renderer::LightingMaterial::ignoreHostOccluder,
+                  [](const char* label, bool& value) { return ImGui::Checkbox(label, &value); });
+   renderProperty("Light elevation", &renderer::LightingMaterial::lightElevation,
+                  [](const char* label, float& value) {
+                     return ImGui::SliderFloat(label, &value, 0.0f, 1.0f, "%.2f");
+                  });
+
+   const bool anyDirectLight = std::ranges::any_of(objectIDs, [this](Object::ID id) {
+      return renderer::UsesDirectLightPass(
+         currentLevel_->GetGameObjectRef(id).GetSprite().GetLightingMaterial());
+   });
+   if (anyDirectLight)
+   {
+      renderProperty("Light radius", &renderer::LightingMaterial::lightRadius,
+                     [](const char* label, float& value) {
+                        return ImGui::DragFloat(label, &value, 5.0f, 10.0f, 4000.0f, "%.0f px",
+                                                ImGuiSliderFlags_AlwaysClamp);
+                     });
+   }
 }
 
 void
