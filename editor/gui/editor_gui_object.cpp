@@ -170,6 +170,12 @@ EditorGUI::RenderGroupSelectModifications()
                         [item, this] {
                            const auto newLayer = std::stoi(item);
                            const auto& gameObjects = parent_.GetSelectedObjects();
+                           std::vector< ObjectSnapshot > before;
+                           before.reserve(gameObjects.size());
+                           for (auto const object : gameObjects)
+                           {
+                              before.push_back(CaptureObjectSnapshot(object));
+                           }
                            for (auto const object : gameObjects)
                            {
                               parent_.GetLevel()
@@ -184,6 +190,7 @@ EditorGUI::RenderGroupSelectModifications()
                            }
 
                            commonRenderLayer_ = {true, newLayer};
+                           RecordObjectEdit(std::move(before), gameObjects, "Change Render Layer");
                         });
                   }
                }
@@ -210,6 +217,12 @@ EditorGUI::RenderGroupSelectModifications()
             {
                parent_.AddToWorkQueue([this] {
                   const auto& gameObjects = parent_.GetSelectedObjects();
+                  std::vector< ObjectSnapshot > before;
+                  before.reserve(gameObjects.size());
+                  for (auto const object : gameObjects)
+                  {
+                     before.push_back(CaptureObjectSnapshot(object));
+                  }
                   for (auto const object : gameObjects)
                   {
                      parent_.GetLevel().GetGameObjectRef(object).SetHasCollision(
@@ -223,6 +236,7 @@ EditorGUI::RenderGroupSelectModifications()
                   commonCollision_.first = true;
 
                   parent_.GetLevel().UpdateCollisionTexture();
+                  RecordObjectEdit(std::move(before), gameObjects, "Toggle Collision");
                });
             }
          },
@@ -275,6 +289,7 @@ EditorGUI::RenderLightingControls(std::span< const Object::ID > objectIDs)
       ImGui::PopItemFlag();
       if (changed)
       {
+         BeginWidgetEdit(objectIDs, fmt::format("Edit {}", name), ImGui::GetItemID());
          for (const auto id : objectIDs)
          {
             auto& sprite = currentLevel_->GetGameObjectRef(id).GetSprite();
@@ -282,6 +297,11 @@ EditorGUI::RenderLightingControls(std::span< const Object::ID > objectIDs)
             material.*member = value;
             sprite.SetLightingMaterial(material);
          }
+         FinishWidgetEditIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
       }
    };
 
@@ -525,11 +545,18 @@ EditorGUI::RenderGameObjectContent()
          name.resize(nameLength);
          if (ImGui::InputText("##Name", name.data(), nameLength))
          {
+            BeginWidgetEdit({&currentlySelectedGameObject_, 1}, "Rename Object",
+                            ImGui::GetItemID());
             gameObject.SetName(name);
             objectsInfo_[currentlySelectedGameObject_].description =
                fmt::format("[{}] {} ({:.2f}, {:.2f})", gameObject.GetTypeString().c_str(),
                            gameObject.GetName().c_str(), gameObject.GetPosition().x,
                            gameObject.GetPosition().y);
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
          }
       });
 
@@ -549,7 +576,7 @@ EditorGUI::RenderGameObjectContent()
                      }
                      else
                      {
-                        gameObject.editorGroup_ = group;
+                        UpdateGroupForSelection(group);
                      }
                   }
                }
@@ -569,15 +596,26 @@ EditorGUI::RenderGameObjectContent()
                {
                   if (ImGui::Selectable(item.c_str()))
                   {
-                     parent_.AddToWorkQueue([&gameObject, item, this] {
+                     const auto objectID = currentlySelectedGameObject_;
+                     parent_.AddToWorkQueue([objectID, item, this] {
+                        if (!currentLevel_ || !currentLevel_->HasObject(objectID))
+                        {
+                           return;
+                        }
+                        const auto before = CaptureObjectSnapshot(objectID);
                         const auto newLayer = std::stoi(item);
-                        gameObject.GetSprite().ChangeRenderLayer(newLayer);
+                        currentLevel_->GetGameObjectRef(objectID).GetSprite().ChangeRenderLayer(
+                           newLayer);
 
-                        auto const obj = stl::find_if(
-                           selectedObjects_, [curID = currentlySelectedGameObject_](
-                                                const auto& obj) { return obj.ID == curID; });
-                        obj->layer = newLayer;
+                        if (const auto obj = stl::find_if(
+                               selectedObjects_,
+                               [objectID](const auto& sel) { return sel.ID == objectID; });
+                            obj != selectedObjects_.end())
+                        {
+                           obj->layer = newLayer;
+                        }
                         RecalculateCommonProperties();
+                        RecordObjectEdit({before}, {&objectID, 1}, "Change Render Layer");
                      });
                   }
                }
@@ -590,13 +628,18 @@ EditorGUI::RenderGameObjectContent()
             auto collision = gameObject.GetHasCollision();
             if (ImGui::Checkbox("##Has Collision", &collision))
             {
+               const auto before = CaptureObjectSnapshot(currentlySelectedGameObject_);
                gameObject.SetHasCollision(collision);
-               auto const obj =
-                  stl::find_if(selectedObjects_, [curID = currentlySelectedGameObject_](
-                                                    const auto& obj) { return obj.ID == curID; });
-               obj->collision = collision;
+               if (const auto obj = stl::find_if(selectedObjects_,
+                                                 [curID = currentlySelectedGameObject_](
+                                                    const auto& sel) { return sel.ID == curID; });
+                   obj != selectedObjects_.end())
+               {
+                  obj->collision = collision;
+               }
                RecalculateCommonProperties();
                parent_.GetLevel().UpdateCollisionTexture();
+               RecordObjectEdit({before}, {&currentlySelectedGameObject_, 1}, "Toggle Collision");
             }
          });
 
@@ -620,8 +663,15 @@ EditorGUI::RenderGameObjectContent()
          auto sprite_size = gameObject.GetSprite().GetSize();
          if (ImGui::InputFloat2("##Size", &sprite_size.x))
          {
+            BeginWidgetEdit({&currentlySelectedGameObject_, 1}, "Resize Object",
+                            ImGui::GetItemID());
             gameObject.SetSize(sprite_size);
             parent_.GetLevel().UpdateCollisionTexture();
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
          }
       });
 
@@ -631,8 +681,15 @@ EditorGUI::RenderGameObjectContent()
                                glm::degrees(renderer::Sprite::ROTATION_RANGE.first),
                                glm::degrees(renderer::Sprite::ROTATION_RANGE.second)))
          {
+            BeginWidgetEdit({&currentlySelectedGameObject_, 1}, "Rotate Object",
+                            ImGui::GetItemID());
             gameObject.Rotate(glm::radians(rotation));
             parent_.OnObjectRotated(currentlySelectedGameObject_);
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
          }
       });
    }
@@ -690,9 +747,12 @@ EditorGUI::RenderGameObjectContent()
                      ImGui::GetIO().ClearEventsQueue();
                      ImGui::GetIO().ClearInputKeys();
                      parent_.GetWindow().MakeFocus();
-                     if (!textureName.empty() && currentLevel_)
+                     if (!textureName.empty() && currentLevel_
+                         && currentLevel_->HasObject(objectID))
                      {
+                        const auto before = CaptureObjectSnapshot(objectID);
                         currentLevel_->GetGameObjectRef(objectID).SetBaseTexture(textureName);
+                        RecordObjectEdit({before}, {&objectID, 1}, "Change Texture");
                      }
                   });
                }
@@ -725,18 +785,24 @@ EditorGUI::RenderGameObjectContent()
       }
       if (ImGui::CollapsingHeader("Animation"))
       {
-         DrawWidget("Type", [&animatable] {
+         DrawWidget("Type", [this, &animatable] {
             if (ImGui::RadioButton("Loop", animatable.GetAnimationType()
                                               == Animatable::ANIMATION_TYPE::LOOP))
             {
+               const auto before = CaptureObjectSnapshot(currentlySelectedGameObject_);
                animatable.SetAnimationType(Animatable::ANIMATION_TYPE::LOOP);
+               RecordObjectEdit({before}, {&currentlySelectedGameObject_, 1},
+                                "Change Animation Type");
             }
 
             ImGui::SameLine();
             if (ImGui::RadioButton("Reversal", animatable.GetAnimationType()
                                                   == Animatable::ANIMATION_TYPE::REVERSABLE))
             {
+               const auto before = CaptureObjectSnapshot(currentlySelectedGameObject_);
                animatable.SetAnimationType(Animatable::ANIMATION_TYPE::REVERSABLE);
+               RecordObjectEdit({before}, {&currentlySelectedGameObject_, 1},
+                                "Change Animation Type");
             }
          });
 
@@ -882,8 +948,14 @@ EditorGUI::RenderGameObjectContent()
                auto pauseSeconds = point.m_pauseDuration.count();
                if (ImGui::DragFloat("##PauseDuration", &pauseSeconds, 0.1f, 0.0f, 60.0f, "%.2f s"))
                {
+                  BeginWidgetEdit({&parentObjID, 1}, "Edit Animation Pause", ImGui::GetItemID());
                   point.m_pauseDuration = time::seconds(std::max(0.0f, pauseSeconds));
                   parent_.UpdateAnimationData(parentObjID);
+                  FinishWidgetEditIfDiscrete();
+               }
+               if (ImGui::IsItemDeactivatedAfterEdit())
+               {
+                  FlushPendingUIEdits();
                }
             });
 
@@ -903,8 +975,11 @@ EditorGUI::RenderGameObjectContent()
                      const auto modeLabel = std::string(AnimationPoint::RotationModeToString(mode));
                      if (ImGui::Selectable(modeLabel.c_str(), isSelected))
                      {
+                        const auto before = CaptureObjectSnapshot(parentObjID);
                         point.m_rotationMode = mode;
                         parent_.UpdateAnimationData(parentObjID);
+                        RecordObjectEdit({before}, {&parentObjID, 1},
+                                         "Change Animation Rotation Mode");
                      }
                      if (isSelected)
                      {
@@ -925,6 +1000,8 @@ EditorGUI::RenderGameObjectContent()
                   if (ImGui::DragFloat("##RotationAngle", &rotationDeg, 1.0f, -360.0f, 360.0f,
                                        "%.1f deg"))
                   {
+                     BeginWidgetEdit({&parentObjID, 1}, "Edit Animation Rotation",
+                                     ImGui::GetItemID());
                      point.m_rotation = rotationDeg;
                      if (linkedEditorObjID != Object::INVALID_ID)
                      {
@@ -933,6 +1010,11 @@ EditorGUI::RenderGameObjectContent()
                            .Rotate(rotationDeg, renderer::RotationType::degrees);
                      }
                      parent_.UpdateAnimationData(parentObjID);
+                     FinishWidgetEditIfDiscrete();
+                  }
+                  if (ImGui::IsItemDeactivatedAfterEdit())
+                  {
+                     FlushPendingUIEdits();
                   }
                });
 
@@ -941,8 +1023,15 @@ EditorGUI::RenderGameObjectContent()
                   if (ImGui::DragFloat("##RotationDuration", &rotSeconds, 0.1f, 0.0f, 60.0f,
                                        "%.2f s"))
                   {
+                     BeginWidgetEdit({&parentObjID, 1}, "Edit Rotation Duration",
+                                     ImGui::GetItemID());
                      point.m_rotationDuration = time::seconds(std::max(0.0f, rotSeconds));
                      parent_.UpdateAnimationData(parentObjID);
+                     FinishWidgetEditIfDiscrete();
+                  }
+                  if (ImGui::IsItemDeactivatedAfterEdit())
+                  {
+                     FlushPendingUIEdits();
                   }
                });
             }
@@ -967,12 +1056,19 @@ EditorGUI::RenderGameObjectContent()
                   if (ImGui::DragFloat2("##StartPointPos", &startPos.x, 1.0f))
                   {
                      parent_.ResetObjectAnimation(currentlySelectedGameObject_);
+                     BeginWidgetEdit({&currentlySelectedGameObject_, 1}, "Move Start Point",
+                                     ImGui::GetItemID());
                      const auto moveDelta = startPos - enemyGameObject.GetPosition();
                      if (glm::length(moveDelta) > 0.0f)
                      {
                         enemyGameObject.Move(moveDelta);
                      }
                      parent_.UpdateAnimationData(currentlySelectedGameObject_, true);
+                     FinishWidgetEditIfDiscrete();
+                  }
+                  if (ImGui::IsItemDeactivatedAfterEdit())
+                  {
+                     FlushPendingUIEdits();
                   }
                });
 
@@ -1005,11 +1101,18 @@ EditorGUI::RenderGameObjectContent()
                   auto pos = node.m_end;
                   if (ImGui::DragFloat2("##WaypointPos", &pos.x, 1.0f))
                   {
+                     BeginWidgetEdit({&node.m_parent, 1}, "Move Animation Point",
+                                     ImGui::GetItemID());
                      const auto delta = pos - node.m_end;
                      if (glm::length(delta) > 0.0f)
                      {
                         parent_.GetEditorObjectRefByLinkedID(selectedID).Move(delta);
                      }
+                     FinishWidgetEditIfDiscrete();
+                  }
+                  if (ImGui::IsItemDeactivatedAfterEdit())
+                  {
+                     FlushPendingUIEdits();
                   }
                });
 
@@ -1017,8 +1120,14 @@ EditorGUI::RenderGameObjectContent()
                   auto seconds = node.m_timeDuration.count();
                   if (ImGui::DragFloat("##MoveDuration", &seconds, 0.1f, 0.0f, 60.0f, "%.2f s"))
                   {
+                     BeginWidgetEdit({&node.m_parent, 1}, "Edit Move Duration", ImGui::GetItemID());
                      node.m_timeDuration = time::seconds(std::max(0.0f, seconds));
                      parent_.UpdateAnimationData(node.m_parent);
+                     FinishWidgetEditIfDiscrete();
+                  }
+                  if (ImGui::IsItemDeactivatedAfterEdit())
+                  {
+                     FlushPendingUIEdits();
                   }
                });
 
@@ -1044,12 +1153,14 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
       return;
    }
 
+   const auto objID = gameObject.GetID();
    auto config = gameObject.GetSpriteAnimationConfig();
    const auto& availableSheets = SpriteAnimationLibrary::DiscoverAvailableSheets();
 
    bool enabled = config.enabled;
    if (ImGui::Checkbox("Enable sprite animation", &enabled))
    {
+      const auto before = CaptureObjectSnapshot(objID);
       config.enabled = enabled;
       if (enabled && (config.sheetPath.empty() || config.character.empty()))
       {
@@ -1079,6 +1190,7 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
       }
       gameObject.SetSpriteAnimation(config);
       config = gameObject.GetSpriteAnimationConfig();
+      RecordObjectEdit({before}, {&objID, 1}, "Toggle Sprite Animation");
    }
 
    if (!config.enabled)
@@ -1091,12 +1203,14 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
             fmt::format("Auto-detect ({})##AutoDetectSpriteAnim", detected->characterName);
          if (ImGui::Button(btnLabel.c_str()))
          {
+            const auto before = CaptureObjectSnapshot(objID);
             config.enabled = true;
             config.sheetPath = detected->sheetPath;
             config.character = detected->characterName;
             config.clip = detected->GetDefaultClipName();
             config.playing = true;
             gameObject.SetSpriteAnimation(config);
+            RecordObjectEdit({before}, {&objID, 1}, "Enable Sprite Animation");
          }
       }
       return;
@@ -1113,12 +1227,14 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
             {
                if (ImGui::Selectable(sheet.c_str(), sheet == config.sheetPath))
                {
+                  const auto before = CaptureObjectSnapshot(objID);
                   config.sheetPath = sheet;
                   const auto chars = SpriteAnimationLibrary::GetCharactersInSheet(config.sheetPath);
                   config.character = chars.empty() ? std::string{} : chars.front();
                   config.clip.clear();
                   gameObject.SetSpriteAnimation(config);
                   config = gameObject.GetSpriteAnimationConfig();
+                  RecordObjectEdit({before}, {&objID, 1}, "Change Sprite Sheet");
                }
             }
             ImGui::EndCombo();
@@ -1135,10 +1251,12 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
             {
                if (ImGui::Selectable(character.c_str(), character == config.character))
                {
+                  const auto before = CaptureObjectSnapshot(objID);
                   config.character = character;
                   config.clip.clear();
                   gameObject.SetSpriteAnimation(config);
                   config = gameObject.GetSpriteAnimationConfig();
+                  RecordObjectEdit({before}, {&objID, 1}, "Change Sprite Character");
                }
             }
             ImGui::EndCombo();
@@ -1163,8 +1281,10 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
                   const bool selected = currentClip != nullptr && currentClip->name == clip.name;
                   if (ImGui::Selectable(label.c_str(), selected))
                   {
+                     const auto before = CaptureObjectSnapshot(objID);
                      animator.SetDefaultClip(clip.name);
                      gameObject.ApplySpriteAnimationFrame();
+                     RecordObjectEdit({before}, {&objID, 1}, "Change Sprite Clip");
                   }
                }
                ImGui::EndCombo();
@@ -1176,7 +1296,13 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
             float speed = animator.GetConfig().speed;
             if (ImGui::SliderFloat("##SpriteAnimSpeed", &speed, 0.0f, 3.0f, "%.2fx"))
             {
+               BeginWidgetEdit({&objID, 1}, "Edit Sprite Speed", ImGui::GetItemID());
                animator.SetSpeed(speed);
+               FinishWidgetEditIfDiscrete();
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit())
+            {
+               FlushPendingUIEdits();
             }
          });
 
@@ -1184,7 +1310,9 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
             bool defaultPlaying = animator.GetConfig().playing;
             if (ImGui::Checkbox("##SpriteAnimAutoPlay", &defaultPlaying))
             {
+               const auto before = CaptureObjectSnapshot(objID);
                animator.SetDefaultPlaying(defaultPlaying);
+               RecordObjectEdit({before}, {&objID, 1}, "Toggle Sprite Auto-play");
             }
          });
       }

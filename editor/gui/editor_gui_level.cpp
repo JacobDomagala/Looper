@@ -275,27 +275,101 @@ EditorGUI::RenderLevelMenu() // NOLINT
    if (ImGui::CollapsingHeader("Lighting"))
    {
       auto settings = currentLevel_->GetLightingSettings();
-      bool changed = ImGui::Checkbox("Radiance cascades", &settings.enabled);
-      changed |= ImGui::SliderFloat("Ambient light", &settings.ambient, 0.0f, 1.0f);
-      changed |= ImGui::SliderFloat("Light intensity", &settings.intensity, 0.0f, 10.0f);
-      changed |= ImGui::SliderFloat("Off-screen margin", &settings.offscreenMargin, 0.0f, 2.0f,
-                                    "%.2f views");
+      const auto beginLightingWidget = [this](const renderer::LightingSettings& before,
+                                              std::string_view label, uint32_t widgetID) {
+         if (hasPendingLightingEdit_ && pendingLightingWidgetID_ == widgetID)
+         {
+            return;
+         }
+         if (hasPendingLightingEdit_)
+         {
+            RecordLevelLightingEdit(pendingBeforeLighting_, currentLevel_->GetLightingSettings(),
+                                    std::move(pendingLightingLabel_));
+         }
+         pendingBeforeLighting_ = before;
+         pendingLightingLabel_ = std::string(label);
+         pendingLightingWidgetID_ = widgetID;
+         hasPendingLightingEdit_ = true;
+      };
+
+      const auto finishLightingWidgetIfDiscrete = [this] {
+         if (hasPendingLightingEdit_ && !ImGui::IsItemActive())
+         {
+            hasPendingLightingEdit_ = false;
+            pendingLightingWidgetID_ = 0U;
+            RecordLevelLightingEdit(pendingBeforeLighting_, currentLevel_->GetLightingSettings(),
+                                    std::move(pendingLightingLabel_));
+            pendingLightingLabel_.clear();
+         }
+      };
+
+      const auto beforeEnabled = settings;
+      if (ImGui::Checkbox("Radiance cascades", &settings.enabled))
+      {
+         currentLevel_->SetLightingSettings(settings);
+         RecordLevelLightingEdit(beforeEnabled, currentLevel_->GetLightingSettings(),
+                                 "Toggle Radiance Cascades");
+      }
+
+      const auto beforeAmbient = settings;
+      if (ImGui::SliderFloat("Ambient light", &settings.ambient, 0.0f, 1.0f))
+      {
+         beginLightingWidget(beforeAmbient, "Change Ambient Light", ImGui::GetItemID());
+         currentLevel_->SetLightingSettings(settings);
+         finishLightingWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+
+      const auto beforeIntensity = settings;
+      if (ImGui::SliderFloat("Light intensity", &settings.intensity, 0.0f, 10.0f))
+      {
+         beginLightingWidget(beforeIntensity, "Change Light Intensity", ImGui::GetItemID());
+         currentLevel_->SetLightingSettings(settings);
+         finishLightingWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+
+      const auto beforeMargin = settings;
+      if (ImGui::SliderFloat("Off-screen margin", &settings.offscreenMargin, 0.0f, 2.0f,
+                             "%.2f views"))
+      {
+         beginLightingWidget(beforeMargin, "Change Off-screen Margin", ImGui::GetItemID());
+         currentLevel_->SetLightingSettings(settings);
+         finishLightingWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
       if (ImGui::IsItemHovered())
       {
          ImGui::SetTooltip(
             "Extra view width/height on each side. 0.5 adds half a view beyond each edge.\n"
             "Larger margins reach farther but reduce lighting detail.");
       }
-      changed |= ImGui::SliderFloat("Bounce GI", &settings.bounce, 0.0f, 0.9f, "%.2f");
+
+      const auto beforeBounce = settings;
+      if (ImGui::SliderFloat("Bounce GI", &settings.bounce, 0.0f, 0.9f, "%.2f"))
+      {
+         beginLightingWidget(beforeBounce, "Change Bounce GI", ImGui::GetItemID());
+         currentLevel_->SetLightingSettings(settings);
+         finishLightingWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
       if (ImGui::IsItemHovered())
       {
          ImGui::SetTooltip(
             "Diffuse bounce intensity from previous frame irradiance on lit occluders.\n"
             "0 disables bounce GI for zero temporal lag.");
-      }
-      if (changed)
-      {
-         currentLevel_->SetLightingSettings(settings);
       }
       ImGui::TextWrapped("Select an object and increase its emission strength to create a light.");
    }
