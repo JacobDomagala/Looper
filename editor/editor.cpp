@@ -14,6 +14,7 @@
 
 #include <GLFW/glfw3.h>
 #include <glm/gtc/matrix_transform.hpp>
+#include <imgui.h>
 #include <vulkan/vulkan.h>
 
 #include <algorithm>
@@ -173,6 +174,41 @@ Editor::ShowCursor(bool choice)
 void
 Editor::KeyCallback(KeyEvent& event)
 {
+   if (event.action_ == GLFW_PRESS || event.action_ == GLFW_REPEAT)
+   {
+      const bool ctrlPressed =
+         (static_cast< uint32_t >(event.mods_) & static_cast< uint32_t >(GLFW_MOD_CONTROL)) != 0U
+         || InputManager::CheckKeyPressed(GLFW_KEY_LEFT_CONTROL)
+         || InputManager::CheckKeyPressed(GLFW_KEY_RIGHT_CONTROL);
+      const bool shiftPressed =
+         (static_cast< uint32_t >(event.mods_) & static_cast< uint32_t >(GLFW_MOD_SHIFT)) != 0U
+         || InputManager::CheckKeyPressed(GLFW_KEY_LEFT_SHIFT)
+         || InputManager::CheckKeyPressed(GLFW_KEY_RIGHT_SHIFT);
+
+      if (ctrlPressed && !playGame_ && levelLoaded_ && !ImGui::GetIO().WantTextInput)
+      {
+         if (event.key_ == GLFW_KEY_Z)
+         {
+            if (shiftPressed)
+            {
+               gui_.Redo();
+            }
+            else
+            {
+               gui_.Undo();
+            }
+            event.handled_ = true;
+            return;
+         }
+         if (event.key_ == GLFW_KEY_Y)
+         {
+            gui_.Redo();
+            event.handled_ = true;
+            return;
+         }
+      }
+   }
+
    if (event.action_ == GLFW_PRESS)
    {
       if (event.key_ == GLFW_KEY_F3)

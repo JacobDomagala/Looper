@@ -191,6 +191,56 @@ EditorGUI::RenderMainPanel()
       ImGui::EndTable();
    }
 
+   if (ImGui::BeginTable("UndoRedoTable", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+   {
+      CreateActionRow(
+         [this] {
+            const bool canUndo = currentLevel_ != nullptr && CanUndo();
+            ImGui::BeginDisabled(!canUndo);
+            if (ImGui::Button(ICON_FA_ARROW_ROTATE_LEFT " Undo", ImVec2(-FLT_MIN, 0.0f)))
+            {
+               parent_.AddToWorkQueue([this] { Undo(); });
+            }
+            ImGui::EndDisabled();
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            {
+               if (canUndo)
+               {
+                  const auto label = GetUndoLabel();
+                  ImGui::SetTooltip("Undo %.*s (Ctrl+Z)", static_cast< int >(label.size()),
+                                    label.data());
+               }
+               else
+               {
+                  ImGui::SetTooltip("Nothing to undo (Ctrl+Z)");
+               }
+            }
+         },
+         [this] {
+            const bool canRedo = currentLevel_ != nullptr && CanRedo();
+            ImGui::BeginDisabled(!canRedo);
+            if (ImGui::Button(ICON_FA_ARROW_ROTATE_RIGHT " Redo", ImVec2(-FLT_MIN, 0.0f)))
+            {
+               parent_.AddToWorkQueue([this] { Redo(); });
+            }
+            ImGui::EndDisabled();
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            {
+               if (canRedo)
+               {
+                  const auto label = GetRedoLabel();
+                  ImGui::SetTooltip("Redo %.*s (Ctrl+Y / Ctrl+Shift+Z)",
+                                    static_cast< int >(label.size()), label.data());
+               }
+               else
+               {
+                  ImGui::SetTooltip("Nothing to redo (Ctrl+Y / Ctrl+Shift+Z)");
+               }
+            }
+         });
+
+      ImGui::EndTable();
+   }
 
    ImGui::End();
 }

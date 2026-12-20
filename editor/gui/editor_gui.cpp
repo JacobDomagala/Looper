@@ -255,7 +255,11 @@ EditorGUI::KeyCallback(KeyEvent& event)
       io.AddKeyEvent(imguiKey, pressed);
    }
 
-   if (io.WantCaptureKeyboard)
+   const bool ctrlHeld = (mods & static_cast< uint32_t >(GLFW_MOD_CONTROL)) != 0U;
+   const bool isUndoRedoShortcut =
+      ctrlHeld && !io.WantTextInput && (event.key_ == GLFW_KEY_Z || event.key_ == GLFW_KEY_Y);
+
+   if (io.WantCaptureKeyboard && !isUndoRedoShortcut)
    {
       event.handled_ = true;
    }
@@ -436,7 +440,7 @@ EditorGUI::UpdateUI()
    windowSize_ = {io.DisplaySize.x, io.DisplaySize.y};
 
    windowWidth_ = windowSize_.x / 7;
-   toolsWindowHeight_ = std::max(windowSize_.y / 20.0f, 64.0f);
+   toolsWindowHeight_ = std::max(windowSize_.y / 14.0f, 96.0f);
    levelWindowHeight_ = windowSize_.y - toolsWindowHeight_;
    gameObjectWindowHeight_ = windowSize_.y;
 
