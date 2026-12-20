@@ -19,6 +19,7 @@
 #include <imgui_internal.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <set>
 
@@ -64,19 +65,46 @@ EditorGUI::RecalculateCommonProperties()
 void
 EditorGUI::UpdateGroupForSelection(const std::string& groupName)
 {
+   std::vector< Object::ID > affectedIDs;
+   if (currentlySelectedGameObject_ != Object::INVALID_ID)
+   {
+      affectedIDs.push_back(currentlySelectedGameObject_);
+   }
+   else
+   {
+      affectedIDs.reserve(selectedObjects_.size());
+      for (const auto& object : selectedObjects_)
+      {
+         affectedIDs.push_back(object.ID);
+      }
+   }
+
+   std::vector< ObjectSnapshot > beforeSnapshots;
+   beforeSnapshots.reserve(affectedIDs.size());
+   for (const auto id : affectedIDs)
+   {
+      beforeSnapshots.push_back(CaptureObjectSnapshot(id));
+   }
+
    if (currentlySelectedGameObject_ != Object::INVALID_ID)
    {
       auto& objRef = parent_.GetLevel().GetGameObjectRef(currentlySelectedGameObject_);
       if (objRef.editorGroup_ != groupName)
       {
-         auto& group = groups_.at(objRef.editorGroup_);
-         group.erase(stl::find(group, currentlySelectedGameObject_));
+         if (const auto groupIt = groups_.find(objRef.editorGroup_); groupIt != groups_.end())
+         {
+            std::erase(groupIt->second, currentlySelectedGameObject_);
+         }
 
-         groups_.at(groupName).push_back(currentlySelectedGameObject_);
+         groups_[groupName].push_back(currentlySelectedGameObject_);
          objRef.editorGroup_ = groupName;
-         stl::find_if(selectedObjects_, [this](const auto& obj) {
-            return obj.ID == currentlySelectedGameObject_;
-         })->group = groupName;
+         if (const auto selIt = stl::find_if(
+                selectedObjects_,
+                [this](const auto& obj) { return obj.ID == currentlySelectedGameObject_; });
+             selIt != selectedObjects_.end())
+         {
+            selIt->group = groupName;
+         }
       }
    }
    else
@@ -89,16 +117,19 @@ EditorGUI::UpdateGroupForSelection(const std::string& groupName)
             continue;
          }
 
-         auto& group = groups_.at(object.group);
-         group.erase(stl::find(group, object.ID));
+         if (const auto groupIt = groups_.find(object.group); groupIt != groups_.end())
+         {
+            std::erase(groupIt->second, object.ID);
+         }
 
-         groups_.at(groupName).push_back(object.ID);
+         groups_[groupName].push_back(object.ID);
          object.group = groupName;
          objRef.editorGroup_ = groupName;
       }
    }
 
    RecalculateCommonProperties();
+   RecordObjectEdit(std::move(beforeSnapshots), affectedIDs, "Change Group");
 }
 
 void
@@ -432,6 +463,11 @@ EditorGUI::UpdateUI()
 
    RenderProfilerWindow();
 
+   if (!ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId))
+   {
+      FlushPendingUIEdits();
+   }
+
    ImGui::Render();
 
    setScrollTo_ = {};
@@ -440,6 +476,10 @@ EditorGUI::UpdateUI()
 void
 EditorGUI::LevelLoaded(const std::shared_ptr< Level >& loadedLevel)
 {
+   CancelPendingObjectEdit();
+   hasPendingLightingEdit_ = false;
+   history_.Clear();
+
    currentLevel_ = loadedLevel;
    startAnimationPointSelected_ = false;
    const auto& objects = currentLevel_->GetObjects();
@@ -488,6 +528,10 @@ EditorGUI::LevelLoaded(const std::shared_ptr< Level >& loadedLevel)
 void
 EditorGUI::LevelUnloaded()
 {
+   CancelPendingObjectEdit();
+   hasPendingLightingEdit_ = false;
+   history_.Clear();
+
    currentlySelectedGameObject_ = Object::INVALID_ID;
    setScrollTo_ = Object::INVALID_ID;
    selectedObjects_.clear();
@@ -527,17 +571,29 @@ EditorGUI::SaveConfigFile() const
 void
 EditorGUI::ObjectSelected(Object::ID ID, bool groupSelect)
 {
+   FlushPendingUIEdits();
+
    objectsInfo_[ID].selected = true;
    setScrollTo_ = ID;
 
    const auto& gameObject = parent_.GetLevel().GetGameObjectRef(ID);
-   selectedObjects_.emplace_back(SelectedObjectInfo{
-      .ID = ID,
-      .collision = gameObject.GetHasCollision(),
-      .layer = gameObject.GetSprite().GetRenderInfo().layer,
-      .group = gameObject.editorGroup_,
-   });
-
+   if (const auto selIt =
+          stl::find_if(selectedObjects_, [ID](const auto& obj) { return obj.ID == ID; });
+       selIt == selectedObjects_.end())
+   {
+      selectedObjects_.emplace_back(SelectedObjectInfo{
+         .ID = ID,
+         .collision = gameObject.GetHasCollision(),
+         .layer = gameObject.GetSprite().GetRenderInfo().layer,
+         .group = gameObject.editorGroup_,
+      });
+   }
+   else
+   {
+      selIt->collision = gameObject.GetHasCollision();
+      selIt->layer = gameObject.GetSprite().GetRenderInfo().layer;
+      selIt->group = gameObject.editorGroup_;
+   }
 
    RecalculateCommonProperties();
 
@@ -554,19 +610,24 @@ EditorGUI::ObjectSelected(Object::ID ID, bool groupSelect)
 void
 EditorGUI::ObjectUnselected(Object::ID ID)
 {
+   FlushPendingUIEdits();
+
    if (currentlySelectedGameObject_ == ID)
    {
       currentlySelectedGameObject_ = Object::INVALID_ID;
       startAnimationPointSelected_ = false;
    }
-   else
-   {
-      objectsInfo_[ID].selected = false;
 
-      selectedObjects_.erase(stl::find_if(selectedObjects_, [ID](const auto& obj) {
-         const auto& [id, collision, layer, group] = obj;
-         return id == ID;
-      }));
+   if (const auto infoIt = objectsInfo_.find(ID); infoIt != objectsInfo_.end())
+   {
+      infoIt->second.selected = false;
+   }
+
+   if (const auto selIt =
+          stl::find_if(selectedObjects_, [ID](const auto& obj) { return obj.ID == ID; });
+       selIt != selectedObjects_.end())
+   {
+      selectedObjects_.erase(selIt);
       RecalculateCommonProperties();
    }
 
@@ -604,22 +665,681 @@ EditorGUI::ObjectUpdated(Object::ID ID)
 }
 
 void
-EditorGUI::ObjectDeleted([[maybe_unused]] Object::ID ID)
+EditorGUI::ObjectDeleted(Object::ID ID)
 {
+   if (currentlySelectedGameObject_ == ID)
+   {
+      currentlySelectedGameObject_ = Object::INVALID_ID;
+      startAnimationPointSelected_ = false;
+   }
+
+   objectsInfo_.erase(ID);
+
+   if (const auto selIt =
+          stl::find_if(selectedObjects_, [ID](const auto& obj) { return obj.ID == ID; });
+       selIt != selectedObjects_.end())
+   {
+      selectedObjects_.erase(selIt);
+      RecalculateCommonProperties();
+   }
+
+   for (auto& [groupName, members] : groups_)
+   {
+      std::erase(members, ID);
+   }
+
+   if (selectedObjects_.empty())
+   {
+      selectedGroup_ = "";
+   }
 }
 
 void
 EditorGUI::ObjectAdded(Object::ID ID)
 {
-   const auto& object = static_cast< GameObject& >(parent_.GetLevel().GetObjectRef(ID));
+   const auto& object = parent_.GetLevel().GetGameObjectRef(ID);
+   const bool isSelected =
+      (currentlySelectedGameObject_ == ID)
+      || std::ranges::any_of(selectedObjects_, [ID](const auto& sel) { return sel.ID == ID; });
+
    objectsInfo_[ID] = {
       .description =
          fmt::format("[{}] {} ({:.2f}, {:.2f})", object.GetTypeString().c_str(),
                      object.GetName().c_str(), object.GetPosition().x, object.GetPosition().y),
-      .selected = true,
+      .selected = isSelected,
    };
 
-   groups_["Default"].push_back(ID);
+   const auto& groupName =
+      object.editorGroup_.empty() ? std::string("Default") : object.editorGroup_;
+   if (stl::find(groupNames_, groupName) == groupNames_.end())
+   {
+      groupNames_.push_back(groupName);
+   }
+   auto& groupVec = groups_[groupName];
+   if (stl::find(groupVec, ID) == groupVec.end())
+   {
+      groupVec.push_back(ID);
+   }
+}
+
+ObjectSnapshot
+EditorGUI::CaptureObjectSnapshot(Object::ID id) const
+{
+   ObjectSnapshot snap;
+   if (!currentLevel_ || !currentLevel_->HasObject(id))
+   {
+      return snap;
+   }
+
+   const auto& gameObject = currentLevel_->GetGameObjectRef(id);
+   snap.id = gameObject.GetID();
+   snap.type = gameObject.GetType();
+   snap.name = gameObject.GetName();
+   snap.position = gameObject.GetPosition();
+   snap.size = gameObject.GetSprite().GetSize();
+   snap.rotation = gameObject.GetSprite().GetRotation();
+   snap.baseTexture = gameObject.GetBaseTextureName();
+   snap.atlasFrame = gameObject.GetAtlasFrame();
+   snap.spriteAnimation = gameObject.GetSpriteAnimationConfig();
+   snap.lighting = gameObject.GetSprite().GetLightingMaterial();
+   snap.renderLayer = gameObject.GetSprite().GetRenderInfo().layer;
+   snap.hasCollision = gameObject.GetHasCollision();
+   snap.editorGroup = gameObject.editorGroup_;
+   snap.animationType = gameObject.GetAnimationType();
+   snap.startAnimationPoint = gameObject.GetStartAnimationPoint();
+   snap.animationPoints = gameObject.GetAnimationKeypoints();
+   return snap;
+}
+
+void
+EditorGUI::ApplyObjectSnapshot(const ObjectSnapshot& snapshot)
+{
+   if (!currentLevel_ || !currentLevel_->HasObject(snapshot.id))
+   {
+      return;
+   }
+
+   Object::ID previouslySelectedPointID = Object::INVALID_ID;
+   const auto selectedLinkedID = parent_.GetSelectedEditorObject();
+   if (Object::GetTypeFromID(selectedLinkedID) == ObjectType::ANIMATION_POINT)
+   {
+      const auto& gameObj = currentLevel_->GetGameObjectRef(snapshot.id);
+      const auto& kps = gameObj.GetAnimationKeypoints();
+      if (std::ranges::any_of(
+             kps, [selectedLinkedID](const auto& kp) { return kp.GetID() == selectedLinkedID; }))
+      {
+         previouslySelectedPointID = selectedLinkedID;
+      }
+   }
+
+   parent_.ResetObjectAnimation(snapshot.id);
+   if (onRemoveAnimationPointEditorObjects_)
+   {
+      onRemoveAnimationPointEditorObjects_(snapshot.id);
+   }
+
+   auto& gameObject = currentLevel_->GetGameObjectRef(snapshot.id);
+   gameObject.SetName(snapshot.name);
+
+   if (gameObject.GetSprite().GetRenderInfo().layer != snapshot.renderLayer)
+   {
+      gameObject.GetSprite().ChangeRenderLayer(snapshot.renderLayer);
+   }
+
+   const auto posDelta = snapshot.position - gameObject.GetPosition();
+   if (glm::length(posDelta) > 1e-6f)
+   {
+      gameObject.Move(posDelta);
+   }
+   gameObject.GetSprite().SetInitialPosition(snapshot.position);
+
+   if (!FloatEqual(gameObject.GetSprite().GetSize().x, snapshot.size.x)
+       || !FloatEqual(gameObject.GetSprite().GetSize().y, snapshot.size.y))
+   {
+      gameObject.SetSize(snapshot.size);
+   }
+
+   if (!FloatEqual(gameObject.GetSprite().GetRotation(), snapshot.rotation))
+   {
+      gameObject.Rotate(snapshot.rotation);
+   }
+
+   if (!snapshot.baseTexture.empty() && gameObject.GetBaseTextureName() != snapshot.baseTexture)
+   {
+      gameObject.SetBaseTexture(snapshot.baseTexture);
+   }
+
+   if (!(gameObject.GetAtlasFrame() == snapshot.atlasFrame))
+   {
+      gameObject.SetAtlasFrame(snapshot.atlasFrame);
+   }
+
+   const auto& curAnim = gameObject.GetSpriteAnimationConfig();
+   const bool animChanged = curAnim.enabled != snapshot.spriteAnimation.enabled
+                            || curAnim.sheetPath != snapshot.spriteAnimation.sheetPath
+                            || curAnim.character != snapshot.spriteAnimation.character
+                            || curAnim.clip != snapshot.spriteAnimation.clip
+                            || !FloatEqual(curAnim.speed, snapshot.spriteAnimation.speed)
+                            || curAnim.playing != snapshot.spriteAnimation.playing;
+   if (animChanged)
+   {
+      gameObject.SetSpriteAnimation(snapshot.spriteAnimation);
+   }
+
+   if (!LightingMaterialsEqual(gameObject.GetSprite().GetLightingMaterial(), snapshot.lighting))
+   {
+      gameObject.GetSprite().SetLightingMaterial(snapshot.lighting);
+   }
+
+   if (gameObject.GetHasCollision() != snapshot.hasCollision)
+   {
+      gameObject.SetHasCollision(snapshot.hasCollision);
+   }
+
+   if (gameObject.editorGroup_ != snapshot.editorGroup)
+   {
+      if (const auto oldGroupIt = groups_.find(gameObject.editorGroup_);
+          oldGroupIt != groups_.end())
+      {
+         std::erase(oldGroupIt->second, snapshot.id);
+      }
+
+      const auto& newGroup =
+         snapshot.editorGroup.empty() ? std::string("Default") : snapshot.editorGroup;
+      if (stl::find(groupNames_, newGroup) == groupNames_.end())
+      {
+         groupNames_.push_back(newGroup);
+      }
+      auto& newGroupVec = groups_[newGroup];
+      if (stl::find(newGroupVec, snapshot.id) == newGroupVec.end())
+      {
+         newGroupVec.push_back(snapshot.id);
+      }
+      gameObject.editorGroup_ = newGroup;
+   }
+
+   gameObject.SetAnimationType(snapshot.animationType);
+   auto startPoint = snapshot.startAnimationPoint;
+   startPoint.m_parent = snapshot.id;
+   gameObject.SetStartAnimationPoint(startPoint);
+
+   auto keypoints = snapshot.animationPoints;
+   for (auto& kp : keypoints)
+   {
+      kp.m_parent = snapshot.id;
+   }
+   gameObject.SetAnimationKeypoints(std::move(keypoints));
+   gameObject.SetAnimationStartLocation(snapshot.position);
+   gameObject.SetAnimationStartRotation(gameObject.GetSprite().GetRotation()
+                                        + gameObject.GetForwardAngleOffset());
+   gameObject.ResetAnimation();
+   gameObject.UpdateAnimationData();
+   if (onAddAnimationPointEditorObjects_)
+   {
+      onAddAnimationPointEditorObjects_(snapshot.id);
+   }
+
+   gameObject.SyncCollision();
+   ObjectUpdated(snapshot.id);
+
+   if (const auto selIt = stl::find_if(
+          selectedObjects_, [id = snapshot.id](const auto& sel) { return sel.ID == id; });
+       selIt != selectedObjects_.end())
+   {
+      selIt->collision = gameObject.GetHasCollision();
+      selIt->layer = gameObject.GetSprite().GetRenderInfo().layer;
+      selIt->group = gameObject.editorGroup_;
+   }
+
+   if (parent_.GetSelectedGameObject() == snapshot.id)
+   {
+      gameObject.SetColor({0.6f, 0.0f, 0.0f, 0.8f});
+   }
+
+   parent_.OnObjectRotated(snapshot.id);
+
+   if (previouslySelectedPointID != Object::INVALID_ID)
+   {
+      const auto& restoredPoints = gameObject.GetAnimationKeypoints();
+      if (std::ranges::any_of(restoredPoints, [previouslySelectedPointID](const auto& kp) {
+             return kp.GetID() == previouslySelectedPointID;
+          }))
+      {
+         parent_.HandleObjectSelected(previouslySelectedPointID, true);
+      }
+      else if (onSyncGizmoAfterHistory_)
+      {
+         onSyncGizmoAfterHistory_();
+      }
+   }
+}
+
+void
+EditorGUI::RestoreObjectFromSnapshot(const ObjectSnapshot& snapshot)
+{
+   if (!currentLevel_ || currentLevel_->HasObject(snapshot.id))
+   {
+      return;
+   }
+
+   const auto restoredID =
+      currentLevel_->AddGameObjectWithID(snapshot.type, snapshot.position, snapshot.id);
+   if (restoredID == Object::INVALID_ID)
+   {
+      return;
+   }
+
+   ApplyObjectSnapshot(snapshot);
+   ObjectAdded(restoredID);
+}
+
+void
+EditorGUI::BeginObjectEdit(std::span< const Object::ID > objectIDs, std::string label,
+                           bool fromGizmo, uint32_t widgetID)
+{
+   if (!currentLevel_ || objectIDs.empty())
+   {
+      return;
+   }
+
+   if (hasPendingEdit_)
+   {
+      CommitObjectEdit();
+   }
+
+   pendingEditIDs_.assign(objectIDs.begin(), objectIDs.end());
+   pendingBeforeObjects_.clear();
+   pendingBeforeObjects_.reserve(pendingEditIDs_.size());
+   for (const auto id : pendingEditIDs_)
+   {
+      if (currentLevel_->HasObject(id))
+      {
+         pendingBeforeObjects_.push_back(CaptureObjectSnapshot(id));
+      }
+   }
+
+   if (pendingBeforeObjects_.empty())
+   {
+      pendingEditIDs_.clear();
+      return;
+   }
+
+   pendingEditLabel_ = std::move(label);
+   pendingEditFromGizmo_ = fromGizmo;
+   pendingEditWidgetID_ = widgetID;
+   hasPendingEdit_ = true;
+}
+
+void
+EditorGUI::CommitObjectEdit()
+{
+   if (!hasPendingEdit_)
+   {
+      return;
+   }
+
+   auto before = std::move(pendingBeforeObjects_);
+   auto ids = std::move(pendingEditIDs_);
+   auto label = std::move(pendingEditLabel_);
+
+   hasPendingEdit_ = false;
+   pendingEditFromGizmo_ = false;
+   pendingEditWidgetID_ = 0U;
+   pendingBeforeObjects_.clear();
+   pendingEditIDs_.clear();
+   pendingEditLabel_.clear();
+
+   RecordObjectEdit(std::move(before), ids, std::move(label));
+}
+
+void
+EditorGUI::CancelPendingObjectEdit()
+{
+   hasPendingEdit_ = false;
+   pendingEditFromGizmo_ = false;
+   pendingEditWidgetID_ = 0U;
+   pendingBeforeObjects_.clear();
+   pendingEditIDs_.clear();
+   pendingEditLabel_.clear();
+}
+
+bool
+EditorGUI::HasPendingObjectEdit() const
+{
+   return hasPendingEdit_;
+}
+
+bool
+EditorGUI::HasPendingGizmoEdit() const
+{
+   return hasPendingEdit_ && pendingEditFromGizmo_;
+}
+
+void
+EditorGUI::BeginWidgetEdit(std::span< const Object::ID > objectIDs, std::string_view label,
+                           uint32_t widgetID)
+{
+   if (hasPendingEdit_ && !pendingEditFromGizmo_ && pendingEditWidgetID_ == widgetID
+       && pendingEditIDs_.size() == objectIDs.size()
+       && std::equal(pendingEditIDs_.begin(), pendingEditIDs_.end(), objectIDs.begin()))
+   {
+      return;
+   }
+
+   BeginObjectEdit(objectIDs, std::string(label), false, widgetID);
+}
+
+void
+EditorGUI::FinishWidgetEditIfDiscrete()
+{
+   if (hasPendingEdit_ && !pendingEditFromGizmo_ && !ImGui::IsItemActive()
+       && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId))
+   {
+      CommitObjectEdit();
+   }
+}
+
+void
+EditorGUI::FlushPendingUIEdits()
+{
+   if (hasPendingEdit_ && !pendingEditFromGizmo_)
+   {
+      CommitObjectEdit();
+   }
+
+   if (hasPendingLightingEdit_)
+   {
+      hasPendingLightingEdit_ = false;
+      pendingLightingWidgetID_ = 0U;
+      if (currentLevel_)
+      {
+         RecordLevelLightingEdit(pendingBeforeLighting_, currentLevel_->GetLightingSettings(),
+                                 std::move(pendingLightingLabel_));
+      }
+      pendingLightingLabel_.clear();
+   }
+}
+
+void
+EditorGUI::RecordObjectEdit(std::vector< ObjectSnapshot > before,
+                            std::span< const Object::ID > afterIDs, std::string label)
+{
+   if (!currentLevel_ || before.empty())
+   {
+      return;
+   }
+
+   std::vector< ObjectSnapshot > after;
+   after.reserve(afterIDs.size());
+   for (const auto id : afterIDs)
+   {
+      if (currentLevel_->HasObject(id))
+      {
+         after.push_back(CaptureObjectSnapshot(id));
+      }
+   }
+
+   if (before.size() != after.size() || ObjectSnapshotListsEqual(before, after))
+   {
+      return;
+   }
+
+   EditorAction action;
+   action.kind = EditorAction::Kind::EditObjects;
+   action.label = std::move(label);
+   action.beforeObjects = std::move(before);
+   action.afterObjects = std::move(after);
+   history_.Push(std::move(action));
+}
+
+void
+EditorGUI::RecordCreatedObjects(std::span< const Object::ID > objectIDs, std::string label)
+{
+   if (!currentLevel_ || objectIDs.empty())
+   {
+      return;
+   }
+
+   std::vector< ObjectSnapshot > created;
+   created.reserve(objectIDs.size());
+   for (const auto id : objectIDs)
+   {
+      if (currentLevel_->HasObject(id) && Object::GetTypeFromID(id) != ObjectType::PLAYER)
+      {
+         created.push_back(CaptureObjectSnapshot(id));
+      }
+   }
+
+   if (created.empty())
+   {
+      return;
+   }
+
+   EditorAction action;
+   action.kind = EditorAction::Kind::CreateObjects;
+   action.label = std::move(label);
+   action.afterObjects = std::move(created);
+   history_.Push(std::move(action));
+}
+
+void
+EditorGUI::RecordDeletedObjects(std::vector< ObjectSnapshot > snapshots, std::string label)
+{
+   if (snapshots.empty())
+   {
+      return;
+   }
+
+   EditorAction action;
+   action.kind = EditorAction::Kind::DeleteObjects;
+   action.label = std::move(label);
+   action.beforeObjects = std::move(snapshots);
+   history_.Push(std::move(action));
+}
+
+void
+EditorGUI::RecordLevelLightingEdit(const renderer::LightingSettings& before,
+                                   const renderer::LightingSettings& after, std::string label)
+{
+   if (LightingSettingsEqual(before, after))
+   {
+      return;
+   }
+
+   EditorAction action;
+   action.kind = EditorAction::Kind::LevelLighting;
+   action.label = std::move(label);
+   action.beforeLighting = before;
+   action.afterLighting = after;
+   history_.Push(std::move(action));
+}
+
+void
+EditorGUI::Undo()
+{
+   if (!currentLevel_ || pendingEditFromGizmo_)
+   {
+      return;
+   }
+
+   FlushPendingUIEdits();
+
+   const auto* action = history_.Undo();
+   if (action == nullptr)
+   {
+      return;
+   }
+
+   switch (action->kind)
+   {
+      case EditorAction::Kind::EditObjects: {
+         for (const auto& snap : action->beforeObjects)
+         {
+            ApplyObjectSnapshot(snap);
+         }
+      }
+      break;
+
+      case EditorAction::Kind::CreateObjects: {
+         if (onDeleteObjectForHistory_)
+         {
+            for (auto it = action->afterObjects.rbegin(); it != action->afterObjects.rend(); ++it)
+            {
+               onDeleteObjectForHistory_(it->id);
+            }
+         }
+      }
+      break;
+
+      case EditorAction::Kind::DeleteObjects: {
+         parent_.UnselectAll();
+         std::vector< Object::ID > restoredIDs;
+         restoredIDs.reserve(action->beforeObjects.size());
+         for (const auto& snap : action->beforeObjects)
+         {
+            RestoreObjectFromSnapshot(snap);
+            if (currentLevel_->HasObject(snap.id))
+            {
+               restoredIDs.push_back(snap.id);
+            }
+         }
+         if (restoredIDs.size() == 1U)
+         {
+            parent_.HandleGameObjectClicked(restoredIDs.front(), false, true);
+         }
+         else if (restoredIDs.size() > 1U && onSelectRestoredObjects_)
+         {
+            for (const auto id : restoredIDs)
+            {
+               ObjectSelected(id, true);
+            }
+            onSelectRestoredObjects_(restoredIDs);
+         }
+      }
+      break;
+
+      case EditorAction::Kind::LevelLighting: {
+         currentLevel_->SetLightingSettings(action->beforeLighting);
+      }
+      break;
+   }
+
+   if (currentLevel_->GetPathfinder().IsInitialized())
+   {
+      currentLevel_->UpdateCollisionTexture();
+   }
+   RecalculateCommonProperties();
+
+   if (onSyncGizmoAfterHistory_)
+   {
+      onSyncGizmoAfterHistory_();
+   }
+}
+
+void
+EditorGUI::Redo()
+{
+   if (!currentLevel_ || pendingEditFromGizmo_)
+   {
+      return;
+   }
+
+   FlushPendingUIEdits();
+
+   const auto* action = history_.Redo();
+   if (action == nullptr)
+   {
+      return;
+   }
+
+   switch (action->kind)
+   {
+      case EditorAction::Kind::EditObjects: {
+         for (const auto& snap : action->afterObjects)
+         {
+            ApplyObjectSnapshot(snap);
+         }
+      }
+      break;
+
+      case EditorAction::Kind::CreateObjects: {
+         parent_.UnselectAll();
+         std::vector< Object::ID > restoredIDs;
+         restoredIDs.reserve(action->afterObjects.size());
+         for (const auto& snap : action->afterObjects)
+         {
+            RestoreObjectFromSnapshot(snap);
+            if (currentLevel_->HasObject(snap.id))
+            {
+               restoredIDs.push_back(snap.id);
+            }
+         }
+         if (restoredIDs.size() == 1U)
+         {
+            parent_.HandleGameObjectClicked(restoredIDs.front(), false, true);
+         }
+         else if (restoredIDs.size() > 1U && onSelectRestoredObjects_)
+         {
+            for (const auto id : restoredIDs)
+            {
+               ObjectSelected(id, true);
+            }
+            onSelectRestoredObjects_(restoredIDs);
+         }
+      }
+      break;
+
+      case EditorAction::Kind::DeleteObjects: {
+         if (onDeleteObjectForHistory_)
+         {
+            for (auto it = action->beforeObjects.rbegin(); it != action->beforeObjects.rend(); ++it)
+            {
+               onDeleteObjectForHistory_(it->id);
+            }
+         }
+      }
+      break;
+
+      case EditorAction::Kind::LevelLighting: {
+         currentLevel_->SetLightingSettings(action->afterLighting);
+      }
+      break;
+   }
+
+   if (currentLevel_->GetPathfinder().IsInitialized())
+   {
+      currentLevel_->UpdateCollisionTexture();
+   }
+   RecalculateCommonProperties();
+
+   if (onSyncGizmoAfterHistory_)
+   {
+      onSyncGizmoAfterHistory_();
+   }
+}
+
+bool
+EditorGUI::CanUndo() const
+{
+   return history_.CanUndo();
+}
+
+bool
+EditorGUI::CanRedo() const
+{
+   return history_.CanRedo();
+}
+
+std::string_view
+EditorGUI::GetUndoLabel() const
+{
+   return history_.GetUndoLabel();
+}
+
+std::string_view
+EditorGUI::GetRedoLabel() const
+{
+   return history_.GetRedoLabel();
 }
 
 } // namespace looper

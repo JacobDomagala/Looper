@@ -1,5 +1,6 @@
 #pragma once
 
+#include "editor_history.hpp"
 #include "input/input_listener.hpp"
 #include "object.hpp"
 #include "renderer/buffer.hpp"
@@ -7,8 +8,12 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
+#include <functional>
 #include <memory>
 #include <span>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -96,6 +101,60 @@ class EditorGUI : public InputListener
    [[nodiscard]] bool
    IsProfilerWindowOpen() const;
 
+   [[nodiscard]] ObjectSnapshot
+   CaptureObjectSnapshot(Object::ID id) const;
+
+   void
+   ApplyObjectSnapshot(const ObjectSnapshot& snapshot);
+
+   void
+   BeginObjectEdit(std::span< const Object::ID > objectIDs, std::string label,
+                   bool fromGizmo = false, uint32_t widgetID = 0U);
+
+   void
+   CommitObjectEdit();
+
+   void
+   CancelPendingObjectEdit();
+
+   [[nodiscard]] bool
+   HasPendingObjectEdit() const;
+
+   [[nodiscard]] bool
+   HasPendingGizmoEdit() const;
+
+   void
+   RecordObjectEdit(std::vector< ObjectSnapshot > before, std::span< const Object::ID > afterIDs,
+                    std::string label);
+
+   void
+   RecordCreatedObjects(std::span< const Object::ID > objectIDs, std::string label);
+
+   void
+   RecordDeletedObjects(std::vector< ObjectSnapshot > snapshots, std::string label);
+
+   void
+   RecordLevelLightingEdit(const renderer::LightingSettings& before,
+                           const renderer::LightingSettings& after, std::string label);
+
+   void
+   Undo();
+
+   void
+   Redo();
+
+   [[nodiscard]] bool
+   CanUndo() const;
+
+   [[nodiscard]] bool
+   CanRedo() const;
+
+   [[nodiscard]] std::string_view
+   GetUndoLabel() const;
+
+   [[nodiscard]] std::string_view
+   GetRedoLabel() const;
+
  private:
    void
    RenderMainPanel();
@@ -144,6 +203,19 @@ class EditorGUI : public InputListener
 
    void
    DeleteGroup(const std::string& groupName);
+
+   void
+   RestoreObjectFromSnapshot(const ObjectSnapshot& snapshot);
+
+   void
+   BeginWidgetEdit(std::span< const Object::ID > objectIDs, std::string_view label,
+                   uint32_t widgetID);
+
+   void
+   FinishWidgetEditIfDiscrete();
+
+   void
+   FlushPendingUIEdits();
 
  private:
    static void
@@ -205,6 +277,27 @@ class EditorGUI : public InputListener
    std::string selectedGroup_ = "";
    std::string filterType_ = "All";
    std::string filterGroup_ = "All";
+
+   // Undo / Redo history & active edit transactions
+   EditorHistory history_ = {};
+   bool hasPendingEdit_ = false;
+   bool pendingEditFromGizmo_ = false;
+   uint32_t pendingEditWidgetID_ = 0U;
+   std::string pendingEditLabel_ = {};
+   std::vector< Object::ID > pendingEditIDs_ = {};
+   std::vector< ObjectSnapshot > pendingBeforeObjects_ = {};
+
+   bool hasPendingLightingEdit_ = false;
+   uint32_t pendingLightingWidgetID_ = 0U;
+   std::string pendingLightingLabel_ = {};
+   renderer::LightingSettings pendingBeforeLighting_ = {};
+
+   // Callbacks wired by Editor (avoids exposing Editor internals to EditorGUI)
+   std::function< void(Object::ID) > onRemoveAnimationPointEditorObjects_;
+   std::function< void(Object::ID) > onAddAnimationPointEditorObjects_;
+   std::function< void(Object::ID) > onDeleteObjectForHistory_;
+   std::function< void(const std::vector< Object::ID >&) > onSelectRestoredObjects_;
+   std::function< void() > onSyncGizmoAfterHistory_;
 
    friend class Editor;
 };
