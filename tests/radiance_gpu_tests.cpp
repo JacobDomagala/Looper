@@ -1170,6 +1170,128 @@ RunHeightOcclusionTest()
              << coneEast.at(westIdx) << ", west=" << coneWest.at(westIdx) << '/'
              << coneWest.at(eastIdx) << ")\n";
 
+   // 6. Hidden light-only emitter (texSamples.x = -1): emits pure untextured light in RC
+   // (ignoring sprite color tint) while drawing zero pixels in the visible pass.
+   data.numMeshes.at(2) = 1;
+   instances.at(0).model =
+      glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, 0.0f})
+      * glm::scale(glm::mat4(1.0f), {0.08f, 0.08f, 1.0f});
+   // Tint sprite red like Editor selection; pure blue hidden emitter must still emit pure blue!
+   instances.at(0).color = {0.6f, 0.0f, 0.0f, 0.8f};
+   instances.at(0).texSamples = {-1.0f, 0.0f, 0.0f, 0.0f};
+   instances.at(0).emissionOpacity = {0.0f, 0.0f, 10.0f, 0.0f};
+   Upload(instanceBuffer, instances.data(), sizeof(instances));
+   const auto hiddenIrradiance = render(0);
+   Require(hiddenIrradiance.at(eastIdx + 2) > 0.1f && hiddenIrradiance.at(eastIdx) < 1e-3f,
+           "Hidden light-only emitter must emit pure untextured color into Radiance Cascades");
+
+   // Verify the visible sprite pipeline (default.vert + default.frag) culls the hidden emitter.
+   {
+      constexpr auto visFmt = VK_FORMAT_R16G16B16A16_SFLOAT;
+      const auto visImg = Texture::CreateImage(
+         width, height, 1, VK_SAMPLE_COUNT_1_BIT, visFmt, VK_IMAGE_TILING_OPTIMAL,
+         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+      auto* const visView =
+         Texture::CreateImageView(visImg.textureImage_, visFmt, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+
+      VkPipelineLayoutCreateInfo visLayoutInfo = {};
+      visLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+      visLayoutInfo.setLayoutCount = 1;
+      visLayoutInfo.pSetLayouts = &data.descriptorSetLayout;
+      VkPipelineLayout visLayout = VK_NULL_HANDLE;
+      vk_check_error(vkCreatePipelineLayout(Data::vk_device, &visLayoutInfo, nullptr, &visLayout),
+                     "Create hidden emitter visible layout");
+
+      const auto visBinding = Vertex::getBindingDescription();
+      const auto visAttrs = Vertex::getAttributeDescriptions();
+      auto* const visPipeline =
+         GraphicsPipelineBuilder()
+            .SetShaders("vert.spv", "frag.spv")
+            .SetVertexInput(visBinding, visAttrs)
+            .SetTopology(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST)
+            .SetRasterizer(VK_CULL_MODE_NONE, VK_FRONT_FACE_COUNTER_CLOCKWISE)
+            .SetMultisampling(VK_SAMPLE_COUNT_1_BIT)
+            .SetBlendDisabled()
+            .SetColorFormat(visFmt)
+            .SetLayout(visLayout)
+            .Build(Data::vk_device);
+
+      auto visReadback =
+         HostBuffer(static_cast< size_t >(width) * height * 8, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+      auto* const cmd = Command::BeginSingleTimeCommands();
+      Command::TransitionImage(cmd, visImg.textureImage_, VK_IMAGE_LAYOUT_UNDEFINED,
+                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
+                               VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+
+      VkRenderingAttachmentInfo visAttach = {};
+      visAttach.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+      visAttach.imageView = visView;
+      visAttach.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+      visAttach.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+      visAttach.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+      visAttach.clearValue = {};
+
+      const VkRect2D visScissor = {.offset = {.x = 0, .y = 0},
+                                   .extent = {.width = width, .height = height}};
+      const VkViewport visViewport = {.x = 0.0f,
+                                      .y = 0.0f,
+                                      .width = static_cast< float >(width),
+                                      .height = static_cast< float >(height),
+                                      .minDepth = 0.0f,
+                                      .maxDepth = 1.0f};
+      VkRenderingInfo visRenderInfo = {};
+      visRenderInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+      visRenderInfo.renderArea = visScissor;
+      visRenderInfo.layerCount = 1;
+      visRenderInfo.colorAttachmentCount = 1;
+      visRenderInfo.pColorAttachments = &visAttach;
+
+      vkCmdBeginRendering(cmd, &visRenderInfo);
+      vkCmdSetViewport(cmd, 0, 1, &visViewport);
+      vkCmdSetScissor(cmd, 0, 1, &visScissor);
+      vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, visPipeline);
+      vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, visLayout, 0, 1,
+                              &data.descriptorSets.at(0), 0, nullptr);
+      const VkDeviceSize visOffset = 0;
+      vkCmdBindVertexBuffers(cmd, 0, 1, &data.vertexBuffer.at(2).buffer_, &visOffset);
+      vkCmdBindIndexBuffer(cmd, data.indexBuffer.at(2).buffer_, 0, VK_INDEX_TYPE_UINT32);
+      vkCmdDrawIndexed(cmd, 6, 1, 0, 0, 0);
+      vkCmdEndRendering(cmd);
+
+      Command::TransitionImage(cmd, visImg.textureImage_, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                               VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                               VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                               VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
+      VkBufferImageCopy visCopy = {};
+      visCopy.imageSubresource = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                                  .mipLevel = 0,
+                                  .baseArrayLayer = 0,
+                                  .layerCount = 1};
+      visCopy.imageExtent = {.width = width, .height = height, .depth = 1};
+      vkCmdCopyImageToBuffer(cmd, visImg.textureImage_, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                             visReadback.buffer_, 1, &visCopy);
+      Command::EndSingleTimeCommands(cmd);
+
+      const auto* visPixels = static_cast< const uint16_t* >(visReadback.mappedMemory_);
+      const size_t centerPixel =
+         ((static_cast< size_t >(height / 2) * width) + (width / 2)) * 4;
+      Require(glm::unpackHalf1x16(visPixels[centerPixel + 3]) == 0.0f
+                 && glm::unpackHalf1x16(visPixels[centerPixel + 2]) == 0.0f,
+              "Hidden light-only emitter must draw zero pixels in the visible sprite pass");
+
+      visReadback.Destroy();
+      vkDestroyPipeline(Data::vk_device, visPipeline, nullptr);
+      vkDestroyPipelineLayout(Data::vk_device, visLayout, nullptr);
+      vkDestroyImageView(Data::vk_device, visView, nullptr);
+      vmaDestroyImage(Data::vk_hAllocator, visImg.textureImage_, visImg.allocation_);
+   }
+
+   std::cout << "Hidden light-only emitter GPU test passed (blue="
+             << hiddenIrradiance.at(eastIdx + 2) << ")\n";
+
    readback.Destroy();
    vkDestroyDescriptorPool(Data::vk_device, data.descriptorPool, nullptr);
    data.radianceCascades.Destroy();

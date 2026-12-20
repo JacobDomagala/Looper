@@ -268,6 +268,7 @@ try
       dynamicMat.emissionStrength = 15.0f;
       dynamicMat.opacity = 0.5f;
       dynamicMat.receivesLight = true;
+      dynamicMat.hideSprite = true;
       dynamicMat.emitterMode = LightEmitterMode::Blink;
       dynamicMat.onDuration = 2.5f;
       dynamicMat.offDuration = 0.75f;
@@ -283,7 +284,8 @@ try
       dynamicMat.sweepAngle = 50.0f;
 
       const auto restoredDynamic = ReadLightingMaterial(WriteLightingMaterial(dynamicMat));
-      Require(restoredDynamic.emitterMode == LightEmitterMode::Blink
+      Require(restoredDynamic.hideSprite == dynamicMat.hideSprite
+                 && restoredDynamic.emitterMode == LightEmitterMode::Blink
                  && restoredDynamic.onDuration == dynamicMat.onDuration
                  && restoredDynamic.offDuration == dynamicMat.offDuration
                  && restoredDynamic.fadeDuration == dynamicMat.fadeDuration
@@ -303,10 +305,10 @@ try
          {"opacity", 0.0f},
          {"receives_light", true},
       });
-      Require(legacyLoaded.emitterMode == LightEmitterMode::Static
+      Require(!legacyLoaded.hideSprite && legacyLoaded.emitterMode == LightEmitterMode::Static
                  && !HasCone(legacyLoaded)
                  && legacyLoaded.rotationMode == LightRotationMode::None,
-              "Legacy lighting JSON must default to static omnidirectional emitter");
+              "Legacy lighting JSON must default to visible static omnidirectional emitter");
    }
 
    std::cout << "Lighting settings, persistence, and cascade layout passed\n";
