@@ -41,21 +41,25 @@ const float WALL_HEIGHT_THRESHOLD = 0.60;
 
 void main()
 {
-    // Compute derivatives before atlas clamping so hardware 2x2 pixel quads never
-    // collapse dFdx/dFdy to zero and strobe MIP levels at atlas borders during camera pans.
-    vec2 duvdx = dFdx(fs_in.fTexCoord);
-    vec2 duvdy = dFdy(fs_in.fTexCoord);
-    vec2 uv = fs_in.fTexCoord;
-    if (fs_in.fIsAtlas > 0.5)
+    vec4 surface = vec4(1.0);
+    if (fs_in.fDiffSampl >= 0)
     {
-        vec2 texSize = vec2(textureSize(textures[nonuniformEXT(fs_in.fDiffSampl)], 0));
-        vec2 halfTexel = 0.5 / max(texSize, vec2(1.0));
-        uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
-    }
-    vec4 surface = fs_in.fColor * textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uv, duvdx, duvdy);
-    if (fs_in.fExtraSampl > 0)
-    {
-        surface *= texture(textures[nonuniformEXT(fs_in.fExtraSampl - 1)], fs_in.fMaskCoord);
+        // Compute derivatives before atlas clamping so hardware 2x2 pixel quads never
+        // collapse dFdx/dFdy to zero and strobe MIP levels at atlas borders during camera pans.
+        vec2 duvdx = dFdx(fs_in.fTexCoord);
+        vec2 duvdy = dFdy(fs_in.fTexCoord);
+        vec2 uv = fs_in.fTexCoord;
+        if (fs_in.fIsAtlas > 0.5)
+        {
+            vec2 texSize = vec2(textureSize(textures[nonuniformEXT(fs_in.fDiffSampl)], 0));
+            vec2 halfTexel = 0.5 / max(texSize, vec2(1.0));
+            uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
+        }
+        surface = fs_in.fColor * textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uv, duvdx, duvdy);
+        if (fs_in.fExtraSampl > 0)
+        {
+            surface *= texture(textures[nonuniformEXT(fs_in.fExtraSampl - 1)], fs_in.fMaskCoord);
+        }
     }
     vec3 emission = max(fs_in.fEmissionOpacity.rgb, vec3(0.0));
     float opacity = clamp(fs_in.fEmissionOpacity.a, 0.0, 1.0);

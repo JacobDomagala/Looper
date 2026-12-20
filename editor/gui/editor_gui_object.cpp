@@ -299,6 +299,8 @@ EditorGUI::RenderLightingControls(std::span< const Object::ID > objectIDs)
                   });
    renderProperty("Receives light", &renderer::LightingMaterial::receivesLight,
                   [](const char* label, bool& value) { return ImGui::Checkbox(label, &value); });
+   renderProperty("Hide sprite (light only)", &renderer::LightingMaterial::hideSprite,
+                  [](const char* label, bool& value) { return ImGui::Checkbox(label, &value); });
 
    const bool anyEmitting = std::ranges::any_of(objectIDs, [this](Object::ID id) {
       return currentLevel_->GetGameObjectRef(id).GetSprite().GetLightingMaterial().emissionStrength

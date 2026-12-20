@@ -69,6 +69,7 @@ ReadLightingMaterial(const nlohmann::json& json, LightingMaterial material = {})
       ReadLightingNumber(json, "emission_strength", material.emissionStrength);
    material.opacity = ReadLightingNumber(json, "opacity", material.opacity);
    material.receivesLight = ReadLightingBool(json, "receives_light", material.receivesLight);
+   material.hideSprite = ReadLightingBool(json, "hide_sprite", material.hideSprite);
 
    if (const auto modeStr = ReadLightingString(json, "emitter_mode"); !modeStr.empty())
    {
@@ -106,6 +107,11 @@ WriteLightingMaterial(const LightingMaterial& rawMaterial)
       {"opacity", material.opacity},
       {"receives_light", material.receivesLight},
    };
+
+   if (material.hideSprite)
+   {
+      result.emplace("hide_sprite", true);
+   }
 
    if (material.emitterMode != LightEmitterMode::Static)
    {

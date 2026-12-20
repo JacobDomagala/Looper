@@ -48,6 +48,13 @@ main(void)
    float drawID = a_texCoordDrawID.z;
    BufferData curInstanceData = Transforms[int(drawID)];
 
+   // Hidden light-only emitters (texSamples.x < 0) are culled from the visible pass.
+   if (curInstanceData.texSamples.x < -0.5)
+   {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+   }
+
    vec2 rawUV = a_texCoordDrawID.xy;
    vs_out.fMaskCoord = rawUV;
    vs_out.fTexCoord = rawUV;

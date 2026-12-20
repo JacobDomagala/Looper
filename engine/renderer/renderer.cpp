@@ -1111,11 +1111,19 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
    PackConeParameters(object.model, coneDirRad, coneHalfAngleRad, lighting.coneSoftness);
    object.emissionOpacity = {lighting.emissionColor * (lighting.emissionStrength * intensityScale),
                              lighting.receivesLight ? lighting.opacity : -lighting.opacity - 1.0f};
-   object.texSamples.x = static_cast< float >(ids.at(0));
-   // Shift optional mask/normal/height IDs by +1 so zero-initialized buffers mean "none".
-   object.texSamples.y = ids.at(1) >= 0 ? static_cast< float >(ids.at(1) + 1) : 0.0f;
-   object.texSamples.z = PackOptionalTextureIDs(ids.at(2), ids.at(3));
-   object.texSamples.w = PackSpriteSheetFrame(sheetFrame);
+   if (lighting.hideSprite)
+   {
+      // Negative diffuse ID hides the sprite in default.vert and emits untextured light in RC.
+      object.texSamples = {-1.0f, 0.0f, 0.0f, 0.0f};
+   }
+   else
+   {
+      object.texSamples.x = static_cast< float >(ids.at(0));
+      // Shift optional mask/normal/height IDs by +1 so zero-initialized buffers mean "none".
+      object.texSamples.y = ids.at(1) >= 0 ? static_cast< float >(ids.at(1) + 1) : 0.0f;
+      object.texSamples.z = PackOptionalTextureIDs(ids.at(2), ids.at(3));
+      object.texSamples.w = PackSpriteSheetFrame(sheetFrame);
+   }
 
    auto& renderData = Data::renderData_[boundApplication_];
    for (auto& dirty : renderData.dirtyInstances)

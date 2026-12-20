@@ -108,6 +108,7 @@ struct LightingMaterial
    float emissionStrength = 0.0f;
    float opacity = 0.0f;
    bool receivesLight = false;
+   bool hideSprite = false;
 
    // Time-based emitter modulation
    LightEmitterMode emitterMode = LightEmitterMode::Static;
