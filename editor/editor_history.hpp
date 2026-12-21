@@ -8,16 +8,54 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <iterator>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
 namespace looper {
+
+// A primary object can still be part of a larger Ctrl-click selection.
+inline void
+RemoveFromSelection(Object::ID id, Object::ID& primary, std::vector< Object::ID >& selection)
+{
+   if (primary == id)
+   {
+      primary = Object::INVALID_ID;
+   }
+   std::erase(selection, id);
+}
+
+[[nodiscard]] inline std::span< const Object::ID >
+TransformTargets(const Object::ID& primary, std::span< const Object::ID > selection, bool scale)
+{
+   if (primary != Object::INVALID_ID && (!scale || selection.empty()))
+   {
+      return {&primary, 1};
+   }
+   return selection;
+}
+
+// All pasted objects share the offset of the first valid object, including a zero offset.
+[[nodiscard]] inline glm::vec2
+PastePosition(const glm::vec2& position, const glm::vec2& cursor, std::optional< glm::vec2 >& offset)
+{
+   if (!offset)
+   {
+      offset = cursor - position;
+   }
+   return position + *offset;
+}
 
 struct ObjectSnapshot
 {
@@ -37,6 +75,38 @@ struct ObjectSnapshot
    Animatable::ANIMATION_TYPE animationType = Animatable::ANIMATION_TYPE::REVERSABLE;
    AnimationPoint startAnimationPoint{Object::INVALID_ID};
    std::vector< AnimationPoint > animationPoints;
+
+   void
+   CapturePath(const Animatable& path, const glm::vec2& currentPosition, float currentRotation,
+               std::optional< float > previewInitialRotation)
+   {
+      // Paused and scrubbed previews still own a temporary transform.
+      position = previewInitialRotation ? path.GetAnimationStartLocation() : currentPosition;
+      rotation = previewInitialRotation.value_or(currentRotation);
+      animationType = path.GetAnimationType();
+      startAnimationPoint = path.GetStartAnimationPoint();
+      animationPoints = path.GetAnimationKeypoints();
+   }
+
+   void
+   RestorePath(Animatable& path, float forwardAngleOffset) const
+   {
+      path.SetAnimationType(animationType);
+      path.SetAnimationStartLocation(position);
+      path.SetAnimationStartRotation(rotation + forwardAngleOffset);
+      auto start = startAnimationPoint;
+      start.m_parent = id;
+      path.SetStartAnimationPoint(start);
+      path.GetStartAnimationPoint().SetID(start.GetID());
+
+      auto points = animationPoints;
+      for (auto& point : points)
+      {
+         point.m_parent = id;
+      }
+      path.SetAnimationKeypoints(std::move(points));
+      path.UpdateAnimationData();
+   }
 };
 
 [[nodiscard]] inline bool
@@ -135,6 +205,42 @@ ObjectSnapshotListsEqual(const std::vector< ObjectSnapshot >& a,
    return true;
 }
 
+// Only affected members need to be recorded. Names also preserve empty groups and menu order.
+struct GroupSnapshot
+{
+   std::vector< std::string > names;
+   std::vector< std::pair< Object::ID, std::string > > memberships;
+
+   bool operator==(const GroupSnapshot&) const = default;
+
+   using Members = std::unordered_map< std::string, std::vector< Object::ID > >;
+
+   void
+   ApplyTo(std::vector< std::string >& menu, Members& groups) const
+   {
+      // Assignment can happen while the combo iterates the unchanged menu.
+      if (menu != names)
+      {
+         menu = names;
+      }
+      std::unordered_set< Object::ID > affected;
+      affected.reserve(memberships.size());
+      std::ranges::transform(memberships, std::inserter(affected, affected.end()),
+                             [](const auto& member) { return member.first; });
+      for (auto& entry : groups)
+      {
+         std::erase_if(entry.second, [&affected](const auto id) { return affected.contains(id); });
+      }
+      std::erase_if(groups, [this](const auto& entry) {
+         return entry.second.empty() && std::ranges::find(names, entry.first) == names.end();
+      });
+      for (const auto& [id, group] : memberships)
+      {
+         groups[group].push_back(id);
+      }
+   }
+};
+
 struct EditorAction
 {
    enum class Kind : std::uint8_t
@@ -142,6 +248,7 @@ struct EditorAction
       EditObjects,
       CreateObjects,
       DeleteObjects,
+      Groups,
       LevelLighting
    };
 
@@ -149,6 +256,8 @@ struct EditorAction
    std::string label;
    std::vector< ObjectSnapshot > beforeObjects;
    std::vector< ObjectSnapshot > afterObjects;
+   GroupSnapshot beforeGroups;
+   GroupSnapshot afterGroups;
    renderer::LightingSettings beforeLighting = {};
    renderer::LightingSettings afterLighting = {};
 };

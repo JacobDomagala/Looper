@@ -122,6 +122,16 @@ class PathAnimationController
       return it != previews_.end() && it->second.active;
    }
 
+   [[nodiscard]] std::optional< float >
+   InitialRotation(Object::ID objectID) const
+   {
+      if (const auto it = previews_.find(objectID); it != previews_.end())
+      {
+         return it->second.initialRotation;
+      }
+      return std::nullopt;
+   }
+
    [[nodiscard]] bool
    IsTracked(Object::ID objectID) const
    {
@@ -179,7 +189,7 @@ class PathAnimationController
    }
 
    bool globalPreview_ = false;
-   std::unordered_map< Object::ID, PathAnimationPreviewState > previews_ = {};
+   std::unordered_map< Object::ID, PathAnimationPreviewState > previews_;
 };
 
 } // namespace looper

@@ -104,6 +104,12 @@ class Editor : public Application
    void
    ToggleAnimateObject(Object::ID objectID);
 
+   [[nodiscard]] std::optional< float >
+   GetPreviewInitialRotation(Object::ID objectID) const
+   {
+      return pathAnimationController_.InitialRotation(objectID);
+   }
+
    void
    ResetObjectAnimation(Object::ID objectID);
 
@@ -279,7 +285,7 @@ class Editor : public Application
    SelectGameObject(Object::ID newSelectedGameObject);
 
    void
-   UnselectGameObject(Object::ID object, bool groupSelect);
+   UnselectGameObject(Object::ID object);
 
    void
    ShowCursor(bool choice);

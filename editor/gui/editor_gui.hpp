@@ -202,7 +202,23 @@ class EditorGUI : public InputListener
    UpdateGroupForSelection(const std::string& groupName);
 
    void
+   RenameGroup(const std::string& oldName, const std::string& newName);
+
+   void
+   ChangeGroups(std::vector< std::string > names, std::span< const Object::ID > ids,
+                const std::string& destination, std::string label);
+
+   void
+   ApplyGroups(const GroupSnapshot& snapshot);
+
+   void
+   ReplayHistory(bool undo);
+
+   void
    DeleteGroup(const std::string& groupName);
+
+   [[nodiscard]] std::vector< ObjectSnapshot >
+   CaptureObjects(std::span< const Object::ID > ids) const;
 
    void
    RestoreObjectFromSnapshot(const ObjectSnapshot& snapshot);
@@ -272,7 +288,9 @@ class EditorGUI : public InputListener
    // Group data
    bool newGroupPushed_ = false;
    bool renameGroupPushed_ = false;
-   std::unordered_map< std::string, std::vector< Object::ID > > groups_ = {};
+   std::string groupNameToEdit_;
+   std::string groupNameInput_;
+   GroupSnapshot::Members groups_;
    std::vector< std::string > groupNames_ = {"Create New", "Default"};
    std::string selectedGroup_ = "";
    std::string filterType_ = "All";

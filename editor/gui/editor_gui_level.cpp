@@ -331,11 +331,7 @@ EditorGUI::RenderLevelMenu() // NOLINT
          {
             return;
          }
-         if (hasPendingLightingEdit_)
-         {
-            RecordLevelLightingEdit(pendingBeforeLighting_, currentLevel_->GetLightingSettings(),
-                                    std::move(pendingLightingLabel_));
-         }
+         FlushPendingUIEdits();
          pendingBeforeLighting_ = before;
          pendingLightingLabel_ = std::string(label);
          pendingLightingWidgetID_ = widgetID;
@@ -345,11 +341,7 @@ EditorGUI::RenderLevelMenu() // NOLINT
       const auto finishLightingWidgetIfDiscrete = [this] {
          if (hasPendingLightingEdit_ && !ImGui::IsItemActive())
          {
-            hasPendingLightingEdit_ = false;
-            pendingLightingWidgetID_ = 0U;
-            RecordLevelLightingEdit(pendingBeforeLighting_, currentLevel_->GetLightingSettings(),
-                                    std::move(pendingLightingLabel_));
-            pendingLightingLabel_.clear();
+            FlushPendingUIEdits();
          }
       };
 
@@ -624,9 +616,6 @@ EditorGUI::RenderLevelMenu() // NOLINT
                               0.10f * totalWidth);
 
       // NOLINTNEXTLINE
-      static std::string groupNameToEdit = "";
-
-      // NOLINTNEXTLINE
       for (uint32_t idx = 1; idx < groupNames_.size(); ++idx)
       {
          const auto isDefault = idx == 1;
@@ -659,7 +648,8 @@ EditorGUI::RenderLevelMenu() // NOLINT
                       fmt::format("{} ##ChangeGroupButton{}", ICON_FA_PENCIL, idx).c_str())
                    and !isDefault)
                {
-                  groupNameToEdit = groupNames_.at(idx);
+                  groupNameToEdit_ = groupNames_.at(idx);
+                  groupNameInput_ = groupNameToEdit_;
                   renameGroupPushed_ = true;
                }
             },
@@ -677,7 +667,7 @@ EditorGUI::RenderLevelMenu() // NOLINT
 
       if (renameGroupPushed_)
       {
-         EditGroup(groupNameToEdit);
+         EditGroup(groupNameToEdit_);
       }
 
       ImGui::EndTable();

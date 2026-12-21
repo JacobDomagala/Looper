@@ -170,12 +170,7 @@ EditorGUI::RenderGroupSelectModifications()
                         [item, this] {
                            const auto newLayer = std::stoi(item);
                            const auto& gameObjects = parent_.GetSelectedObjects();
-                           std::vector< ObjectSnapshot > before;
-                           before.reserve(gameObjects.size());
-                           for (auto const object : gameObjects)
-                           {
-                              before.push_back(CaptureObjectSnapshot(object));
-                           }
+                           auto before = CaptureObjects(gameObjects);
                            for (auto const object : gameObjects)
                            {
                               parent_.GetLevel()
@@ -217,12 +212,7 @@ EditorGUI::RenderGroupSelectModifications()
             {
                parent_.AddToWorkQueue([this] {
                   const auto& gameObjects = parent_.GetSelectedObjects();
-                  std::vector< ObjectSnapshot > before;
-                  before.reserve(gameObjects.size());
-                  for (auto const object : gameObjects)
-                  {
-                     before.push_back(CaptureObjectSnapshot(object));
-                  }
+                  auto before = CaptureObjects(gameObjects);
                   for (auto const object : gameObjects)
                   {
                      parent_.GetLevel().GetGameObjectRef(object).SetHasCollision(

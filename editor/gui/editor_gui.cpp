@@ -21,7 +21,10 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iterator>
+#include <ranges>
 #include <set>
+#include <utility>
 
 namespace looper {
 
@@ -63,99 +66,100 @@ EditorGUI::RecalculateCommonProperties()
 }
 
 void
+EditorGUI::ApplyGroups(const GroupSnapshot& snapshot)
+{
+   snapshot.ApplyTo(groupNames_, groups_);
+   for (const auto& [id, group] : snapshot.memberships)
+   {
+      currentLevel_->GetGameObjectRef(id).editorGroup_ = group;
+   }
+   for (auto& selected : selectedObjects_)
+   {
+      selected.group = currentLevel_->GetGameObjectRef(selected.ID).editorGroup_;
+   }
+   if (std::ranges::find(groupNames_, filterGroup_) == groupNames_.end())
+   {
+      filterGroup_ = "All";
+   }
+   selectedGroup_.clear();
+   renameGroupPushed_ = false;
+   RecalculateCommonProperties();
+}
+
+void
+EditorGUI::ChangeGroups(std::vector< std::string > names, std::span< const Object::ID > ids,
+                        const std::string& destination, std::string label)
+{
+   FlushPendingUIEdits();
+   EditorAction action;
+   action.kind = EditorAction::Kind::Groups;
+   action.label = std::move(label);
+   action.beforeGroups.names = groupNames_;
+   action.afterGroups.names = std::move(names);
+   for (const auto id : ids)
+   {
+      const auto& group = currentLevel_->GetGameObjectRef(id).editorGroup_;
+      if (group != destination)
+      {
+         action.beforeGroups.memberships.emplace_back(id, group);
+         action.afterGroups.memberships.emplace_back(id, destination);
+      }
+   }
+   if (action.beforeGroups != action.afterGroups)
+   {
+      ApplyGroups(action.afterGroups);
+      history_.Push(std::move(action));
+   }
+}
+
+void
 EditorGUI::UpdateGroupForSelection(const std::string& groupName)
 {
-   std::vector< Object::ID > affectedIDs;
-   if (currentlySelectedGameObject_ != Object::INVALID_ID)
+   auto names = groupNames_;
+   const bool create = std::ranges::find(names, groupName) == names.end();
+   if (create)
    {
-      affectedIDs.push_back(currentlySelectedGameObject_);
+      names.push_back(groupName);
    }
-   else
-   {
-      affectedIDs.reserve(selectedObjects_.size());
-      for (const auto& object : selectedObjects_)
-      {
-         affectedIDs.push_back(object.ID);
-      }
-   }
-
-   std::vector< ObjectSnapshot > beforeSnapshots;
-   beforeSnapshots.reserve(affectedIDs.size());
-   for (const auto id : affectedIDs)
-   {
-      beforeSnapshots.push_back(CaptureObjectSnapshot(id));
-   }
-
-   if (currentlySelectedGameObject_ != Object::INVALID_ID)
-   {
-      auto& objRef = parent_.GetLevel().GetGameObjectRef(currentlySelectedGameObject_);
-      if (objRef.editorGroup_ != groupName)
-      {
-         if (const auto groupIt = groups_.find(objRef.editorGroup_); groupIt != groups_.end())
-         {
-            std::erase(groupIt->second, currentlySelectedGameObject_);
-         }
-
-         groups_[groupName].push_back(currentlySelectedGameObject_);
-         objRef.editorGroup_ = groupName;
-         if (const auto selIt = stl::find_if(
-                selectedObjects_,
-                [this](const auto& obj) { return obj.ID == currentlySelectedGameObject_; });
-             selIt != selectedObjects_.end())
-         {
-            selIt->group = groupName;
-         }
-      }
-   }
-   else
-   {
-      for (auto& object : selectedObjects_)
-      {
-         auto& objRef = parent_.GetLevel().GetGameObjectRef(object.ID);
-         if (objRef.editorGroup_ == groupName)
-         {
-            continue;
-         }
-
-         if (const auto groupIt = groups_.find(object.group); groupIt != groups_.end())
-         {
-            std::erase(groupIt->second, object.ID);
-         }
-
-         groups_[groupName].push_back(object.ID);
-         object.group = groupName;
-         objRef.editorGroup_ = groupName;
-      }
-   }
-
-   RecalculateCommonProperties();
-   RecordObjectEdit(std::move(beforeSnapshots), affectedIDs, "Change Group");
+   const auto ids =
+      TransformTargets(currentlySelectedGameObject_, parent_.GetSelectedObjects(), false);
+   ChangeGroups(std::move(names), ids, groupName, create ? "Create Group" : "Change Group");
 }
 
 void
 EditorGUI::DeleteGroup(const std::string& groupName)
 {
-   const auto& objs = groups_.at(groupName);
-
-   for (auto const obj : objs)
-   {
-      auto& objRef = parent_.GetLevel().GetGameObjectRef(obj);
-      objRef.editorGroup_ = "Default";
-      groups_.at("Default").push_back(obj);
-   }
-
-   groups_.erase(groupName);
-   groupNames_.erase(stl::find(groupNames_, groupName));
-
+   auto names = groupNames_;
+   std::erase(names, groupName);
+   ChangeGroups(std::move(names), groups_[groupName], "Default", "Delete Group");
    parent_.UnselectAll();
 }
+
+void
+EditorGUI::RenameGroup(const std::string& oldName, const std::string& newName)
+{
+   auto names = groupNames_;
+   std::ranges::replace(names, oldName, newName);
+   ChangeGroups(std::move(names), groups_[oldName], newName, "Rename Group");
+}
+
+namespace {
+bool
+DrawGroupName(std::string& input, const std::vector< std::string >& names)
+{
+   constexpr size_t maxLength = 128U;
+   input.resize(maxLength);
+   ImGui::InputText("##NewGroupName", input.data(), input.size());
+   input.resize(std::char_traits< char >::length(input.c_str()));
+   return input.find_first_not_of(" \t") != std::string::npos && input != "All"
+          && std::ranges::find(names, input) == names.end();
+}
+} // namespace
 
 void
 EditorGUI::CreateNewGroup()
 {
    const auto halfSize = windowSize_ / 2.0f;
-
-   static std::string name = "New Group";
 
    ImGui::SetNextWindowPos({halfSize.x - 160, halfSize.y - 40});
    ImGui::SetNextWindowSize({300, 140});
@@ -166,19 +170,23 @@ EditorGUI::CreateNewGroup()
    ImGui::SameLine();
    ImGui::SetNextItemWidth(ImGui::GetWindowWidth() * 0.6f);
 
-   ImGui::InputText("##NewGroupName", name.data(), name.capacity() + 1);
+   if (ImGui::IsWindowAppearing())
+   {
+      groupNameInput_ = "New Group";
+   }
+   const bool valid = DrawGroupName(groupNameInput_, groupNames_);
 
    ImGui::Dummy(ImVec2(0.0f, 5.0f));
    ImGui::Dummy(ImVec2(ImGui::GetWindowWidth() / 10.0f, 0.0f));
    ImGui::SameLine();
 
+   ImGui::BeginDisabled(!valid);
    if (ImGui::Button("Create", {ImGui::GetWindowWidth() / 3.0f, 35}))
    {
       newGroupPushed_ = false;
-      groupNames_.push_back(name);
-      groups_[name] = {};
-      UpdateGroupForSelection(name);
+      UpdateGroupForSelection(groupNameInput_);
    }
+   ImGui::EndDisabled();
 
    ImGui::SameLine();
    ImGui::Dummy(ImVec2(2.0f, 0.0f));
@@ -205,27 +213,18 @@ EditorGUI::EditGroup(const std::string& oldName)
    ImGui::SameLine();
    ImGui::SetNextItemWidth(ImGui::GetWindowWidth() * 0.6f);
 
-   static std::string newName = oldName;
-   ImGui::InputText("##NewGroupName", newName.data(), newName.capacity() + 1);
+   const bool valid = DrawGroupName(groupNameInput_, groupNames_);
 
    ImGui::Dummy(ImVec2(0.0f, 5.0f));
    ImGui::Dummy(ImVec2(ImGui::GetWindowWidth() / 10.0f, 0.0f));
    ImGui::SameLine();
 
+   ImGui::BeginDisabled(!valid);
    if (ImGui::Button("Rename", {ImGui::GetWindowWidth() / 3.0f, 35}))
    {
-      renameGroupPushed_ = false;
-      const auto& objects = groups_.at(oldName);
-      for (auto const obj : objects)
-      {
-         parent_.GetLevel().GetGameObjectRef(obj).editorGroup_ = newName;
-      }
-
-      *stl::find(groupNames_, oldName) = newName;
-
-      groups_[newName] = groups_.at(oldName);
-      groups_.erase(oldName);
+      RenameGroup(oldName, groupNameInput_);
    }
+   ImGui::EndDisabled();
 
    ImGui::SameLine();
    ImGui::Dummy(ImVec2(2.0f, 0.0f));
@@ -542,6 +541,8 @@ EditorGUI::LevelUnloaded()
    objectsInfo_.clear();
    groups_.clear();
    groupNames_ = {"Create New", "Default"};
+   newGroupPushed_ = false;
+   renameGroupPushed_ = false;
    selectedGroup_.clear();
    filterType_ = "All";
    filterGroup_ = "All";
@@ -726,6 +727,16 @@ EditorGUI::ObjectAdded(Object::ID ID)
    }
 }
 
+std::vector< ObjectSnapshot >
+EditorGUI::CaptureObjects(std::span< const Object::ID > ids) const
+{
+   std::vector< ObjectSnapshot > snapshots;
+   snapshots.reserve(ids.size());
+   std::ranges::transform(ids, std::back_inserter(snapshots),
+                          [this](const auto id) { return CaptureObjectSnapshot(id); });
+   return snapshots;
+}
+
 ObjectSnapshot
 EditorGUI::CaptureObjectSnapshot(Object::ID id) const
 {
@@ -739,9 +750,9 @@ EditorGUI::CaptureObjectSnapshot(Object::ID id) const
    snap.id = gameObject.GetID();
    snap.type = gameObject.GetType();
    snap.name = gameObject.GetName();
-   snap.position = gameObject.GetPosition();
+   snap.CapturePath(gameObject, gameObject.GetPosition(), gameObject.GetSprite().GetRotation(),
+                    parent_.GetPreviewInitialRotation(id));
    snap.size = gameObject.GetSprite().GetSize();
-   snap.rotation = gameObject.GetSprite().GetRotation();
    snap.baseTexture = gameObject.GetBaseTextureName();
    snap.atlasFrame = gameObject.GetAtlasFrame();
    snap.spriteAnimation = gameObject.GetSpriteAnimationConfig();
@@ -749,9 +760,6 @@ EditorGUI::CaptureObjectSnapshot(Object::ID id) const
    snap.renderLayer = gameObject.GetSprite().GetRenderInfo().layer;
    snap.hasCollision = gameObject.GetHasCollision();
    snap.editorGroup = gameObject.editorGroup_;
-   snap.animationType = gameObject.GetAnimationType();
-   snap.startAnimationPoint = gameObject.GetStartAnimationPoint();
-   snap.animationPoints = gameObject.GetAnimationKeypoints();
    return snap;
 }
 
@@ -862,22 +870,7 @@ EditorGUI::ApplyObjectSnapshot(const ObjectSnapshot& snapshot)
       gameObject.editorGroup_ = newGroup;
    }
 
-   gameObject.SetAnimationType(snapshot.animationType);
-   auto startPoint = snapshot.startAnimationPoint;
-   startPoint.m_parent = snapshot.id;
-   gameObject.SetStartAnimationPoint(startPoint);
-
-   auto keypoints = snapshot.animationPoints;
-   for (auto& kp : keypoints)
-   {
-      kp.m_parent = snapshot.id;
-   }
-   gameObject.SetAnimationKeypoints(std::move(keypoints));
-   gameObject.SetAnimationStartLocation(snapshot.position);
-   gameObject.SetAnimationStartRotation(gameObject.GetSprite().GetRotation()
-                                        + gameObject.GetForwardAngleOffset());
-   gameObject.ResetAnimation();
-   gameObject.UpdateAnimationData();
+   snapshot.RestorePath(gameObject, gameObject.GetForwardAngleOffset());
    if (onAddAnimationPointEditorObjects_)
    {
       onAddAnimationPointEditorObjects_(snapshot.id);
@@ -982,17 +975,13 @@ EditorGUI::CommitObjectEdit()
       return;
    }
 
-   auto before = std::move(pendingBeforeObjects_);
-   auto ids = std::move(pendingEditIDs_);
-   auto label = std::move(pendingEditLabel_);
+   auto before = std::exchange(pendingBeforeObjects_, {});
+   const auto ids = std::exchange(pendingEditIDs_, {});
+   auto label = std::exchange(pendingEditLabel_, {});
 
    hasPendingEdit_ = false;
    pendingEditFromGizmo_ = false;
    pendingEditWidgetID_ = 0U;
-   pendingBeforeObjects_.clear();
-   pendingEditIDs_.clear();
-   pendingEditLabel_.clear();
-
    RecordObjectEdit(std::move(before), ids, std::move(label));
 }
 
@@ -1055,12 +1044,12 @@ EditorGUI::FlushPendingUIEdits()
    {
       hasPendingLightingEdit_ = false;
       pendingLightingWidgetID_ = 0U;
+      auto label = std::exchange(pendingLightingLabel_, {});
       if (currentLevel_)
       {
          RecordLevelLightingEdit(pendingBeforeLighting_, currentLevel_->GetLightingSettings(),
-                                 std::move(pendingLightingLabel_));
+                                 std::move(label));
       }
-      pendingLightingLabel_.clear();
    }
 }
 
@@ -1161,87 +1150,17 @@ EditorGUI::RecordLevelLightingEdit(const renderer::LightingSettings& before,
 void
 EditorGUI::Undo()
 {
-   if (!currentLevel_ || pendingEditFromGizmo_)
-   {
-      return;
-   }
-
-   FlushPendingUIEdits();
-
-   const auto* action = history_.Undo();
-   if (action == nullptr)
-   {
-      return;
-   }
-
-   switch (action->kind)
-   {
-      case EditorAction::Kind::EditObjects: {
-         for (const auto& snap : action->beforeObjects)
-         {
-            ApplyObjectSnapshot(snap);
-         }
-      }
-      break;
-
-      case EditorAction::Kind::CreateObjects: {
-         if (onDeleteObjectForHistory_)
-         {
-            for (auto it = action->afterObjects.rbegin(); it != action->afterObjects.rend(); ++it)
-            {
-               onDeleteObjectForHistory_(it->id);
-            }
-         }
-      }
-      break;
-
-      case EditorAction::Kind::DeleteObjects: {
-         parent_.UnselectAll();
-         std::vector< Object::ID > restoredIDs;
-         restoredIDs.reserve(action->beforeObjects.size());
-         for (const auto& snap : action->beforeObjects)
-         {
-            RestoreObjectFromSnapshot(snap);
-            if (currentLevel_->HasObject(snap.id))
-            {
-               restoredIDs.push_back(snap.id);
-            }
-         }
-         if (restoredIDs.size() == 1U)
-         {
-            parent_.HandleGameObjectClicked(restoredIDs.front(), false, true);
-         }
-         else if (restoredIDs.size() > 1U && onSelectRestoredObjects_)
-         {
-            for (const auto id : restoredIDs)
-            {
-               ObjectSelected(id, true);
-            }
-            onSelectRestoredObjects_(restoredIDs);
-         }
-      }
-      break;
-
-      case EditorAction::Kind::LevelLighting: {
-         currentLevel_->SetLightingSettings(action->beforeLighting);
-      }
-      break;
-   }
-
-   if (currentLevel_->GetPathfinder().IsInitialized())
-   {
-      currentLevel_->UpdateCollisionTexture();
-   }
-   RecalculateCommonProperties();
-
-   if (onSyncGizmoAfterHistory_)
-   {
-      onSyncGizmoAfterHistory_();
-   }
+   ReplayHistory(true);
 }
 
 void
 EditorGUI::Redo()
+{
+   ReplayHistory(false);
+}
+
+void
+EditorGUI::ReplayHistory(bool undo)
 {
    if (!currentLevel_ || pendingEditFromGizmo_)
    {
@@ -1249,8 +1168,7 @@ EditorGUI::Redo()
    }
 
    FlushPendingUIEdits();
-
-   const auto* action = history_.Redo();
+   const auto* action = undo ? history_.Undo() : history_.Redo();
    if (action == nullptr)
    {
       return;
@@ -1259,18 +1177,33 @@ EditorGUI::Redo()
    switch (action->kind)
    {
       case EditorAction::Kind::EditObjects: {
-         for (const auto& snap : action->afterObjects)
+         for (const auto& snap : undo ? action->beforeObjects : action->afterObjects)
          {
             ApplyObjectSnapshot(snap);
          }
       }
       break;
 
-      case EditorAction::Kind::CreateObjects: {
+      case EditorAction::Kind::CreateObjects:
+      case EditorAction::Kind::DeleteObjects: {
+         const bool created = action->kind == EditorAction::Kind::CreateObjects;
+         const auto& objects = created ? action->afterObjects : action->beforeObjects;
+         if (undo == created)
+         {
+            if (onDeleteObjectForHistory_)
+            {
+               for (const auto& snap : objects | std::views::reverse)
+               {
+                  onDeleteObjectForHistory_(snap.id);
+               }
+            }
+            break;
+         }
+
          parent_.UnselectAll();
          std::vector< Object::ID > restoredIDs;
-         restoredIDs.reserve(action->afterObjects.size());
-         for (const auto& snap : action->afterObjects)
+         restoredIDs.reserve(objects.size());
+         for (const auto& snap : objects)
          {
             RestoreObjectFromSnapshot(snap);
             if (currentLevel_->HasObject(snap.id))
@@ -1293,19 +1226,13 @@ EditorGUI::Redo()
       }
       break;
 
-      case EditorAction::Kind::DeleteObjects: {
-         if (onDeleteObjectForHistory_)
-         {
-            for (auto it = action->beforeObjects.rbegin(); it != action->beforeObjects.rend(); ++it)
-            {
-               onDeleteObjectForHistory_(it->id);
-            }
-         }
+      case EditorAction::Kind::Groups: {
+         ApplyGroups(undo ? action->beforeGroups : action->afterGroups);
       }
       break;
 
       case EditorAction::Kind::LevelLighting: {
-         currentLevel_->SetLightingSettings(action->afterLighting);
+         currentLevel_->SetLightingSettings(undo ? action->beforeLighting : action->afterLighting);
       }
       break;
    }

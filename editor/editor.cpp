@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <iterator>
 #include <memory>
 #include <numbers>
 #include <set>
@@ -53,10 +54,8 @@ Editor::Editor(const glm::ivec2& screenSize) : gui_(*this)
 
       std::unordered_set< Object::ID > pointIDs;
       pointIDs.reserve(keypoints.size());
-      for (const auto& point : keypoints)
-      {
-         pointIDs.insert(point.GetID());
-      }
+      std::ranges::transform(keypoints, std::inserter(pointIDs, pointIDs.end()),
+                             &Object::GetID);
 
       for (auto it = animationPoints_.begin(); it != animationPoints_.end();)
       {
@@ -113,7 +112,7 @@ Editor::Editor(const glm::ivec2& screenSize) : gui_(*this)
       if (currentSelectedGameObject_ == id
           || stl::find(selectedObjects_, id) != selectedObjects_.end())
       {
-         UnselectGameObject(id, true);
+         UnselectGameObject(id);
       }
 
       gui_.ObjectDeleted(id);
@@ -502,13 +501,16 @@ Editor::RotateLogic(const glm::vec2& currentCursorPos)
       selectedEditorObject.Rotate(-angle, true);
       gui_.ObjectUpdated(selectedEditorObject.GetLinkedObjectID());
    }
-   else if (currentSelectedGameObject_ != Object::INVALID_ID)
+   else
    {
-      auto& object = currentLevel_->GetGameObjectRef(currentSelectedGameObject_);
-      object.Rotate(-angle, true);
-      OnObjectRotated(currentSelectedGameObject_);
-      gui_.ObjectUpdated(currentSelectedGameObject_);
-      gizmo_.Update(object.GetCenteredPosition(), object.GetSprite().GetRotation());
+      for (const auto id : TransformTargets(currentSelectedGameObject_, selectedObjects_, false))
+      {
+         auto& object = currentLevel_->GetGameObjectRef(id);
+         object.Rotate(-angle, true);
+         OnObjectRotated(id);
+         gui_.ObjectUpdated(id);
+      }
+      RecalculateGizmoPos();
    }
 }
 
@@ -536,22 +538,11 @@ Editor::MoveLogic(const glm::vec2& axis)
       selectedEditorObject.Move(camera_.ConvertToCameraVector(moveBy));
       gui_.ObjectUpdated(selectedEditorObject.GetLinkedObjectID());
    }
-   else if (currentSelectedGameObject_ != Object::INVALID_ID)
-   {
-      auto& selectedGameObject = currentLevel_->GetGameObjectRef(currentSelectedGameObject_);
-
-      selectedGameObject.Move(camera_.ConvertToCameraVector(moveBy));
-      selectedGameObject.GetSprite().SetInitialPosition(selectedGameObject.GetPosition());
-      gui_.ObjectUpdated(currentSelectedGameObject_);
-
-      UpdateAnimationData(currentSelectedGameObject_, true);
-   }
    else
    {
-      for (const auto object : selectedObjects_)
+      for (const auto object : TransformTargets(currentSelectedGameObject_, selectedObjects_, false))
       {
-         auto& baseObject = currentLevel_->GetObjectRef(object);
-         auto& gameObject = dynamic_cast< GameObject& >(baseObject);
+         auto& gameObject = currentLevel_->GetGameObjectRef(object);
 
          gameObject.Move(camera_.ConvertToCameraVector(moveBy));
          gameObject.GetSprite().SetInitialPosition(gameObject.GetSprite().GetPosition());
@@ -606,10 +597,9 @@ Editor::ScaleLogic(const glm::vec2& currentCursorPos)
    }
    else
    {
-      for (const auto object : selectedObjects_)
+      for (const auto object : TransformTargets(currentSelectedGameObject_, selectedObjects_, true))
       {
-         auto& gameObject = dynamic_cast< GameObject& >(currentLevel_->GetObjectRef(object));
-
+         auto& gameObject = currentLevel_->GetGameObjectRef(object);
          gameObject.Scale(scaleBy, true);
       }
    }
@@ -624,8 +614,15 @@ Editor::HandleMouseDrag(const glm::vec2& currentCursorPos, const glm::vec2& axis
       {
          if (!gui_.HasPendingGizmoEdit())
          {
-            const bool isRotate = gizmo_.currentState_ == GizmoState::rotate;
-            const bool isTranslate = gizmo_.currentState_ == GizmoState::translate;
+            std::string label = "Move ";
+            if (gizmo_.currentState_ == GizmoState::rotate)
+            {
+               label = "Rotate ";
+            }
+            else if (gizmo_.currentState_ == GizmoState::scale)
+            {
+               label = "Scale ";
+            }
 
             if (currentSelectedEditorObject_ != Object::INVALID_ID)
             {
@@ -636,25 +633,15 @@ Editor::HandleMouseDrag(const glm::vec2& currentCursorPos, const glm::vec2& axis
                   const auto parentID =
                      dynamic_cast< const AnimationPoint& >(currentLevel_->GetObjectRef(linkedID))
                         .m_parent;
-                  const char* label = isRotate      ? "Rotate Animation Point"
-                                      : isTranslate ? "Move Animation Point"
-                                                    : "Scale Animation Point";
-                  gui_.BeginObjectEdit({&parentID, 1}, label, true);
+                  gui_.BeginObjectEdit({&parentID, 1}, label + "Animation Point", true);
                }
             }
-            else if (currentSelectedGameObject_ != Object::INVALID_ID)
+            else
             {
-               const char* label = isRotate      ? "Rotate Object"
-                                   : isTranslate ? "Move Object"
-                                                 : "Scale Object";
-               gui_.BeginObjectEdit({&currentSelectedGameObject_, 1}, label, true);
-            }
-            else if (!selectedObjects_.empty())
-            {
-               const char* label = isRotate      ? "Rotate Objects"
-                                   : isTranslate ? "Move Objects"
-                                                 : "Scale Objects";
-               gui_.BeginObjectEdit(selectedObjects_, label, true);
+               const auto targets = TransformTargets(currentSelectedGameObject_, selectedObjects_,
+                                                     gizmo_.currentState_ == GizmoState::scale);
+               gui_.BeginObjectEdit(targets, label + (targets.size() == 1U ? "Object" : "Objects"),
+                                    true);
             }
          }
 
@@ -738,13 +725,13 @@ Editor::HandleGameObjectClicked(Object::ID newSelectedGameObject, bool groupSele
 
    if (mainSelectedObject and groupSelect)
    {
-      UnselectGameObject(newSelectedGameObject, groupSelect);
+      UnselectGameObject(newSelectedGameObject);
    }
    else if (objectAlreadySelected)
    {
       if (groupSelect)
       {
-         UnselectGameObject(newSelectedGameObject, groupSelect);
+         UnselectGameObject(newSelectedGameObject);
       }
       else
       {
@@ -919,7 +906,7 @@ Editor::RecalculateGizmoPos()
 }
 
 void
-Editor::UnselectGameObject(Object::ID object, bool groupSelect)
+Editor::UnselectGameObject(Object::ID object)
 {
    movementOnGameObject_ = false;
 
@@ -935,22 +922,8 @@ Editor::UnselectGameObject(Object::ID object, bool groupSelect)
    if (currentSelectedGameObject_ == object)
    {
       currentLevel_->GetGameObjectRef(object).SetColor({1.0f, 1.0f, 1.0f, 1.0f});
-      currentSelectedGameObject_ = Object::INVALID_ID;
-
-      // If main selected object was the only one
-      if (selectedObjects_.size() == 1)
-      {
-         selectedObjects_.clear();
-      }
    }
-   else if (groupSelect)
-   {
-      auto const it = stl::find(selectedObjects_, object);
-      if (it != selectedObjects_.end())
-      {
-         selectedObjects_.erase(it);
-      }
-   }
+   RemoveFromSelection(object, currentSelectedGameObject_, selectedObjects_);
 
    if (selectedObjects_.empty())
    {
@@ -979,7 +952,7 @@ Editor::UnselectAll()
 
    if (currentSelectedGameObject_ != Object::INVALID_ID)
    {
-      UnselectGameObject(currentSelectedGameObject_, false);
+      UnselectGameObject(currentSelectedGameObject_);
    }
 }
 
@@ -1184,7 +1157,7 @@ Editor::ActionOnObject(Editor::ACTION action, Object::ID object)
          }
          else
          {
-            UnselectGameObject(object, true);
+            UnselectGameObject(object);
          }
          break;
 
@@ -1248,7 +1221,7 @@ Editor::ActionOnObject(Editor::ACTION action, Object::ID object)
          {
             if (Object::GetTypeFromID(object) == ObjectType::PLAYER)
             {
-               UnselectGameObject(object, true);
+               UnselectGameObject(object);
                break;
             }
             if (gui_.onRemoveAnimationPointEditorObjects_)
@@ -1256,7 +1229,7 @@ Editor::ActionOnObject(Editor::ACTION action, Object::ID object)
                gui_.onRemoveAnimationPointEditorObjects_(object);
             }
             pathAnimationController_.Remove(object);
-            UnselectGameObject(object, true);
+            UnselectGameObject(object);
             gui_.ObjectDeleted(object);
 
             currentLevel_->DeleteObject(object);
@@ -1748,7 +1721,7 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
    std::vector< Object::ID > newObjects = {};
 
    const auto mousePos = ScreenToGlobal(InputManager::GetMousePos());
-   auto offset = glm::vec2{};
+   std::optional< glm::vec2 > offset;
    for (const auto objectToCopy : objectsToCopy)
    {
       if (!currentLevel_->HasObject(objectToCopy)
@@ -1758,8 +1731,8 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       }
 
       const auto& object = currentLevel_->GetGameObjectRef(objectToCopy);
-      const auto& position = object.GetPosition();
-      const auto& size = object.GetSize();
+      const auto position = object.GetPosition();
+      const auto size = object.GetSprite().GetSize();
       const auto hasCollision = object.GetHasCollision();
       const auto textureName = object.GetBaseTextureName();
       const auto atlasFrame = object.GetAtlasFrame();
@@ -1767,14 +1740,9 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       const auto lighting = object.GetSprite().GetLightingMaterial();
       const auto spriteAnimation = object.GetSpriteAnimationConfig();
 
-      auto const newObjectID =
-         currentLevel_->AddGameObject(Object::GetTypeFromID(objectToCopy), position + offset);
-
-      // Set it only once
-      if (offset == glm::vec2{})
-      {
-         offset = (mousePos - position);
-      }
+      const auto pastedPosition = PastePosition(position, mousePos, offset);
+      const auto newObjectID =
+         currentLevel_->AddGameObject(Object::GetTypeFromID(objectToCopy), pastedPosition);
 
       auto& newObject = currentLevel_->GetGameObjectRef(newObjectID);
       newObject.SetSize(size);

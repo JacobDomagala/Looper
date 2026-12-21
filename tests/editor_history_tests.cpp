@@ -1,4 +1,5 @@
 #include "editor_history.hpp"
+#include "path_animation_controller.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -198,7 +199,7 @@ TestSnapshotEquality()
    copy.lighting.lightElevation = base.lighting.lightElevation;
    CHECK(looper::ObjectSnapshotsEqual(base, copy));
 
-   looper::AnimationPoint pt(
+   const looper::AnimationPoint pt(
       42U, {100.0f, 200.0f}, looper::time::seconds(2.0f), looper::time::seconds(0.5f),
       looper::AnimationPoint::RotationMode::Relative, 90.0f, looper::time::seconds(0.25f));
    copy.animationPoints.push_back(pt);
@@ -209,11 +210,106 @@ TestSnapshotEquality()
    copy2.animationPoints.at(0).m_pauseDuration = looper::time::seconds(1.5f);
    CHECK(!looper::ObjectSnapshotsEqual(copy, copy2));
 
-   looper::renderer::LightingSettings l1;
+   const looper::renderer::LightingSettings l1;
    looper::renderer::LightingSettings l2;
    CHECK(looper::LightingSettingsEqual(l1, l2));
    l2.bounce = 0.4f;
    CHECK(!looper::LightingSettingsEqual(l1, l2));
+}
+
+void
+TestSelectionAndTransformTargets()
+{
+   looper::Object::ID primary = 42U;
+   std::vector< looper::Object::ID > selection = {42U, 17U};
+   const auto scale = looper::TransformTargets(primary, selection, true);
+   CHECK(std::ranges::equal(scale, selection));
+   const auto move = looper::TransformTargets(primary, selection, false);
+   CHECK(move.size() == 1U && move.front() == primary);
+
+   // Undo creation of the primary after Ctrl-clicking another object.
+   looper::RemoveFromSelection(42U, primary, selection);
+   CHECK(primary == looper::Object::INVALID_ID);
+   CHECK(selection.size() == 1U && selection.front() == 17U);
+   CHECK(std::ranges::equal(looper::TransformTargets(primary, selection, false), selection));
+   looper::RemoveFromSelection(17U, primary, selection);
+   CHECK(selection.empty());
+}
+
+void
+TestPastePlacement()
+{
+   std::optional< glm::vec2 > offset;
+   const glm::vec2 cursor{100.0f, 60.0f};
+   CHECK(looper::PastePosition({10.0f, 5.0f}, cursor, offset) == cursor);
+   CHECK(looper::PastePosition({50.0f, 5.0f}, cursor, offset) == glm::vec2(140.0f, 60.0f));
+
+   offset.reset();
+   CHECK(looper::PastePosition(cursor, cursor, offset) == cursor);
+   const glm::vec2 next{10.0f, 5.0f};
+   CHECK(looper::PastePosition(next, cursor, offset) == next);
+}
+
+void
+TestScrubbedPathRoundTrip()
+{
+   constexpr looper::Object::ID id = 42U;
+   looper::Animatable path(looper::Animatable::ANIMATION_TYPE::LOOP);
+   path.SetAnimationStartLocation({50.0f, 10.0f});
+   path.GetStartAnimationPoint().m_parent = id;
+   path.SetAnimationKeypoints({looper::AnimationPoint(id, {150.0f, 10.0f},
+                                                     looper::time::seconds(2.0f))});
+   path.UpdateAnimationData();
+   looper::PathAnimationController preview;
+   preview.TrackForScrub(id, 0.25f);
+   const auto delta = path.SetAnimation(looper::time::milliseconds(1000));
+   const auto position = path.GetAnimationStartLocation() + delta;
+   CHECK(looper::FloatEqual(position.x, 100.0f));
+
+   auto snapshot = MakeSnapshot(id, "Car", position);
+   snapshot.CapturePath(path, position, 1.0f, preview.InitialRotation(id));
+   looper::Animatable restored(looper::Animatable::ANIMATION_TYPE::REVERSABLE);
+   snapshot.RestorePath(restored, 0.0f);
+   CHECK(restored.GetAnimationStartLocation() == glm::vec2(50.0f, 10.0f));
+   const auto rotation = restored.GetAnimationStartRotation();
+   CHECK(rotation.has_value() && looper::FloatEqual(*rotation, 0.25f));
+   CHECK(restored.GetStartAnimationPoint().m_parent == id);
+   CHECK(restored.GetAnimationKeypoints().at(0).m_parent == id);
+   auto roundTrip = snapshot;
+   roundTrip.CapturePath(restored, restored.GetAnimationStartLocation(), 0.25f, std::nullopt);
+   CHECK(looper::ObjectSnapshotsEqual(snapshot, roundTrip));
+}
+
+void
+TestGroupReplay()
+{
+   std::vector< std::string > menu = {"Create New", "Default", "Lights", "Empty"};
+   looper::GroupSnapshot::Members groups = {{"Default", {1U}}, {"Lights", {2U, 3U}}};
+   const looper::GroupSnapshot original{
+      .names = menu,
+      .memberships = {{2U, "Lights"}, {3U, "Lights"}},
+   };
+   const looper::GroupSnapshot renamed{
+      .names = {"Create New", "Default", "Lamps", "Empty"},
+      .memberships = {{2U, "Lamps"}, {3U, "Lamps"}},
+   };
+   const looper::GroupSnapshot removed{
+      .names = {"Create New", "Default", "Empty"},
+      .memberships = {{2U, "Default"}, {3U, "Default"}},
+   };
+   renamed.ApplyTo(menu, groups);
+   CHECK(!groups.contains("Lights") && groups.at("Lamps").size() == 2U);
+   removed.ApplyTo(menu, groups);
+   CHECK(!groups.contains("Lamps") && groups.at("Default").size() == 3U);
+   renamed.ApplyTo(menu, groups);
+   original.ApplyTo(menu, groups);
+   CHECK(menu == original.names);
+   CHECK(groups.at("Default").size() == 1U && groups.at("Default").front() == 1U);
+   CHECK(groups.at("Lights").size() == 2U);
+   CHECK(!groups.contains("Lamps"));
+   renamed.ApplyTo(menu, groups);
+   removed.ApplyTo(menu, groups);
+   CHECK(groups.at("Default").size() == 3U);
 }
 
 } // namespace
@@ -225,6 +321,10 @@ main()
    TestBranchingClearsRedoTail();
    TestMaxHistoryEvictionAndClear();
    TestSnapshotEquality();
+   TestSelectionAndTransformTargets();
+   TestPastePlacement();
+   TestScrubbedPathRoundTrip();
+   TestGroupReplay();
 
    if (gFailures != 0)
    {
