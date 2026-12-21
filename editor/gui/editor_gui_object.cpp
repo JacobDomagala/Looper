@@ -556,19 +556,15 @@ EditorGUI::RenderGameObjectContent()
             FillWidth();
             if (ImGui::BeginCombo("##ObjectGroup", gameObject.editorGroup_.c_str()))
             {
-               for (const auto& group : groupNames_)
+               const auto group = std::ranges::find_if(
+                  groupNames_, [](const auto& name) { return ImGui::Selectable(name.c_str()); });
+               if (group != groupNames_.end() && *group == "Create New")
                {
-                  if (ImGui::Selectable(group.c_str()))
-                  {
-                     if (group == "Create New")
-                     {
-                        newGroupPushed_ = true;
-                     }
-                     else
-                     {
-                        UpdateGroupForSelection(group);
-                     }
-                  }
+                  newGroupPushed_ = true;
+               }
+               else if (group != groupNames_.end())
+               {
+                  UpdateGroupForSelection(*group);
                }
                ImGui::EndCombo();
             }

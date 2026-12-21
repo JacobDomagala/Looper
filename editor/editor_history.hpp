@@ -218,11 +218,7 @@ struct GroupSnapshot
    void
    ApplyTo(std::vector< std::string >& menu, Members& groups) const
    {
-      // Assignment can happen while the combo iterates the unchanged menu.
-      if (menu != names)
-      {
-         menu = names;
-      }
+      menu = names;
       std::unordered_set< Object::ID > affected;
       affected.reserve(memberships.size());
       std::ranges::transform(memberships, std::inserter(affected, affected.end()),

@@ -21,8 +21,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <iterator>
-#include <ranges>
 #include <set>
 #include <utility>
 
@@ -1192,10 +1192,8 @@ EditorGUI::ReplayHistory(bool undo)
          {
             if (onDeleteObjectForHistory_)
             {
-               for (const auto& snap : objects | std::views::reverse)
-               {
-                  onDeleteObjectForHistory_(snap.id);
-               }
+               std::ranges::for_each(objects.rbegin(), objects.rend(),
+                                     std::ref(onDeleteObjectForHistory_), &ObjectSnapshot::id);
             }
             break;
          }
