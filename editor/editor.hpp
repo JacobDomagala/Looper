@@ -336,7 +336,7 @@ class Editor : public Application
    Object::ID currentSelectedEditorObject_ = Object::INVALID_ID;
 
    bool renderPathfinderNodes_ = false;
-   bool previewSpriteAnimations_ = true;
+   bool previewSpriteAnimations_ = false;
 
    uint32_t numPathfinderNodes_ = {};
 
