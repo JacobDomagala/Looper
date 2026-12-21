@@ -1,0 +1,807 @@
+{
+  "name": "Relay Neon",
+  "cell": [
+    512,
+    512
+  ],
+  "columns": 8,
+  "rows": 4,
+  "origin": "top-left",
+  "atlases": {
+    "albedo": "Neon_Albedo.png",
+    "height": "Neon_Height.png",
+    "normal": "Neon_Normal.png"
+  },
+  "maps": {
+    "albedo": "sRGB RGBA8 straight alpha",
+    "height": "linear R16 white high",
+    "normal": "linear RGB8 tangent +Y up"
+  },
+  "animation": "../Animation/neon-signs.json",
+  "tiles": [
+    {
+      "id": 0,
+      "name": "NightMarket",
+      "group": "Market roof lights",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        205,
+        486,
+        101
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_NightMarket_Albedo.png",
+      "height": "Tiles/Neon_NightMarket_Height.png",
+      "normal": "Tiles/Neon_NightMarket_Normal.png",
+      "clip": "NightMarket"
+    },
+    {
+      "id": 1,
+      "name": "Ramen",
+      "group": "Market roof lights",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        205,
+        486,
+        101
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_Ramen_Albedo.png",
+      "height": "Tiles/Neon_Ramen_Height.png",
+      "normal": "Tiles/Neon_Ramen_Normal.png",
+      "clip": "Ramen"
+    },
+    {
+      "id": 2,
+      "name": "FishMarket",
+      "group": "Market roof lights",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        200,
+        486,
+        112
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_FishMarket_Albedo.png",
+      "height": "Tiles/Neon_FishMarket_Height.png",
+      "normal": "Tiles/Neon_FishMarket_Normal.png",
+      "clip": "FishMarket"
+    },
+    {
+      "id": 3,
+      "name": "AllHours",
+      "group": "Market roof lights",
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        199,
+        486,
+        113
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_AllHours_Albedo.png",
+      "height": "Tiles/Neon_AllHours_Height.png",
+      "normal": "Tiles/Neon_AllHours_Normal.png",
+      "clip": "AllHours"
+    },
+    {
+      "id": 4,
+      "name": "Repairs",
+      "group": "Market roof lights",
+      "rect": [
+        2048,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        197,
+        486,
+        117
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_Repairs_Albedo.png",
+      "height": "Tiles/Neon_Repairs_Height.png",
+      "normal": "Tiles/Neon_Repairs_Normal.png",
+      "clip": "Repairs"
+    },
+    {
+      "id": 5,
+      "name": "MotorCourt",
+      "group": "Market roof lights",
+      "rect": [
+        2560,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        198,
+        486,
+        116
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_MotorCourt_Albedo.png",
+      "height": "Tiles/Neon_MotorCourt_Height.png",
+      "normal": "Tiles/Neon_MotorCourt_Normal.png",
+      "clip": "MotorCourt"
+    },
+    {
+      "id": 6,
+      "name": "TeaHouse",
+      "group": "Market roof lights",
+      "rect": [
+        3072,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        203,
+        486,
+        105
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_TeaHouse_Albedo.png",
+      "height": "Tiles/Neon_TeaHouse_Height.png",
+      "normal": "Tiles/Neon_TeaHouse_Normal.png",
+      "clip": "TeaHouse"
+    },
+    {
+      "id": 7,
+      "name": "Arcade",
+      "group": "Market roof lights",
+      "rect": [
+        3584,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        204,
+        486,
+        103
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_Arcade_Albedo.png",
+      "height": "Tiles/Neon_Arcade_Height.png",
+      "normal": "Tiles/Neon_Arcade_Normal.png",
+      "clip": "Arcade"
+    },
+    {
+      "id": 8,
+      "name": "Bay03",
+      "group": "Freight roof lights",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        205,
+        486,
+        101
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_Bay03_Albedo.png",
+      "height": "Tiles/Neon_Bay03_Height.png",
+      "normal": "Tiles/Neon_Bay03_Normal.png",
+      "clip": "Bay03"
+    },
+    {
+      "id": 9,
+      "name": "ColdStorage",
+      "group": "Freight roof lights",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        205,
+        486,
+        101
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_ColdStorage_Albedo.png",
+      "height": "Tiles/Neon_ColdStorage_Height.png",
+      "normal": "Tiles/Neon_ColdStorage_Normal.png",
+      "clip": "ColdStorage"
+    },
+    {
+      "id": 10,
+      "name": "FoxCourier",
+      "group": "Freight roof lights",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        200,
+        486,
+        112
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_FoxCourier_Albedo.png",
+      "height": "Tiles/Neon_FoxCourier_Height.png",
+      "normal": "Tiles/Neon_FoxCourier_Normal.png",
+      "clip": "FoxCourier"
+    },
+    {
+      "id": 11,
+      "name": "Freight",
+      "group": "Freight roof lights",
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        199,
+        486,
+        113
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_Freight_Albedo.png",
+      "height": "Tiles/Neon_Freight_Height.png",
+      "normal": "Tiles/Neon_Freight_Normal.png",
+      "clip": "Freight"
+    },
+    {
+      "id": 12,
+      "name": "AirCargo",
+      "group": "Freight roof lights",
+      "rect": [
+        2048,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        197,
+        486,
+        117
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_AirCargo_Albedo.png",
+      "height": "Tiles/Neon_AirCargo_Height.png",
+      "normal": "Tiles/Neon_AirCargo_Normal.png",
+      "clip": "AirCargo"
+    },
+    {
+      "id": 13,
+      "name": "HighVoltage",
+      "group": "Freight roof lights",
+      "rect": [
+        2560,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        198,
+        486,
+        116
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_HighVoltage_Albedo.png",
+      "height": "Tiles/Neon_HighVoltage_Height.png",
+      "normal": "Tiles/Neon_HighVoltage_Normal.png",
+      "clip": "HighVoltage"
+    },
+    {
+      "id": 14,
+      "name": "Parking",
+      "group": "Freight roof lights",
+      "rect": [
+        3072,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        203,
+        486,
+        105
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_Parking_Albedo.png",
+      "height": "Tiles/Neon_Parking_Height.png",
+      "normal": "Tiles/Neon_Parking_Normal.png",
+      "clip": "Parking"
+    },
+    {
+      "id": 15,
+      "name": "FountainPlaza",
+      "group": "Freight roof lights",
+      "rect": [
+        3584,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        204,
+        486,
+        103
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_FountainPlaza_Albedo.png",
+      "height": "Tiles/Neon_FountainPlaza_Height.png",
+      "normal": "Tiles/Neon_FountainPlaza_Normal.png",
+      "clip": "FountainPlaza"
+    },
+    {
+      "id": 16,
+      "name": "CyanGuard",
+      "group": "Strip lights",
+      "rect": [
+        0,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        159,
+        487,
+        194
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_CyanGuard_Albedo.png",
+      "height": "Tiles/Neon_CyanGuard_Height.png",
+      "normal": "Tiles/Neon_CyanGuard_Normal.png"
+    },
+    {
+      "id": 17,
+      "name": "WarmTwin",
+      "group": "Strip lights",
+      "rect": [
+        512,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        154,
+        486,
+        204
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_WarmTwin_Albedo.png",
+      "height": "Tiles/Neon_WarmTwin_Height.png",
+      "normal": "Tiles/Neon_WarmTwin_Normal.png"
+    },
+    {
+      "id": 18,
+      "name": "PinkRail",
+      "group": "Strip lights",
+      "rect": [
+        1024,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        166,
+        487,
+        180
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_PinkRail_Albedo.png",
+      "height": "Tiles/Neon_PinkRail_Height.png",
+      "normal": "Tiles/Neon_PinkRail_Normal.png"
+    },
+    {
+      "id": 19,
+      "name": "AmberDock",
+      "group": "Strip lights",
+      "rect": [
+        1536,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        170,
+        488,
+        172
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_AmberDock_Albedo.png",
+      "height": "Tiles/Neon_AmberDock_Height.png",
+      "normal": "Tiles/Neon_AmberDock_Normal.png"
+    },
+    {
+      "id": 20,
+      "name": "LedStreet",
+      "group": "Strip lights",
+      "rect": [
+        2048,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        165,
+        488,
+        182
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_LedStreet_Albedo.png",
+      "height": "Tiles/Neon_LedStreet_Height.png",
+      "normal": "Tiles/Neon_LedStreet_Normal.png"
+    },
+    {
+      "id": 21,
+      "name": "GreenRunway",
+      "group": "Strip lights",
+      "rect": [
+        2560,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        168,
+        487,
+        176
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_GreenRunway_Albedo.png",
+      "height": "Tiles/Neon_GreenRunway_Height.png",
+      "normal": "Tiles/Neon_GreenRunway_Normal.png"
+    },
+    {
+      "id": 22,
+      "name": "TwinFlood",
+      "group": "Strip lights",
+      "rect": [
+        3072,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        161,
+        487,
+        190
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_TwinFlood_Albedo.png",
+      "height": "Tiles/Neon_TwinFlood_Height.png",
+      "normal": "Tiles/Neon_TwinFlood_Normal.png"
+    },
+    {
+      "id": 23,
+      "name": "VioletBar",
+      "group": "Strip lights",
+      "rect": [
+        3584,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        163,
+        487,
+        186
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_VioletBar_Albedo.png",
+      "height": "Tiles/Neon_VioletBar_Height.png",
+      "normal": "Tiles/Neon_VioletBar_Normal.png"
+    },
+    {
+      "id": 24,
+      "name": "AmberBeacon",
+      "group": "Lamps and beacons",
+      "rect": [
+        0,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        14,
+        12,
+        484,
+        488
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_AmberBeacon_Albedo.png",
+      "height": "Tiles/Neon_AmberBeacon_Height.png",
+      "normal": "Tiles/Neon_AmberBeacon_Normal.png"
+    },
+    {
+      "id": 25,
+      "name": "BlueMarker",
+      "group": "Lamps and beacons",
+      "rect": [
+        512,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        19,
+        487,
+        474
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_BlueMarker_Albedo.png",
+      "height": "Tiles/Neon_BlueMarker_Height.png",
+      "normal": "Tiles/Neon_BlueMarker_Normal.png"
+    },
+    {
+      "id": 26,
+      "name": "RedAlarm",
+      "group": "Lamps and beacons",
+      "rect": [
+        1024,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        17,
+        12,
+        478,
+        488
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_RedAlarm_Albedo.png",
+      "height": "Tiles/Neon_RedAlarm_Height.png",
+      "normal": "Tiles/Neon_RedAlarm_Normal.png"
+    },
+    {
+      "id": 27,
+      "name": "GreenMarker",
+      "group": "Lamps and beacons",
+      "rect": [
+        1536,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        17,
+        487,
+        478
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_GreenMarker_Albedo.png",
+      "height": "Tiles/Neon_GreenMarker_Height.png",
+      "normal": "Tiles/Neon_GreenMarker_Normal.png"
+    },
+    {
+      "id": 28,
+      "name": "PinkLantern",
+      "group": "Lamps and beacons",
+      "rect": [
+        2048,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        25,
+        12,
+        461,
+        487
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_PinkLantern_Albedo.png",
+      "height": "Tiles/Neon_PinkLantern_Height.png",
+      "normal": "Tiles/Neon_PinkLantern_Normal.png"
+    },
+    {
+      "id": 29,
+      "name": "SecurityFlood",
+      "group": "Lamps and beacons",
+      "rect": [
+        2560,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        21,
+        487,
+        469
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_SecurityFlood_Albedo.png",
+      "height": "Tiles/Neon_SecurityFlood_Height.png",
+      "normal": "Tiles/Neon_SecurityFlood_Normal.png"
+    },
+    {
+      "id": 30,
+      "name": "VioletRing",
+      "group": "Lamps and beacons",
+      "rect": [
+        3072,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        17,
+        13,
+        478,
+        486
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_VioletRing_Albedo.png",
+      "height": "Tiles/Neon_VioletRing_Height.png",
+      "normal": "Tiles/Neon_VioletRing_Normal.png"
+    },
+    {
+      "id": 31,
+      "name": "ParkLantern",
+      "group": "Lamps and beacons",
+      "rect": [
+        3584,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        20,
+        12,
+        473,
+        488
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/Neon_ParkLantern_Albedo.png",
+      "height": "Tiles/Neon_ParkLantern_Height.png",
+      "normal": "Tiles/Neon_ParkLantern_Normal.png"
+    }
+  ]
+}

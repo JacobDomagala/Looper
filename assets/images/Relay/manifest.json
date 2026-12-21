@@ -415,6 +415,181 @@
       "albedo": "Albedo/WalkW_Albedo.png",
       "height": "Height/WalkW_Height.png",
       "normal": "Normal/WalkW_Normal.png"
+    },
+    {
+      "name": "Kestrel",
+      "px": 512,
+      "albedo": "Albedo/Kestrel_Albedo.png",
+      "height": "Height/Kestrel_Height.png",
+      "normal": "Normal/Kestrel_Normal.png"
+    },
+    {
+      "name": "Mastiff",
+      "px": 512,
+      "albedo": "Albedo/Mastiff_Albedo.png",
+      "height": "Height/Mastiff_Height.png",
+      "normal": "Normal/Mastiff_Normal.png"
+    },
+    {
+      "name": "RunnerKestrel",
+      "px": 512,
+      "albedo": "Albedo/RunnerKestrel_Albedo.png",
+      "height": "Height/RunnerKestrel_Height.png",
+      "normal": "Normal/RunnerKestrel_Normal.png"
+    },
+    {
+      "name": "RunnerMastiff",
+      "px": 512,
+      "albedo": "Albedo/RunnerMastiff_Albedo.png",
+      "height": "Height/RunnerMastiff_Height.png",
+      "normal": "Normal/RunnerMastiff_Normal.png"
+    },
+    {
+      "name": "MedicKestrel",
+      "px": 512,
+      "albedo": "Albedo/MedicKestrel_Albedo.png",
+      "height": "Height/MedicKestrel_Height.png",
+      "normal": "Normal/MedicKestrel_Normal.png"
+    },
+    {
+      "name": "MedicMastiff",
+      "px": 512,
+      "albedo": "Albedo/MedicMastiff_Albedo.png",
+      "height": "Height/MedicMastiff_Height.png",
+      "normal": "Normal/MedicMastiff_Normal.png"
+    },
+    {
+      "name": "MechanicKestrel",
+      "px": 512,
+      "albedo": "Albedo/MechanicKestrel_Albedo.png",
+      "height": "Height/MechanicKestrel_Height.png",
+      "normal": "Normal/MechanicKestrel_Normal.png"
+    },
+    {
+      "name": "MechanicMastiff",
+      "px": 512,
+      "albedo": "Albedo/MechanicMastiff_Albedo.png",
+      "height": "Height/MechanicMastiff_Height.png",
+      "normal": "Normal/MechanicMastiff_Normal.png"
+    },
+    {
+      "name": "HackerKestrel",
+      "px": 512,
+      "albedo": "Albedo/HackerKestrel_Albedo.png",
+      "height": "Height/HackerKestrel_Height.png",
+      "normal": "Normal/HackerKestrel_Normal.png"
+    },
+    {
+      "name": "HackerMastiff",
+      "px": 512,
+      "albedo": "Albedo/HackerMastiff_Albedo.png",
+      "height": "Height/HackerMastiff_Height.png",
+      "normal": "Normal/HackerMastiff_Normal.png"
+    },
+    {
+      "name": "ChefKestrel",
+      "px": 512,
+      "albedo": "Albedo/ChefKestrel_Albedo.png",
+      "height": "Height/ChefKestrel_Height.png",
+      "normal": "Normal/ChefKestrel_Normal.png"
+    },
+    {
+      "name": "ChefMastiff",
+      "px": 512,
+      "albedo": "Albedo/ChefMastiff_Albedo.png",
+      "height": "Height/ChefMastiff_Height.png",
+      "normal": "Normal/ChefMastiff_Normal.png"
+    },
+    {
+      "name": "CommuterKestrel",
+      "px": 512,
+      "albedo": "Albedo/CommuterKestrel_Albedo.png",
+      "height": "Height/CommuterKestrel_Height.png",
+      "normal": "Normal/CommuterKestrel_Normal.png"
+    },
+    {
+      "name": "CommuterMastiff",
+      "px": 512,
+      "albedo": "Albedo/CommuterMastiff_Albedo.png",
+      "height": "Height/CommuterMastiff_Height.png",
+      "normal": "Normal/CommuterMastiff_Normal.png"
+    },
+    {
+      "name": "CourierKestrel",
+      "px": 512,
+      "albedo": "Albedo/CourierKestrel_Albedo.png",
+      "height": "Height/CourierKestrel_Height.png",
+      "normal": "Normal/CourierKestrel_Normal.png"
+    },
+    {
+      "name": "CourierMastiff",
+      "px": 512,
+      "albedo": "Albedo/CourierMastiff_Albedo.png",
+      "height": "Height/CourierMastiff_Height.png",
+      "normal": "Normal/CourierMastiff_Normal.png"
+    },
+    {
+      "name": "RunnerFallen",
+      "px": 512,
+      "albedo": "Albedo/RunnerFallen_Albedo.png",
+      "height": "Height/RunnerFallen_Height.png",
+      "normal": "Normal/RunnerFallen_Normal.png"
+    },
+    {
+      "name": "HackerFallen",
+      "px": 512,
+      "albedo": "Albedo/HackerFallen_Albedo.png",
+      "height": "Height/HackerFallen_Height.png",
+      "normal": "Normal/HackerFallen_Normal.png"
+    },
+    {
+      "name": "CourierFallen",
+      "px": 512,
+      "albedo": "Albedo/CourierFallen_Albedo.png",
+      "height": "Height/CourierFallen_Height.png",
+      "normal": "Normal/CourierFallen_Normal.png"
+    },
+    {
+      "name": "MechanicFallen",
+      "px": 512,
+      "albedo": "Albedo/MechanicFallen_Albedo.png",
+      "height": "Height/MechanicFallen_Height.png",
+      "normal": "Normal/MechanicFallen_Normal.png"
+    },
+    {
+      "name": "ChefFallen",
+      "px": 512,
+      "albedo": "Albedo/ChefFallen_Albedo.png",
+      "height": "Height/ChefFallen_Height.png",
+      "normal": "Normal/ChefFallen_Normal.png"
+    },
+    {
+      "name": "CommuterFallen",
+      "px": 512,
+      "albedo": "Albedo/CommuterFallen_Albedo.png",
+      "height": "Height/CommuterFallen_Height.png",
+      "normal": "Normal/CommuterFallen_Normal.png"
+    },
+    {
+      "name": "MedicFallen",
+      "px": 512,
+      "albedo": "Albedo/MedicFallen_Albedo.png",
+      "height": "Height/MedicFallen_Height.png",
+      "normal": "Normal/MedicFallen_Normal.png"
+    },
+    {
+      "name": "RobotHoundWreck",
+      "px": 512,
+      "albedo": "Albedo/RobotHoundWreck_Albedo.png",
+      "height": "Height/RobotHoundWreck_Height.png",
+      "normal": "Normal/RobotHoundWreck_Normal.png"
+    },
+    {
+      "name": "DeliveryDroneWreck",
+      "px": 512,
+      "albedo": "Albedo/DeliveryDroneWreck_Albedo.png",
+      "height": "Height/DeliveryDroneWreck_Height.png",
+      "normal": "Normal/DeliveryDroneWreck_Normal.png"
     }
   ]
 }

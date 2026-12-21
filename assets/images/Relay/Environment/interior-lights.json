@@ -1,0 +1,807 @@
+{
+  "name": "Relay Indoor Lighting",
+  "cell": [
+    512,
+    512
+  ],
+  "columns": 8,
+  "rows": 4,
+  "origin": "top-left",
+  "atlases": {
+    "albedo": "InteriorLights_Albedo.png",
+    "height": "InteriorLights_Height.png",
+    "normal": "InteriorLights_Normal.png"
+  },
+  "maps": {
+    "albedo": "sRGB RGBA8 straight alpha",
+    "height": "linear R16 white high",
+    "normal": "linear RGB8 tangent +Y up"
+  },
+  "animation": "../Animation/interior-signs.json",
+  "tiles": [
+    {
+      "id": 0,
+      "name": "Inbound03",
+      "group": "Logistics lights",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        217,
+        486,
+        78
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Inbound03_Albedo.png",
+      "height": "Tiles/InteriorLights_Inbound03_Height.png",
+      "normal": "Tiles/InteriorLights_Inbound03_Normal.png",
+      "clip": "Inbound03"
+    },
+    {
+      "id": 1,
+      "name": "Sorting",
+      "group": "Logistics lights",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        216,
+        486,
+        79
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Sorting_Albedo.png",
+      "height": "Tiles/InteriorLights_Sorting_Height.png",
+      "normal": "Tiles/InteriorLights_Sorting_Normal.png",
+      "clip": "Sorting"
+    },
+    {
+      "id": 2,
+      "name": "ColdStore",
+      "group": "Logistics lights",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        215,
+        486,
+        81
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_ColdStore_Albedo.png",
+      "height": "Tiles/InteriorLights_ColdStore_Height.png",
+      "normal": "Tiles/InteriorLights_ColdStore_Normal.png",
+      "clip": "ColdStore"
+    },
+    {
+      "id": 3,
+      "name": "DataCage",
+      "group": "Logistics lights",
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        215,
+        486,
+        81
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_DataCage_Albedo.png",
+      "height": "Tiles/InteriorLights_DataCage_Height.png",
+      "normal": "Tiles/InteriorLights_DataCage_Normal.png",
+      "clip": "DataCage"
+    },
+    {
+      "id": 4,
+      "name": "Hazmat",
+      "group": "Logistics lights",
+      "rect": [
+        2048,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        211,
+        486,
+        89
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Hazmat_Albedo.png",
+      "height": "Tiles/InteriorLights_Hazmat_Height.png",
+      "normal": "Tiles/InteriorLights_Hazmat_Normal.png",
+      "clip": "Hazmat"
+    },
+    {
+      "id": 5,
+      "name": "BackupPower",
+      "group": "Logistics lights",
+      "rect": [
+        2560,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        211,
+        486,
+        89
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_BackupPower_Albedo.png",
+      "height": "Tiles/InteriorLights_BackupPower_Height.png",
+      "normal": "Tiles/InteriorLights_BackupPower_Normal.png",
+      "clip": "BackupPower"
+    },
+    {
+      "id": 6,
+      "name": "ExitStairs",
+      "group": "Logistics lights",
+      "rect": [
+        3072,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        215,
+        486,
+        82
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_ExitStairs_Albedo.png",
+      "height": "Tiles/InteriorLights_ExitStairs_Height.png",
+      "normal": "Tiles/InteriorLights_ExitStairs_Normal.png",
+      "clip": "ExitStairs"
+    },
+    {
+      "id": 7,
+      "name": "Laboratory",
+      "group": "Logistics lights",
+      "rect": [
+        3584,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        216,
+        486,
+        80
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Laboratory_Albedo.png",
+      "height": "Tiles/InteriorLights_Laboratory_Height.png",
+      "normal": "Tiles/InteriorLights_Laboratory_Normal.png",
+      "clip": "Laboratory"
+    },
+    {
+      "id": 8,
+      "name": "StaffAccess",
+      "group": "Service lights",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        217,
+        486,
+        78
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_StaffAccess_Albedo.png",
+      "height": "Tiles/InteriorLights_StaffAccess_Height.png",
+      "normal": "Tiles/InteriorLights_StaffAccess_Normal.png",
+      "clip": "StaffAccess"
+    },
+    {
+      "id": 9,
+      "name": "Cafe",
+      "group": "Service lights",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        216,
+        486,
+        79
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Cafe_Albedo.png",
+      "height": "Tiles/InteriorLights_Cafe_Height.png",
+      "normal": "Tiles/InteriorLights_Cafe_Normal.png",
+      "clip": "Cafe"
+    },
+    {
+      "id": 10,
+      "name": "WashBay",
+      "group": "Service lights",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        215,
+        486,
+        81
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_WashBay_Albedo.png",
+      "height": "Tiles/InteriorLights_WashBay_Height.png",
+      "normal": "Tiles/InteriorLights_WashBay_Normal.png",
+      "clip": "WashBay"
+    },
+    {
+      "id": 11,
+      "name": "Security",
+      "group": "Service lights",
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        215,
+        486,
+        81
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Security_Albedo.png",
+      "height": "Tiles/InteriorLights_Security_Height.png",
+      "normal": "Tiles/InteriorLights_Security_Normal.png",
+      "clip": "Security"
+    },
+    {
+      "id": 12,
+      "name": "Dispatch",
+      "group": "Service lights",
+      "rect": [
+        2048,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        211,
+        486,
+        89
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Dispatch_Albedo.png",
+      "height": "Tiles/InteriorLights_Dispatch_Height.png",
+      "normal": "Tiles/InteriorLights_Dispatch_Normal.png",
+      "clip": "Dispatch"
+    },
+    {
+      "id": 13,
+      "name": "Records",
+      "group": "Service lights",
+      "rect": [
+        2560,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        211,
+        486,
+        89
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Records_Albedo.png",
+      "height": "Tiles/InteriorLights_Records_Height.png",
+      "normal": "Tiles/InteriorLights_Records_Normal.png",
+      "clip": "Records"
+    },
+    {
+      "id": 14,
+      "name": "ChillerFan",
+      "group": "Service lights",
+      "rect": [
+        3072,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        215,
+        486,
+        82
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_ChillerFan_Albedo.png",
+      "height": "Tiles/InteriorLights_ChillerFan_Height.png",
+      "normal": "Tiles/InteriorLights_ChillerFan_Normal.png",
+      "clip": "ChillerFan"
+    },
+    {
+      "id": 15,
+      "name": "Returns",
+      "group": "Service lights",
+      "rect": [
+        3584,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        216,
+        486,
+        80
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Returns_Albedo.png",
+      "height": "Tiles/InteriorLights_Returns_Height.png",
+      "normal": "Tiles/InteriorLights_Returns_Normal.png",
+      "clip": "Returns"
+    },
+    {
+      "id": 16,
+      "name": "CleanPanel",
+      "group": "Linear lights",
+      "rect": [
+        0,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        179,
+        488,
+        154
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_CleanPanel_Albedo.png",
+      "height": "Tiles/InteriorLights_CleanPanel_Height.png",
+      "normal": "Tiles/InteriorLights_CleanPanel_Normal.png"
+    },
+    {
+      "id": 17,
+      "name": "CryoTwin",
+      "group": "Linear lights",
+      "rect": [
+        512,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        183,
+        487,
+        146
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_CryoTwin_Albedo.png",
+      "height": "Tiles/InteriorLights_CryoTwin_Height.png",
+      "normal": "Tiles/InteriorLights_CryoTwin_Normal.png"
+    },
+    {
+      "id": 18,
+      "name": "AmberGuard",
+      "group": "Linear lights",
+      "rect": [
+        1024,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        184,
+        487,
+        144
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_AmberGuard_Albedo.png",
+      "height": "Tiles/InteriorLights_AmberGuard_Height.png",
+      "normal": "Tiles/InteriorLights_AmberGuard_Normal.png"
+    },
+    {
+      "id": 19,
+      "name": "TaskLamp",
+      "group": "Linear lights",
+      "rect": [
+        1536,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        178,
+        487,
+        155
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_TaskLamp_Albedo.png",
+      "height": "Tiles/InteriorLights_TaskLamp_Height.png",
+      "normal": "Tiles/InteriorLights_TaskLamp_Normal.png"
+    },
+    {
+      "id": 20,
+      "name": "RedTrip",
+      "group": "Linear lights",
+      "rect": [
+        2048,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        183,
+        487,
+        146
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_RedTrip_Albedo.png",
+      "height": "Tiles/InteriorLights_RedTrip_Height.png",
+      "normal": "Tiles/InteriorLights_RedTrip_Normal.png"
+    },
+    {
+      "id": 21,
+      "name": "GreenStrip",
+      "group": "Linear lights",
+      "rect": [
+        2560,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        184,
+        488,
+        144
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_GreenStrip_Albedo.png",
+      "height": "Tiles/InteriorLights_GreenStrip_Height.png",
+      "normal": "Tiles/InteriorLights_GreenStrip_Normal.png"
+    },
+    {
+      "id": 22,
+      "name": "RackLight",
+      "group": "Linear lights",
+      "rect": [
+        3072,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        184,
+        488,
+        144
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_RackLight_Albedo.png",
+      "height": "Tiles/InteriorLights_RackLight_Height.png",
+      "normal": "Tiles/InteriorLights_RackLight_Normal.png"
+    },
+    {
+      "id": 23,
+      "name": "RoseGrille",
+      "group": "Linear lights",
+      "rect": [
+        3584,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        185,
+        488,
+        141
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_RoseGrille_Albedo.png",
+      "height": "Tiles/InteriorLights_RoseGrille_Height.png",
+      "normal": "Tiles/InteriorLights_RoseGrille_Normal.png"
+    },
+    {
+      "id": 24,
+      "name": "DoorArrow",
+      "group": "Indicators and controls",
+      "rect": [
+        0,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        17,
+        488,
+        478
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_DoorArrow_Albedo.png",
+      "height": "Tiles/InteriorLights_DoorArrow_Height.png",
+      "normal": "Tiles/InteriorLights_DoorArrow_Normal.png"
+    },
+    {
+      "id": 25,
+      "name": "AlarmDome",
+      "group": "Indicators and controls",
+      "rect": [
+        512,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        17,
+        12,
+        479,
+        488
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_AlarmDome_Albedo.png",
+      "height": "Tiles/InteriorLights_AlarmDome_Height.png",
+      "normal": "Tiles/InteriorLights_AlarmDome_Normal.png"
+    },
+    {
+      "id": 26,
+      "name": "AmberSpot",
+      "group": "Indicators and controls",
+      "rect": [
+        1024,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        15,
+        12,
+        482,
+        488
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_AmberSpot_Albedo.png",
+      "height": "Tiles/InteriorLights_AmberSpot_Height.png",
+      "normal": "Tiles/InteriorLights_AmberSpot_Normal.png"
+    },
+    {
+      "id": 27,
+      "name": "LedPanel",
+      "group": "Indicators and controls",
+      "rect": [
+        1536,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        17,
+        487,
+        477
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_LedPanel_Albedo.png",
+      "height": "Tiles/InteriorLights_LedPanel_Height.png",
+      "normal": "Tiles/InteriorLights_LedPanel_Normal.png"
+    },
+    {
+      "id": 28,
+      "name": "IceLamp",
+      "group": "Indicators and controls",
+      "rect": [
+        2048,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        15,
+        12,
+        481,
+        488
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_IceLamp_Albedo.png",
+      "height": "Tiles/InteriorLights_IceLamp_Height.png",
+      "normal": "Tiles/InteriorLights_IceLamp_Normal.png"
+    },
+    {
+      "id": 29,
+      "name": "BeltGuide",
+      "group": "Indicators and controls",
+      "rect": [
+        2560,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        12,
+        14,
+        488,
+        483
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_BeltGuide_Albedo.png",
+      "height": "Tiles/InteriorLights_BeltGuide_Height.png",
+      "normal": "Tiles/InteriorLights_BeltGuide_Normal.png"
+    },
+    {
+      "id": 30,
+      "name": "ScanRing",
+      "group": "Indicators and controls",
+      "rect": [
+        3072,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        12,
+        486,
+        488
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_ScanRing_Albedo.png",
+      "height": "Tiles/InteriorLights_ScanRing_Height.png",
+      "normal": "Tiles/InteriorLights_ScanRing_Normal.png"
+    },
+    {
+      "id": 31,
+      "name": "Keypad",
+      "group": "Indicators and controls",
+      "rect": [
+        3584,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        19,
+        486,
+        474
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "albedo": "Tiles/InteriorLights_Keypad_Albedo.png",
+      "height": "Tiles/InteriorLights_Keypad_Height.png",
+      "normal": "Tiles/InteriorLights_Keypad_Normal.png"
+    }
+  ]
+}

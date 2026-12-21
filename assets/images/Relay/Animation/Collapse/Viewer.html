@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · Death and destruction</title>
+<style>
+*{box-sizing:border-box}body{background:#101518;color:#e3e7e5;font:15px system-ui,sans-serif;margin:0 auto;width:min(94%,1280px);padding:36px 0}
+header,nav,figcaption,.rail{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+small,span,select,button,label,output{font:12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.065em}small,a,output{color:#71dfc7}
+h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.05em;margin:4px 0 16px}
+select,button{padding:10px 12px;border:1px solid #54636b;border-radius:4px;background:#192127;color:inherit;cursor:pointer}
+button{color:#121718;background:#80e0cf;border-color:#80e0cf;min-width:84px}span{color:#abbcc0}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 14px;margin:12px 0 36px}
+figure{margin:0}canvas{width:100%;display:block;background:linear-gradient(#12182066,#17223133),url(../../Albedo/GroundConcrete_Albedo.png) center/cover;border-radius:4px;cursor:zoom-in}
+main.solo{display:block;max-width:680px;margin:12px auto}main.solo canvas{cursor:zoom-out}
+figcaption{padding:10px 1px 5px}input{accent-color:#80e0cf;vertical-align:middle}#scrub{flex:1;min-width:130px;margin:18px 0}p{color:#b9c5cb;line-height:1.55}
+@media(max-width:720px){main{grid-template-columns:repeat(2,minmax(0,1fr))}span{font-size:10px}}
+</style>
+<header><div><small>Relay &nbsp;/&nbsp; Aftermath</small><h1>Death and destruction</h1></div>
+<nav><select id="weapon" aria-label="Starting pose"><option value="">Unarmed</option><option>Kestrel</option><option>Mastiff</option></select>
+<select id="channel" aria-label="Material"><option>Albedo</option><option>Height</option><option>Normal</option></select>
+<select id="rate" aria-label="Speed"><option value=".25">¼ speed</option><option value=".5">½ speed</option><option value="1" selected>1× speed</option></select>
+<label><input id="wet" type="checkbox" checked> Blood</label>
+<label><input id="drops" type="checkbox" checked> Pickups</label></nav></header>
+<div class="rail"><button id="play">Play</button><input type="range" min="0" max="71" step="1" id="scrub" value="0" aria-label="Scrub through the fall and held pose"><output></output></div>
+<main></main>
+<p>Select a model to enlarge it. Use the arrow keys to step through frames and Escape to return. Each clip lasts one second, then holds frame 23. The optional blood and dropped weapons use separate assets.</p>
+<a href="sequences.json">Clip library</a> &nbsp;·&nbsp; <a href="../../Environment/Aftermath-README.md">Placement and timing</a>
+<script>
+const data={"Runner":{"sprite_animation":{"enabled":true,"character":"RunnerDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"RunnerFallen","adjustRotationRadians":-1.57079632679,"impactFrame":14,"restFrame":23,"sizeMultiplier":2.6,"id":0},"RunnerKestrel":{"sprite_animation":{"enabled":true,"character":"RunnerKestrelDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"RunnerFallen","adjustRotationRadians":-1.57079632679,"impactFrame":14,"restFrame":23,"release":{"frame":5,"weapon":"Kestrel","texture":"Relay/Albedo/Kestrel_Albedo.png","sizeRelativeToActor":0.48333,"startUV":[0.56,0.22],"endUV":[0.87,0.29],"rotationRadians":2.7,"landFrame":15},"sizeMultiplier":2.6,"id":0},"RunnerMastiff":{"sprite_animation":{"enabled":true,"character":"RunnerMastiffDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"RunnerFallen","adjustRotationRadians":-1.57079632679,"impactFrame":14,"restFrame":23,"release":{"frame":5,"weapon":"Mastiff","texture":"Relay/Albedo/Mastiff_Albedo.png","sizeRelativeToActor":1.26667,"startUV":[0.56,0.19],"endUV":[0.87,0.38],"rotationRadians":2.7,"landFrame":15},"sizeMultiplier":2.6,"id":0},"Hacker":{"sprite_animation":{"enabled":true,"character":"HackerDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"HackerFallen","adjustRotationRadians":0.0,"impactFrame":15,"restFrame":23,"sizeMultiplier":2.52,"id":1},"HackerKestrel":{"sprite_animation":{"enabled":true,"character":"HackerKestrelDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"HackerFallen","adjustRotationRadians":0.0,"impactFrame":15,"restFrame":23,"release":{"frame":5,"weapon":"Kestrel","texture":"Relay/Albedo/Kestrel_Albedo.png","sizeRelativeToActor":0.48333,"startUV":[0.44,0.22],"endUV":[0.13,0.29],"rotationRadians":-2.7,"landFrame":15},"sizeMultiplier":2.52,"id":1},"HackerMastiff":{"sprite_animation":{"enabled":true,"character":"HackerMastiffDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"HackerFallen","adjustRotationRadians":0.0,"impactFrame":15,"restFrame":23,"release":{"frame":5,"weapon":"Mastiff","texture":"Relay/Albedo/Mastiff_Albedo.png","sizeRelativeToActor":1.26667,"startUV":[0.44,0.19],"endUV":[0.13,0.38],"rotationRadians":-2.7,"landFrame":15},"sizeMultiplier":2.52,"id":1},"Courier":{"sprite_animation":{"enabled":true,"character":"CourierDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"CourierFallen","adjustRotationRadians":0.0,"impactFrame":13,"restFrame":23,"sizeMultiplier":2.54,"id":2},"CourierKestrel":{"sprite_animation":{"enabled":true,"character":"CourierKestrelDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"CourierFallen","adjustRotationRadians":0.0,"impactFrame":13,"restFrame":23,"release":{"frame":5,"weapon":"Kestrel","texture":"Relay/Albedo/Kestrel_Albedo.png","sizeRelativeToActor":0.48333,"startUV":[0.56,0.22],"endUV":[0.87,0.29],"rotationRadians":2.7,"landFrame":15},"sizeMultiplier":2.54,"id":2},"CourierMastiff":{"sprite_animation":{"enabled":true,"character":"CourierMastiffDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"CourierFallen","adjustRotationRadians":0.0,"impactFrame":13,"restFrame":23,"release":{"frame":5,"weapon":"Mastiff","texture":"Relay/Albedo/Mastiff_Albedo.png","sizeRelativeToActor":1.26667,"startUV":[0.56,0.19],"endUV":[0.87,0.38],"rotationRadians":2.7,"landFrame":15},"sizeMultiplier":2.54,"id":2},"Mechanic":{"sprite_animation":{"enabled":true,"character":"MechanicDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"MechanicFallen","adjustRotationRadians":0.0,"impactFrame":14,"restFrame":23,"sizeMultiplier":2.64,"id":3},"MechanicKestrel":{"sprite_animation":{"enabled":true,"character":"MechanicKestrelDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"MechanicFallen","adjustRotationRadians":0.0,"impactFrame":14,"restFrame":23,"release":{"frame":5,"weapon":"Kestrel","texture":"Relay/Albedo/Kestrel_Albedo.png","sizeRelativeToActor":0.48333,"startUV":[0.44,0.22],"endUV":[0.13,0.29],"rotationRadians":-2.7,"landFrame":15},"sizeMultiplier":2.64,"id":3},"MechanicMastiff":{"sprite_animation":{"enabled":true,"character":"MechanicMastiffDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"MechanicFallen","adjustRotationRadians":0.0,"impactFrame":14,"restFrame":23,"release":{"frame":5,"weapon":"Mastiff","texture":"Relay/Albedo/Mastiff_Albedo.png","sizeRelativeToActor":1.26667,"startUV":[0.44,0.19],"endUV":[0.13,0.38],"rotationRadians":-2.7,"landFrame":15},"sizeMultiplier":2.64,"id":3},"Chef":{"sprite_animation":{"enabled":true,"character":"ChefDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"ChefFallen","adjustRotationRadians":0.0,"impactFrame":15,"restFrame":23,"sizeMultiplier":2.51,"id":4},"ChefKestrel":{"sprite_animation":{"enabled":true,"character":"ChefKestrelDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"ChefFallen","adjustRotationRadians":0.0,"impactFrame":15,"restFrame":23,"release":{"frame":5,"weapon":"Kestrel","texture":"Relay/Albedo/Kestrel_Albedo.png","sizeRelativeToActor":0.48333,"startUV":[0.56,0.22],"endUV":[0.87,0.29],"rotationRadians":2.7,"landFrame":15},"sizeMultiplier":2.51,"id":4},"ChefMastiff":{"sprite_animation":{"enabled":true,"character":"ChefMastiffDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"ChefFallen","adjustRotationRadians":0.0,"impactFrame":15,"restFrame":23,"release":{"frame":5,"weapon":"Mastiff","texture":"Relay/Albedo/Mastiff_Albedo.png","sizeRelativeToActor":1.26667,"startUV":[0.56,0.19],"endUV":[0.87,0.38],"rotationRadians":2.7,"landFrame":15},"sizeMultiplier":2.51,"id":4},"Commuter":{"sprite_animation":{"enabled":true,"character":"CommuterDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"CommuterFallen","adjustRotationRadians":0.0,"impactFrame":14,"restFrame":23,"sizeMultiplier":2.47,"id":5},"CommuterKestrel":{"sprite_animation":{"enabled":true,"character":"CommuterKestrelDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"CommuterFallen","adjustRotationRadians":0.0,"impactFrame":14,"restFrame":23,"release":{"frame":5,"weapon":"Kestrel","texture":"Relay/Albedo/Kestrel_Albedo.png","sizeRelativeToActor":0.48333,"startUV":[0.44,0.22],"endUV":[0.13,0.29],"rotationRadians":-2.7,"landFrame":15},"sizeMultiplier":2.47,"id":5},"CommuterMastiff":{"sprite_animation":{"enabled":true,"character":"CommuterMastiffDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"CommuterFallen","adjustRotationRadians":0.0,"impactFrame":14,"restFrame":23,"release":{"frame":5,"weapon":"Mastiff","texture":"Relay/Albedo/Mastiff_Albedo.png","sizeRelativeToActor":1.26667,"startUV":[0.44,0.19],"endUV":[0.13,0.38],"rotationRadians":-2.7,"landFrame":15},"sizeMultiplier":2.47,"id":5},"Medic":{"sprite_animation":{"enabled":true,"character":"MedicDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"MedicFallen","adjustRotationRadians":0.0,"impactFrame":13,"restFrame":23,"sizeMultiplier":2.53,"id":6},"MedicKestrel":{"sprite_animation":{"enabled":true,"character":"MedicKestrelDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"MedicFallen","adjustRotationRadians":0.0,"impactFrame":13,"restFrame":23,"release":{"frame":5,"weapon":"Kestrel","texture":"Relay/Albedo/Kestrel_Albedo.png","sizeRelativeToActor":0.48333,"startUV":[0.56,0.22],"endUV":[0.87,0.29],"rotationRadians":2.7,"landFrame":15},"sizeMultiplier":2.53,"id":6},"MedicMastiff":{"sprite_animation":{"enabled":true,"character":"MedicMastiffDeath","clip":"Death","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"MedicFallen","adjustRotationRadians":0.0,"impactFrame":13,"restFrame":23,"release":{"frame":5,"weapon":"Mastiff","texture":"Relay/Albedo/Mastiff_Albedo.png","sizeRelativeToActor":1.26667,"startUV":[0.56,0.19],"endUV":[0.87,0.38],"rotationRadians":2.7,"landFrame":15},"sizeMultiplier":2.53,"id":6},"RobotHound":{"sprite_animation":{"enabled":true,"character":"RobotHoundDestruction","clip":"Destruction","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"RobotHoundWreck","adjustRotationRadians":0.0,"impactFrame":6,"restFrame":23,"sizeMultiplier":1.08,"id":7},"DeliveryDrone":{"sprite_animation":{"enabled":true,"character":"DeliveryDroneDestruction","clip":"Destruction","sheet":"Relay/Animation/Collapse/sequences.json","playing":true,"speed":1.0},"rest":"DeliveryDroneWreck","adjustRotationRadians":0.0,"impactFrame":8,"restFrame":23,"sizeMultiplier":1.15,"id":8}};
+const $=q=>document.querySelector(q),slider=$('#scrub'),toggle=$('#play'),channel=$('#channel'),wet=$('#wet'),drops=$('#drops'),weapon=$('#weapon');
+const list=Object.keys(data).filter(name=>!data[name].release);
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,t=0,last=0,dirty=true,focus='',ready=false,serial=0;
+const pool=new Image(),burst=new Image(),loot={};
+pool.src='../Blood/BloodPool_Albedo.png';burst.src='../Blood/BloodBurst_Albedo.png';
+for(const k of ['Kestrel','Mastiff']){loot[k]=new Image();loot[k].src='../../Albedo/'+k+'_Albedo.png'}
+const slots=list.map(name=>{
+ const fig=document.createElement('figure');
+ fig.innerHTML='<canvas width="640" height="640" tabindex="0" role="button" aria-label="Enlarge '+name+'"></canvas><figcaption>'+name.replace(/([a-z])([A-Z])/g,'$1 $2')+'<span></span></figcaption>';
+ $('main').append(fig);
+ const c=fig.querySelector('canvas'),zoom=()=>{focus=focus===name?'':name;layout()};
+ c.onclick=zoom;c.onkeydown=e=>{if(e.key==='Enter')zoom()};
+ return {name,fig,c,ctx:c.getContext('2d'),img:new Image()};
+});
+function layout(){
+ $('main').className=focus?'solo':'';
+ for(const item of slots)item.fig.hidden=!!focus&&focus!==item.name;
+ dirty=true
+}
+async function load(){
+ const id=++serial;ready=false;t=0;$('output').textContent='Loading…';
+ try{
+ await Promise.all(slots.map(async item=>{
+  const model=data[item.name+weapon.value]||data[item.name];
+  const src=model.sprite_animation.character+'_'+channel.value+'.png';
+  item.model=model;item.fig.querySelector('span').textContent='Impact '+model.impactFrame;
+  if(item.img.getAttribute('src')!==src)item.img.src=src;
+  await item.img.decode()
+ }));
+ if(id!==serial)return;
+ ready=true;dirty=true;last=performance.now();
+ }catch(e){if(id===serial)$('output').textContent='Missing atlas'}
+}
+function cell(c,img,f,n,s,x,y,d){
+ if(img.complete&&img.naturalWidth)c.drawImage(img,f%n*s,Math.floor(f/n)*s,s,s,x-d/2,y-d/2,d,d)
+}
+const anchors=[[227,145],[253,148],[236,151],[284,148],[258,133],[269,156],[249,165]];
+function render(item){
+ const {ctx:c,img,model:o}=item,i=o.id,f=Math.min(23,Math.floor(t)),materials=channel.value==='Albedo';
+ const d=i>6?546:512,start=320-d/2;
+ c.clearRect(0,0,640,640);c.imageSmoothingQuality='high';
+ if(materials&&i<7&&wet.checked&&t>=o.impactFrame){
+  let age=t-o.impactFrame,x=64+anchors[i][0],y=64+anchors[i][1];
+  cell(c,burst,Math.min(15,Math.floor(age*2)),4,256,x,y,318);
+  cell(c,pool,Math.min(15,Math.floor(age/3)),4,256,x,y,268)
+ }
+ if(materials){c.shadowColor='#080a10af';c.shadowBlur=6;c.shadowOffsetY=6+Math.max(0,1-f/o.impactFrame)*9}
+ cell(c,img,f,6,512,320,320,d);c.shadowColor='transparent';
+ const r=o.release;
+ if(r&&materials&&drops.checked&&t>=r.frame){
+  const u=Math.min(1,(t-r.frame)/(r.landFrame-r.frame)),ease=1-(1-u)**2;
+  const [x,y]=r.startUV.map((v,k)=>start+d*(v+(r.endUV[k]-v)*ease));
+  let scale=d*r.sizeRelativeToActor/o.sizeMultiplier;
+  c.save();c.translate(x,y);c.rotate(-Math.PI/2+r.rotationRadians*ease);c.scale(1,.31+.69*Math.min(1,u*2));
+  c.shadowColor='#0009';c.shadowBlur=3;c.shadowOffsetY=3+14*(1-u*u);
+  c.drawImage(loot[r.weapon],-scale/2,-scale/2,scale,scale);c.restore()
+ }
+}
+function draw(now){
+ if(ready&&playing){t=Math.min(71,t+Math.min(100,now-last)*.024*$('#rate').value);dirty=true;if(t>=71)playing=false}
+ last=now;slider.value=Math.floor(t);toggle.textContent=playing?'Pause':t>=71?'Replay':'Play';
+ if(ready&&dirty){
+  for(const item of slots)if(!item.fig.hidden)render(item);
+  $('output').textContent=t<24?'Frame '+String(Math.floor(t)).padStart(2,'0')+' / 23':'Frame 23 · Held';
+  dirty=false
+ }
+ requestAnimationFrame(draw)
+}
+toggle.onclick=()=>{if(t>=71)t=0;playing=!playing;dirty=true};
+slider.oninput=()=>{playing=false;t=+slider.value;dirty=true};
+channel.onchange=weapon.onchange=()=>{wet.disabled=drops.disabled=channel.value!=='Albedo';load()};
+wet.onchange=drops.onchange=()=>dirty=true;
+document.onkeydown=e=>{
+ if(e.key==='Escape'){focus='';layout()}
+ if(e.target.matches('select,input'))return;
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){playing=false;t=Math.max(0,Math.min(71,Math.floor(t)+(e.key==='ArrowRight'?1:-1)));dirty=true}
+};
+load();requestAnimationFrame(draw)
+</script></html>

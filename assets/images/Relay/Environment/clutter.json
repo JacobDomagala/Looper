@@ -1,0 +1,822 @@
+{
+  "name": "Relay Street Clutter and Decals",
+  "cell": [
+    512,
+    512
+  ],
+  "columns": 8,
+  "rows": 4,
+  "origin": "top-left",
+  "atlases": {
+    "albedo": "Clutter_Albedo.png",
+    "height": "Clutter_Height.png",
+    "normal": "Clutter_Normal.png"
+  },
+  "maps": {
+    "albedo": "sRGB RGBA8 straight alpha",
+    "height": "linear R16 white high",
+    "normal": "linear RGB8 tangent +Y up"
+  },
+  "tiles": [
+    {
+      "id": 0,
+      "name": "RamenLeftovers",
+      "group": "Market clutter",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        23,
+        16,
+        466,
+        479
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_RamenLeftovers_Albedo.png",
+      "height": "Tiles/Clutter_RamenLeftovers_Height.png",
+      "normal": "Tiles/Clutter_RamenLeftovers_Normal.png"
+    },
+    {
+      "id": 1,
+      "name": "FishTray",
+      "group": "Market clutter",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        17,
+        53,
+        479,
+        406
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_FishTray_Albedo.png",
+      "height": "Tiles/Clutter_FishTray_Height.png",
+      "normal": "Tiles/Clutter_FishTray_Normal.png"
+    },
+    {
+      "id": 2,
+      "name": "BottleCrate",
+      "group": "Market clutter",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        44,
+        480,
+        424
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_BottleCrate_Albedo.png",
+      "height": "Tiles/Clutter_BottleCrate_Height.png",
+      "normal": "Tiles/Clutter_BottleCrate_Normal.png"
+    },
+    {
+      "id": 3,
+      "name": "FoxParcels",
+      "group": "Market clutter",
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        26,
+        17,
+        459,
+        479
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_FoxParcels_Albedo.png",
+      "height": "Tiles/Clutter_FoxParcels_Height.png",
+      "normal": "Tiles/Clutter_FoxParcels_Normal.png"
+    },
+    {
+      "id": 4,
+      "name": "GigFlyers",
+      "group": "Market clutter",
+      "rect": [
+        2048,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        21,
+        480,
+        470
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_GigFlyers_Albedo.png",
+      "height": "Tiles/Clutter_GigFlyers_Height.png",
+      "normal": "Tiles/Clutter_GigFlyers_Normal.png"
+    },
+    {
+      "id": 5,
+      "name": "CourierBag",
+      "group": "Market clutter",
+      "rect": [
+        2560,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        17,
+        18,
+        479,
+        477
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_CourierBag_Albedo.png",
+      "height": "Tiles/Clutter_CourierBag_Height.png",
+      "normal": "Tiles/Clutter_CourierBag_Normal.png"
+    },
+    {
+      "id": 6,
+      "name": "DrinkLitter",
+      "group": "Market clutter",
+      "rect": [
+        3072,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        23,
+        16,
+        466,
+        479
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_DrinkLitter_Albedo.png",
+      "height": "Tiles/Clutter_DrinkLitter_Height.png",
+      "normal": "Tiles/Clutter_DrinkLitter_Normal.png"
+    },
+    {
+      "id": 7,
+      "name": "TowelTray",
+      "group": "Market clutter",
+      "rect": [
+        3584,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        54,
+        479,
+        404
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_TowelTray_Albedo.png",
+      "height": "Tiles/Clutter_TowelTray_Height.png",
+      "normal": "Tiles/Clutter_TowelTray_Normal.png"
+    },
+    {
+      "id": 8,
+      "name": "PowerCoil",
+      "group": "Service gear",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        25,
+        480,
+        463
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_PowerCoil_Albedo.png",
+      "height": "Tiles/Clutter_PowerCoil_Height.png",
+      "normal": "Tiles/Clutter_PowerCoil_Normal.png"
+    },
+    {
+      "id": 9,
+      "name": "SpannerTray",
+      "group": "Service gear",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        15,
+        60,
+        481,
+        392
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_SpannerTray_Albedo.png",
+      "height": "Tiles/Clutter_SpannerTray_Height.png",
+      "normal": "Tiles/Clutter_SpannerTray_Normal.png"
+    },
+    {
+      "id": 10,
+      "name": "RoadCone",
+      "group": "Service gear",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        27,
+        16,
+        458,
+        480
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_RoadCone_Albedo.png",
+      "height": "Tiles/Clutter_RoadCone_Height.png",
+      "normal": "Tiles/Clutter_RoadCone_Normal.png"
+    },
+    {
+      "id": 11,
+      "name": "FuseBox",
+      "group": "Service gear",
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        20,
+        16,
+        473,
+        481
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_FuseBox_Albedo.png",
+      "height": "Tiles/Clutter_FuseBox_Height.png",
+      "normal": "Tiles/Clutter_FuseBox_Normal.png"
+    },
+    {
+      "id": 12,
+      "name": "MooringRing",
+      "group": "Service gear",
+      "rect": [
+        2048,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        36,
+        16,
+        441,
+        480
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_MooringRing_Albedo.png",
+      "height": "Tiles/Clutter_MooringRing_Height.png",
+      "normal": "Tiles/Clutter_MooringRing_Normal.png"
+    },
+    {
+      "id": 13,
+      "name": "CargoStraps",
+      "group": "Service gear",
+      "rect": [
+        2560,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        15,
+        18,
+        481,
+        475
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_CargoStraps_Albedo.png",
+      "height": "Tiles/Clutter_CargoStraps_Height.png",
+      "normal": "Tiles/Clutter_CargoStraps_Normal.png"
+    },
+    {
+      "id": 14,
+      "name": "BrokenDrone",
+      "group": "Service gear",
+      "rect": [
+        3072,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        22,
+        480,
+        468
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_BrokenDrone_Albedo.png",
+      "height": "Tiles/Clutter_BrokenDrone_Height.png",
+      "normal": "Tiles/Clutter_BrokenDrone_Normal.png"
+    },
+    {
+      "id": 15,
+      "name": "ChargingCells",
+      "group": "Service gear",
+      "rect": [
+        3584,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        62,
+        480,
+        387
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_ChargingCells_Albedo.png",
+      "height": "Tiles/Clutter_ChargingCells_Height.png",
+      "normal": "Tiles/Clutter_ChargingCells_Normal.png"
+    },
+    {
+      "id": 16,
+      "name": "FoxStencil",
+      "group": "Painted markings",
+      "rect": [
+        0,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        116,
+        481,
+        280
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_FoxStencil_Albedo.png",
+      "height": "Tiles/Clutter_FoxStencil_Height.png",
+      "normal": "Tiles/Clutter_FoxStencil_Normal.png"
+    },
+    {
+      "id": 17,
+      "name": "Bay03",
+      "group": "Painted markings",
+      "rect": [
+        512,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        29,
+        480,
+        455
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_Bay03_Albedo.png",
+      "height": "Tiles/Clutter_Bay03_Height.png",
+      "normal": "Tiles/Clutter_Bay03_Normal.png"
+    },
+    {
+      "id": 18,
+      "name": "ColdChain",
+      "group": "Painted markings",
+      "rect": [
+        1024,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        18,
+        480,
+        475
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_ColdChain_Albedo.png",
+      "height": "Tiles/Clutter_ColdChain_Height.png",
+      "normal": "Tiles/Clutter_ColdChain_Normal.png"
+    },
+    {
+      "id": 19,
+      "name": "HighVoltage",
+      "group": "Painted markings",
+      "rect": [
+        1536,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        44,
+        480,
+        423
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_HighVoltage_Albedo.png",
+      "height": "Tiles/Clutter_HighVoltage_Height.png",
+      "normal": "Tiles/Clutter_HighVoltage_Normal.png"
+    },
+    {
+      "id": 20,
+      "name": "AlleyCat",
+      "group": "Painted markings",
+      "rect": [
+        2048,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        36,
+        15,
+        440,
+        481
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_AlleyCat_Albedo.png",
+      "height": "Tiles/Clutter_AlleyCat_Height.png",
+      "normal": "Tiles/Clutter_AlleyCat_Normal.png"
+    },
+    {
+      "id": 21,
+      "name": "BikeParking",
+      "group": "Painted markings",
+      "rect": [
+        2560,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        18,
+        16,
+        476,
+        480
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_BikeParking_Albedo.png",
+      "height": "Tiles/Clutter_BikeParking_Height.png",
+      "normal": "Tiles/Clutter_BikeParking_Normal.png"
+    },
+    {
+      "id": 22,
+      "name": "FreightArrows",
+      "group": "Painted markings",
+      "rect": [
+        3072,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        51,
+        16,
+        411,
+        480
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_FreightArrows_Albedo.png",
+      "height": "Tiles/Clutter_FreightArrows_Height.png",
+      "normal": "Tiles/Clutter_FreightArrows_Normal.png"
+    },
+    {
+      "id": 23,
+      "name": "StopMark",
+      "group": "Painted markings",
+      "rect": [
+        3584,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        15,
+        69,
+        482,
+        373
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_StopMark_Albedo.png",
+      "height": "Tiles/Clutter_StopMark_Height.png",
+      "normal": "Tiles/Clutter_StopMark_Normal.png"
+    },
+    {
+      "id": 24,
+      "name": "SkidMarks",
+      "group": "Street wear",
+      "rect": [
+        0,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        115,
+        12,
+        281,
+        487
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_SkidMarks_Albedo.png",
+      "height": "Tiles/Clutter_SkidMarks_Height.png",
+      "normal": "Tiles/Clutter_SkidMarks_Normal.png"
+    },
+    {
+      "id": 25,
+      "name": "OilLeak",
+      "group": "Street wear",
+      "rect": [
+        512,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        15,
+        52,
+        482,
+        407
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_OilLeak_Albedo.png",
+      "height": "Tiles/Clutter_OilLeak_Height.png",
+      "normal": "Tiles/Clutter_OilLeak_Normal.png"
+    },
+    {
+      "id": 26,
+      "name": "Cracks",
+      "group": "Street wear",
+      "rect": [
+        1024,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        17,
+        12,
+        481,
+        484
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_Cracks_Albedo.png",
+      "height": "Tiles/Clutter_Cracks_Height.png",
+      "normal": "Tiles/Clutter_Cracks_Normal.png"
+    },
+    {
+      "id": 27,
+      "name": "RainPool",
+      "group": "Street wear",
+      "rect": [
+        1536,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        44,
+        72,
+        434,
+        343
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_RainPool_Albedo.png",
+      "height": "Tiles/Clutter_RainPool_Height.png",
+      "normal": "Tiles/Clutter_RainPool_Normal.png"
+    },
+    {
+      "id": 28,
+      "name": "CherryPetals",
+      "group": "Street wear",
+      "rect": [
+        2048,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        64,
+        16,
+        384,
+        480
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_CherryPetals_Albedo.png",
+      "height": "Tiles/Clutter_CherryPetals_Height.png",
+      "normal": "Tiles/Clutter_CherryPetals_Normal.png"
+    },
+    {
+      "id": 29,
+      "name": "MapleLeaves",
+      "group": "Street wear",
+      "rect": [
+        2560,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        15,
+        29,
+        480,
+        454
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_MapleLeaves_Albedo.png",
+      "height": "Tiles/Clutter_MapleLeaves_Height.png",
+      "normal": "Tiles/Clutter_MapleLeaves_Normal.png"
+    },
+    {
+      "id": 30,
+      "name": "BootPrints",
+      "group": "Street wear",
+      "rect": [
+        3072,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        133,
+        16,
+        246,
+        480
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_BootPrints_Albedo.png",
+      "height": "Tiles/Clutter_BootPrints_Height.png",
+      "normal": "Tiles/Clutter_BootPrints_Normal.png"
+    },
+    {
+      "id": 31,
+      "name": "GlassShards",
+      "group": "Street wear",
+      "rect": [
+        3584,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        16,
+        43,
+        480,
+        426
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/Clutter_GlassShards_Albedo.png",
+      "height": "Tiles/Clutter_GlassShards_Height.png",
+      "normal": "Tiles/Clutter_GlassShards_Normal.png"
+    }
+  ]
+}

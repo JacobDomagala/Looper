@@ -49,3 +49,5 @@ target_compile_features(editor_history_tests PRIVATE cxx_std_20)
 target_include_directories(editor_history_tests PRIVATE "${PROJECT_SOURCE_DIR}/editor")
 target_link_libraries(editor_history_tests PRIVATE Engine)
 add_test(NAME editor_history_undo_redo COMMAND editor_history_tests)
+
+add_test(NAME relay_asset_install COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/relay_assets.cmake")

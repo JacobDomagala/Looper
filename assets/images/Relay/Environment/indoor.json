@@ -1,0 +1,6127 @@
+{
+  "cell": [
+    512,
+    512
+  ],
+  "origin": "top-left",
+  "albedo": "sRGB RGBA8 straight alpha",
+  "height": "linear R16 white high",
+  "normal": "linear tangent RGB8 +Y up",
+  "connections": {
+    "N": 1,
+    "E": 2,
+    "S": 4,
+    "W": 8
+  },
+  "pages": [
+    {
+      "firstId": 0,
+      "count": 64,
+      "columns": 8,
+      "rows": 8,
+      "albedo": "Indoor0_Albedo.png",
+      "height": "Indoor0_Height.png",
+      "normal": "Indoor0_Normal.png"
+    },
+    {
+      "firstId": 64,
+      "count": 64,
+      "columns": 8,
+      "rows": 8,
+      "albedo": "Indoor1_Albedo.png",
+      "height": "Indoor1_Height.png",
+      "normal": "Indoor1_Normal.png"
+    },
+    {
+      "firstId": 128,
+      "count": 32,
+      "columns": 8,
+      "rows": 4,
+      "albedo": "Indoor2_Albedo.png",
+      "height": "Indoor2_Height.png",
+      "normal": "Indoor2_Normal.png"
+    }
+  ],
+  "tiles": [
+    {
+      "id": 0,
+      "name": "Floor_Steel",
+      "group": "Floor",
+      "page": 0,
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Floor_Steel_Albedo.png",
+      "height": "Tiles/Floor_Steel_Height.png",
+      "normal": "Tiles/Floor_Steel_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 1,
+      "name": "Floor_Screed",
+      "group": "Floor",
+      "page": 0,
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Floor_Screed_Albedo.png",
+      "height": "Tiles/Floor_Screed_Height.png",
+      "normal": "Tiles/Floor_Screed_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 2,
+      "name": "Floor_Porcelain",
+      "group": "Floor",
+      "page": 0,
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Floor_Porcelain_Albedo.png",
+      "height": "Tiles/Floor_Porcelain_Height.png",
+      "normal": "Tiles/Floor_Porcelain_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 3,
+      "name": "Floor_StudRubber",
+      "group": "Floor",
+      "page": 0,
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Floor_StudRubber_Albedo.png",
+      "height": "Tiles/Floor_StudRubber_Height.png",
+      "normal": "Tiles/Floor_StudRubber_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 4,
+      "name": "Floor_Oak",
+      "group": "Floor",
+      "page": 0,
+      "rect": [
+        2048,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Floor_Oak_Albedo.png",
+      "height": "Tiles/Floor_Oak_Height.png",
+      "normal": "Tiles/Floor_Oak_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 5,
+      "name": "Floor_Marble",
+      "group": "Floor",
+      "page": 0,
+      "rect": [
+        2560,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Floor_Marble_Albedo.png",
+      "height": "Tiles/Floor_Marble_Height.png",
+      "normal": "Tiles/Floor_Marble_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 6,
+      "name": "Floor_Brocade",
+      "group": "Floor",
+      "page": 0,
+      "rect": [
+        3072,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Floor_Brocade_Albedo.png",
+      "height": "Tiles/Floor_Brocade_Height.png",
+      "normal": "Tiles/Floor_Brocade_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 7,
+      "name": "Floor_Office",
+      "group": "Floor",
+      "page": 0,
+      "rect": [
+        3584,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Floor_Office_Albedo.png",
+      "height": "Tiles/Floor_Office_Height.png",
+      "normal": "Tiles/Floor_Office_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 8,
+      "name": "Inset_Fan",
+      "group": "Inset",
+      "page": 0,
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Inset_Fan_Albedo.png",
+      "height": "Tiles/Inset_Fan_Height.png",
+      "normal": "Tiles/Inset_Fan_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 9,
+      "name": "Inset_Mesh",
+      "group": "Inset",
+      "page": 0,
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Inset_Mesh_Albedo.png",
+      "height": "Tiles/Inset_Mesh_Height.png",
+      "normal": "Tiles/Inset_Mesh_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 10,
+      "name": "Inset_Conduit",
+      "group": "Inset",
+      "page": 0,
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Inset_Conduit_Albedo.png",
+      "height": "Tiles/Inset_Conduit_Height.png",
+      "normal": "Tiles/Inset_Conduit_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 11,
+      "name": "Inset_Louver",
+      "group": "Inset",
+      "page": 0,
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Inset_Louver_Albedo.png",
+      "height": "Tiles/Inset_Louver_Height.png",
+      "normal": "Tiles/Inset_Louver_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 12,
+      "name": "Inset_SteelStairs",
+      "group": "Inset",
+      "page": 0,
+      "rect": [
+        2048,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Inset_SteelStairs_Albedo.png",
+      "height": "Tiles/Inset_SteelStairs_Height.png",
+      "normal": "Tiles/Inset_SteelStairs_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 13,
+      "name": "Inset_ConcreteStairs",
+      "group": "Inset",
+      "page": 0,
+      "rect": [
+        2560,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Inset_ConcreteStairs_Albedo.png",
+      "height": "Tiles/Inset_ConcreteStairs_Height.png",
+      "normal": "Tiles/Inset_ConcreteStairs_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 14,
+      "name": "Inset_Lift",
+      "group": "Inset",
+      "page": 0,
+      "rect": [
+        3072,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Inset_Lift_Albedo.png",
+      "height": "Tiles/Inset_Lift_Height.png",
+      "normal": "Tiles/Inset_Lift_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 15,
+      "name": "Inset_Hatch",
+      "group": "Inset",
+      "page": 0,
+      "rect": [
+        3584,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Inset_Hatch_Albedo.png",
+      "height": "Tiles/Inset_Hatch_Height.png",
+      "normal": "Tiles/Inset_Hatch_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 16,
+      "name": "Armor_Solo",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        0,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        }
+      ],
+      "albedo": "Tiles/Armor_Solo_Albedo.png",
+      "height": "Tiles/Armor_Solo_Height.png",
+      "normal": "Tiles/Armor_Solo_Normal.png",
+      "mask": 0,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 17,
+      "name": "Armor_N",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        512,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Armor_N_Albedo.png",
+      "height": "Tiles/Armor_N_Height.png",
+      "normal": "Tiles/Armor_N_Normal.png",
+      "mask": 1,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 18,
+      "name": "Armor_E",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1024,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_E_Albedo.png",
+      "height": "Tiles/Armor_E_Height.png",
+      "normal": "Tiles/Armor_E_Normal.png",
+      "mask": 2,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 19,
+      "name": "Armor_NE",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1536,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_NE_Albedo.png",
+      "height": "Tiles/Armor_NE_Height.png",
+      "normal": "Tiles/Armor_NE_Normal.png",
+      "mask": 3,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 20,
+      "name": "Armor_S",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2048,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Armor_S_Albedo.png",
+      "height": "Tiles/Armor_S_Height.png",
+      "normal": "Tiles/Armor_S_Normal.png",
+      "mask": 4,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 21,
+      "name": "Armor_NS",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2560,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 512
+        }
+      ],
+      "albedo": "Tiles/Armor_NS_Albedo.png",
+      "height": "Tiles/Armor_NS_Height.png",
+      "normal": "Tiles/Armor_NS_Normal.png",
+      "mask": 5,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 22,
+      "name": "Armor_ES",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3072,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Armor_ES_Albedo.png",
+      "height": "Tiles/Armor_ES_Height.png",
+      "normal": "Tiles/Armor_ES_Normal.png",
+      "mask": 6,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 23,
+      "name": "Armor_NES",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3584,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Armor_NES_Albedo.png",
+      "height": "Tiles/Armor_NES_Height.png",
+      "normal": "Tiles/Armor_NES_Normal.png",
+      "mask": 7,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 24,
+      "name": "Armor_W",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        0,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_W_Albedo.png",
+      "height": "Tiles/Armor_W_Height.png",
+      "normal": "Tiles/Armor_W_Normal.png",
+      "mask": 8,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 25,
+      "name": "Armor_NW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        512,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_NW_Albedo.png",
+      "height": "Tiles/Armor_NW_Height.png",
+      "normal": "Tiles/Armor_NW_Normal.png",
+      "mask": 9,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 26,
+      "name": "Armor_EW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1024,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 512,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_EW_Albedo.png",
+      "height": "Tiles/Armor_EW_Height.png",
+      "normal": "Tiles/Armor_EW_Normal.png",
+      "mask": 10,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 27,
+      "name": "Armor_NEW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1536,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_NEW_Albedo.png",
+      "height": "Tiles/Armor_NEW_Height.png",
+      "normal": "Tiles/Armor_NEW_Normal.png",
+      "mask": 11,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 28,
+      "name": "Armor_SW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2048,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_SW_Albedo.png",
+      "height": "Tiles/Armor_SW_Height.png",
+      "normal": "Tiles/Armor_SW_Normal.png",
+      "mask": 12,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 29,
+      "name": "Armor_NSW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2560,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_NSW_Albedo.png",
+      "height": "Tiles/Armor_NSW_Height.png",
+      "normal": "Tiles/Armor_NSW_Normal.png",
+      "mask": 13,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 30,
+      "name": "Armor_ESW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3072,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_ESW_Albedo.png",
+      "height": "Tiles/Armor_ESW_Height.png",
+      "normal": "Tiles/Armor_ESW_Normal.png",
+      "mask": 14,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 31,
+      "name": "Armor_NESW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3584,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Armor_NESW_Albedo.png",
+      "height": "Tiles/Armor_NESW_Height.png",
+      "normal": "Tiles/Armor_NESW_Normal.png",
+      "mask": 15,
+      "material": "Armor",
+      "blocking": true
+    },
+    {
+      "id": 32,
+      "name": "Clinic_Solo",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        0,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        }
+      ],
+      "albedo": "Tiles/Clinic_Solo_Albedo.png",
+      "height": "Tiles/Clinic_Solo_Height.png",
+      "normal": "Tiles/Clinic_Solo_Normal.png",
+      "mask": 0,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 33,
+      "name": "Clinic_N",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        512,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Clinic_N_Albedo.png",
+      "height": "Tiles/Clinic_N_Height.png",
+      "normal": "Tiles/Clinic_N_Normal.png",
+      "mask": 1,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 34,
+      "name": "Clinic_E",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1024,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_E_Albedo.png",
+      "height": "Tiles/Clinic_E_Height.png",
+      "normal": "Tiles/Clinic_E_Normal.png",
+      "mask": 2,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 35,
+      "name": "Clinic_NE",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1536,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_NE_Albedo.png",
+      "height": "Tiles/Clinic_NE_Height.png",
+      "normal": "Tiles/Clinic_NE_Normal.png",
+      "mask": 3,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 36,
+      "name": "Clinic_S",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2048,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Clinic_S_Albedo.png",
+      "height": "Tiles/Clinic_S_Height.png",
+      "normal": "Tiles/Clinic_S_Normal.png",
+      "mask": 4,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 37,
+      "name": "Clinic_NS",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2560,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 512
+        }
+      ],
+      "albedo": "Tiles/Clinic_NS_Albedo.png",
+      "height": "Tiles/Clinic_NS_Height.png",
+      "normal": "Tiles/Clinic_NS_Normal.png",
+      "mask": 5,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 38,
+      "name": "Clinic_ES",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3072,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Clinic_ES_Albedo.png",
+      "height": "Tiles/Clinic_ES_Height.png",
+      "normal": "Tiles/Clinic_ES_Normal.png",
+      "mask": 6,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 39,
+      "name": "Clinic_NES",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3584,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Clinic_NES_Albedo.png",
+      "height": "Tiles/Clinic_NES_Height.png",
+      "normal": "Tiles/Clinic_NES_Normal.png",
+      "mask": 7,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 40,
+      "name": "Clinic_W",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        0,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_W_Albedo.png",
+      "height": "Tiles/Clinic_W_Height.png",
+      "normal": "Tiles/Clinic_W_Normal.png",
+      "mask": 8,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 41,
+      "name": "Clinic_NW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        512,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_NW_Albedo.png",
+      "height": "Tiles/Clinic_NW_Height.png",
+      "normal": "Tiles/Clinic_NW_Normal.png",
+      "mask": 9,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 42,
+      "name": "Clinic_EW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1024,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 512,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_EW_Albedo.png",
+      "height": "Tiles/Clinic_EW_Height.png",
+      "normal": "Tiles/Clinic_EW_Normal.png",
+      "mask": 10,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 43,
+      "name": "Clinic_NEW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1536,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_NEW_Albedo.png",
+      "height": "Tiles/Clinic_NEW_Height.png",
+      "normal": "Tiles/Clinic_NEW_Normal.png",
+      "mask": 11,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 44,
+      "name": "Clinic_SW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2048,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_SW_Albedo.png",
+      "height": "Tiles/Clinic_SW_Height.png",
+      "normal": "Tiles/Clinic_SW_Normal.png",
+      "mask": 12,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 45,
+      "name": "Clinic_NSW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2560,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_NSW_Albedo.png",
+      "height": "Tiles/Clinic_NSW_Height.png",
+      "normal": "Tiles/Clinic_NSW_Normal.png",
+      "mask": 13,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 46,
+      "name": "Clinic_ESW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3072,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_ESW_Albedo.png",
+      "height": "Tiles/Clinic_ESW_Height.png",
+      "normal": "Tiles/Clinic_ESW_Normal.png",
+      "mask": 14,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 47,
+      "name": "Clinic_NESW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3584,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Clinic_NESW_Albedo.png",
+      "height": "Tiles/Clinic_NESW_Height.png",
+      "normal": "Tiles/Clinic_NESW_Normal.png",
+      "mask": 15,
+      "material": "Clinic",
+      "blocking": true
+    },
+    {
+      "id": 48,
+      "name": "Concrete_Solo",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        0,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        }
+      ],
+      "albedo": "Tiles/Concrete_Solo_Albedo.png",
+      "height": "Tiles/Concrete_Solo_Height.png",
+      "normal": "Tiles/Concrete_Solo_Normal.png",
+      "mask": 0,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 49,
+      "name": "Concrete_N",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        512,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Concrete_N_Albedo.png",
+      "height": "Tiles/Concrete_N_Height.png",
+      "normal": "Tiles/Concrete_N_Normal.png",
+      "mask": 1,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 50,
+      "name": "Concrete_E",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1024,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_E_Albedo.png",
+      "height": "Tiles/Concrete_E_Height.png",
+      "normal": "Tiles/Concrete_E_Normal.png",
+      "mask": 2,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 51,
+      "name": "Concrete_NE",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1536,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_NE_Albedo.png",
+      "height": "Tiles/Concrete_NE_Height.png",
+      "normal": "Tiles/Concrete_NE_Normal.png",
+      "mask": 3,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 52,
+      "name": "Concrete_S",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2048,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Concrete_S_Albedo.png",
+      "height": "Tiles/Concrete_S_Height.png",
+      "normal": "Tiles/Concrete_S_Normal.png",
+      "mask": 4,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 53,
+      "name": "Concrete_NS",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2560,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 512
+        }
+      ],
+      "albedo": "Tiles/Concrete_NS_Albedo.png",
+      "height": "Tiles/Concrete_NS_Height.png",
+      "normal": "Tiles/Concrete_NS_Normal.png",
+      "mask": 5,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 54,
+      "name": "Concrete_ES",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3072,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Concrete_ES_Albedo.png",
+      "height": "Tiles/Concrete_ES_Height.png",
+      "normal": "Tiles/Concrete_ES_Normal.png",
+      "mask": 6,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 55,
+      "name": "Concrete_NES",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3584,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Concrete_NES_Albedo.png",
+      "height": "Tiles/Concrete_NES_Height.png",
+      "normal": "Tiles/Concrete_NES_Normal.png",
+      "mask": 7,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 56,
+      "name": "Concrete_W",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        0,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_W_Albedo.png",
+      "height": "Tiles/Concrete_W_Height.png",
+      "normal": "Tiles/Concrete_W_Normal.png",
+      "mask": 8,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 57,
+      "name": "Concrete_NW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        512,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_NW_Albedo.png",
+      "height": "Tiles/Concrete_NW_Height.png",
+      "normal": "Tiles/Concrete_NW_Normal.png",
+      "mask": 9,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 58,
+      "name": "Concrete_EW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1024,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 512,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_EW_Albedo.png",
+      "height": "Tiles/Concrete_EW_Height.png",
+      "normal": "Tiles/Concrete_EW_Normal.png",
+      "mask": 10,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 59,
+      "name": "Concrete_NEW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        1536,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_NEW_Albedo.png",
+      "height": "Tiles/Concrete_NEW_Height.png",
+      "normal": "Tiles/Concrete_NEW_Normal.png",
+      "mask": 11,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 60,
+      "name": "Concrete_SW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2048,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_SW_Albedo.png",
+      "height": "Tiles/Concrete_SW_Height.png",
+      "normal": "Tiles/Concrete_SW_Normal.png",
+      "mask": 12,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 61,
+      "name": "Concrete_NSW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        2560,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_NSW_Albedo.png",
+      "height": "Tiles/Concrete_NSW_Height.png",
+      "normal": "Tiles/Concrete_NSW_Normal.png",
+      "mask": 13,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 62,
+      "name": "Concrete_ESW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3072,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_ESW_Albedo.png",
+      "height": "Tiles/Concrete_ESW_Height.png",
+      "normal": "Tiles/Concrete_ESW_Normal.png",
+      "mask": 14,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 63,
+      "name": "Concrete_NESW",
+      "group": "Wall",
+      "page": 0,
+      "rect": [
+        3584,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Concrete_NESW_Albedo.png",
+      "height": "Tiles/Concrete_NESW_Height.png",
+      "normal": "Tiles/Concrete_NESW_Normal.png",
+      "mask": 15,
+      "material": "Concrete",
+      "blocking": true
+    },
+    {
+      "id": 64,
+      "name": "Walnut_Solo",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        }
+      ],
+      "albedo": "Tiles/Walnut_Solo_Albedo.png",
+      "height": "Tiles/Walnut_Solo_Height.png",
+      "normal": "Tiles/Walnut_Solo_Normal.png",
+      "mask": 0,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 65,
+      "name": "Walnut_N",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Walnut_N_Albedo.png",
+      "height": "Tiles/Walnut_N_Height.png",
+      "normal": "Tiles/Walnut_N_Normal.png",
+      "mask": 1,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 66,
+      "name": "Walnut_E",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_E_Albedo.png",
+      "height": "Tiles/Walnut_E_Height.png",
+      "normal": "Tiles/Walnut_E_Normal.png",
+      "mask": 2,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 67,
+      "name": "Walnut_NE",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_NE_Albedo.png",
+      "height": "Tiles/Walnut_NE_Height.png",
+      "normal": "Tiles/Walnut_NE_Normal.png",
+      "mask": 3,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 68,
+      "name": "Walnut_S",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2048,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Walnut_S_Albedo.png",
+      "height": "Tiles/Walnut_S_Height.png",
+      "normal": "Tiles/Walnut_S_Normal.png",
+      "mask": 4,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 69,
+      "name": "Walnut_NS",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2560,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 512
+        }
+      ],
+      "albedo": "Tiles/Walnut_NS_Albedo.png",
+      "height": "Tiles/Walnut_NS_Height.png",
+      "normal": "Tiles/Walnut_NS_Normal.png",
+      "mask": 5,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 70,
+      "name": "Walnut_ES",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3072,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Walnut_ES_Albedo.png",
+      "height": "Tiles/Walnut_ES_Height.png",
+      "normal": "Tiles/Walnut_ES_Normal.png",
+      "mask": 6,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 71,
+      "name": "Walnut_NES",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3584,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Walnut_NES_Albedo.png",
+      "height": "Tiles/Walnut_NES_Height.png",
+      "normal": "Tiles/Walnut_NES_Normal.png",
+      "mask": 7,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 72,
+      "name": "Walnut_W",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_W_Albedo.png",
+      "height": "Tiles/Walnut_W_Height.png",
+      "normal": "Tiles/Walnut_W_Normal.png",
+      "mask": 8,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 73,
+      "name": "Walnut_NW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_NW_Albedo.png",
+      "height": "Tiles/Walnut_NW_Height.png",
+      "normal": "Tiles/Walnut_NW_Normal.png",
+      "mask": 9,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 74,
+      "name": "Walnut_EW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 512,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_EW_Albedo.png",
+      "height": "Tiles/Walnut_EW_Height.png",
+      "normal": "Tiles/Walnut_EW_Normal.png",
+      "mask": 10,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 75,
+      "name": "Walnut_NEW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_NEW_Albedo.png",
+      "height": "Tiles/Walnut_NEW_Height.png",
+      "normal": "Tiles/Walnut_NEW_Normal.png",
+      "mask": 11,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 76,
+      "name": "Walnut_SW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2048,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_SW_Albedo.png",
+      "height": "Tiles/Walnut_SW_Height.png",
+      "normal": "Tiles/Walnut_SW_Normal.png",
+      "mask": 12,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 77,
+      "name": "Walnut_NSW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2560,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_NSW_Albedo.png",
+      "height": "Tiles/Walnut_NSW_Height.png",
+      "normal": "Tiles/Walnut_NSW_Normal.png",
+      "mask": 13,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 78,
+      "name": "Walnut_ESW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3072,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_ESW_Albedo.png",
+      "height": "Tiles/Walnut_ESW_Height.png",
+      "normal": "Tiles/Walnut_ESW_Normal.png",
+      "mask": 14,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 79,
+      "name": "Walnut_NESW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3584,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Walnut_NESW_Albedo.png",
+      "height": "Tiles/Walnut_NESW_Height.png",
+      "normal": "Tiles/Walnut_NESW_Normal.png",
+      "mask": 15,
+      "material": "Walnut",
+      "blocking": true
+    },
+    {
+      "id": 80,
+      "name": "Bulkhead_Solo",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        0,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_Solo_Albedo.png",
+      "height": "Tiles/Bulkhead_Solo_Height.png",
+      "normal": "Tiles/Bulkhead_Solo_Normal.png",
+      "mask": 0,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 81,
+      "name": "Bulkhead_N",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        512,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_N_Albedo.png",
+      "height": "Tiles/Bulkhead_N_Height.png",
+      "normal": "Tiles/Bulkhead_N_Normal.png",
+      "mask": 1,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 82,
+      "name": "Bulkhead_E",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1024,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_E_Albedo.png",
+      "height": "Tiles/Bulkhead_E_Height.png",
+      "normal": "Tiles/Bulkhead_E_Normal.png",
+      "mask": 2,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 83,
+      "name": "Bulkhead_NE",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1536,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_NE_Albedo.png",
+      "height": "Tiles/Bulkhead_NE_Height.png",
+      "normal": "Tiles/Bulkhead_NE_Normal.png",
+      "mask": 3,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 84,
+      "name": "Bulkhead_S",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2048,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_S_Albedo.png",
+      "height": "Tiles/Bulkhead_S_Height.png",
+      "normal": "Tiles/Bulkhead_S_Normal.png",
+      "mask": 4,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 85,
+      "name": "Bulkhead_NS",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2560,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 512
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_NS_Albedo.png",
+      "height": "Tiles/Bulkhead_NS_Height.png",
+      "normal": "Tiles/Bulkhead_NS_Normal.png",
+      "mask": 5,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 86,
+      "name": "Bulkhead_ES",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3072,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_ES_Albedo.png",
+      "height": "Tiles/Bulkhead_ES_Height.png",
+      "normal": "Tiles/Bulkhead_ES_Normal.png",
+      "mask": 6,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 87,
+      "name": "Bulkhead_NES",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3584,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_NES_Albedo.png",
+      "height": "Tiles/Bulkhead_NES_Height.png",
+      "normal": "Tiles/Bulkhead_NES_Normal.png",
+      "mask": 7,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 88,
+      "name": "Bulkhead_W",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        0,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_W_Albedo.png",
+      "height": "Tiles/Bulkhead_W_Height.png",
+      "normal": "Tiles/Bulkhead_W_Normal.png",
+      "mask": 8,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 89,
+      "name": "Bulkhead_NW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        512,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_NW_Albedo.png",
+      "height": "Tiles/Bulkhead_NW_Height.png",
+      "normal": "Tiles/Bulkhead_NW_Normal.png",
+      "mask": 9,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 90,
+      "name": "Bulkhead_EW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1024,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 512,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_EW_Albedo.png",
+      "height": "Tiles/Bulkhead_EW_Height.png",
+      "normal": "Tiles/Bulkhead_EW_Normal.png",
+      "mask": 10,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 91,
+      "name": "Bulkhead_NEW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1536,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_NEW_Albedo.png",
+      "height": "Tiles/Bulkhead_NEW_Height.png",
+      "normal": "Tiles/Bulkhead_NEW_Normal.png",
+      "mask": 11,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 92,
+      "name": "Bulkhead_SW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2048,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_SW_Albedo.png",
+      "height": "Tiles/Bulkhead_SW_Height.png",
+      "normal": "Tiles/Bulkhead_SW_Normal.png",
+      "mask": 12,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 93,
+      "name": "Bulkhead_NSW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2560,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_NSW_Albedo.png",
+      "height": "Tiles/Bulkhead_NSW_Height.png",
+      "normal": "Tiles/Bulkhead_NSW_Normal.png",
+      "mask": 13,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 94,
+      "name": "Bulkhead_ESW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3072,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_ESW_Albedo.png",
+      "height": "Tiles/Bulkhead_ESW_Height.png",
+      "normal": "Tiles/Bulkhead_ESW_Normal.png",
+      "mask": 14,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 95,
+      "name": "Bulkhead_NESW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3584,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Bulkhead_NESW_Albedo.png",
+      "height": "Tiles/Bulkhead_NESW_Height.png",
+      "normal": "Tiles/Bulkhead_NESW_Normal.png",
+      "mask": 15,
+      "material": "Bulkhead",
+      "blocking": true
+    },
+    {
+      "id": 96,
+      "name": "Glass_Solo",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        0,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        }
+      ],
+      "albedo": "Tiles/Glass_Solo_Albedo.png",
+      "height": "Tiles/Glass_Solo_Height.png",
+      "normal": "Tiles/Glass_Solo_Normal.png",
+      "mask": 0,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 97,
+      "name": "Glass_N",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        512,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Glass_N_Albedo.png",
+      "height": "Tiles/Glass_N_Height.png",
+      "normal": "Tiles/Glass_N_Normal.png",
+      "mask": 1,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 98,
+      "name": "Glass_E",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1024,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_E_Albedo.png",
+      "height": "Tiles/Glass_E_Height.png",
+      "normal": "Tiles/Glass_E_Normal.png",
+      "mask": 2,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 99,
+      "name": "Glass_NE",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1536,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_NE_Albedo.png",
+      "height": "Tiles/Glass_NE_Height.png",
+      "normal": "Tiles/Glass_NE_Normal.png",
+      "mask": 3,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 100,
+      "name": "Glass_S",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2048,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Glass_S_Albedo.png",
+      "height": "Tiles/Glass_S_Height.png",
+      "normal": "Tiles/Glass_S_Normal.png",
+      "mask": 4,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 101,
+      "name": "Glass_NS",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2560,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 512
+        }
+      ],
+      "albedo": "Tiles/Glass_NS_Albedo.png",
+      "height": "Tiles/Glass_NS_Height.png",
+      "normal": "Tiles/Glass_NS_Normal.png",
+      "mask": 5,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 102,
+      "name": "Glass_ES",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3072,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Glass_ES_Albedo.png",
+      "height": "Tiles/Glass_ES_Height.png",
+      "normal": "Tiles/Glass_ES_Normal.png",
+      "mask": 6,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 103,
+      "name": "Glass_NES",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3584,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        }
+      ],
+      "albedo": "Tiles/Glass_NES_Albedo.png",
+      "height": "Tiles/Glass_NES_Height.png",
+      "normal": "Tiles/Glass_NES_Normal.png",
+      "mask": 7,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 104,
+      "name": "Glass_W",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        0,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_W_Albedo.png",
+      "height": "Tiles/Glass_W_Height.png",
+      "normal": "Tiles/Glass_W_Normal.png",
+      "mask": 8,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 105,
+      "name": "Glass_NW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        512,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_NW_Albedo.png",
+      "height": "Tiles/Glass_NW_Height.png",
+      "normal": "Tiles/Glass_NW_Normal.png",
+      "mask": 9,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 106,
+      "name": "Glass_EW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1024,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 512,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_EW_Albedo.png",
+      "height": "Tiles/Glass_EW_Height.png",
+      "normal": "Tiles/Glass_EW_Normal.png",
+      "mask": 10,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 107,
+      "name": "Glass_NEW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        1536,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_NEW_Albedo.png",
+      "height": "Tiles/Glass_NEW_Height.png",
+      "normal": "Tiles/Glass_NEW_Normal.png",
+      "mask": 11,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 108,
+      "name": "Glass_SW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2048,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_SW_Albedo.png",
+      "height": "Tiles/Glass_SW_Height.png",
+      "normal": "Tiles/Glass_SW_Normal.png",
+      "mask": 12,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 109,
+      "name": "Glass_NSW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        2560,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_NSW_Albedo.png",
+      "height": "Tiles/Glass_NSW_Height.png",
+      "normal": "Tiles/Glass_NSW_Normal.png",
+      "mask": 13,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 110,
+      "name": "Glass_ESW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3072,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_ESW_Albedo.png",
+      "height": "Tiles/Glass_ESW_Height.png",
+      "normal": "Tiles/Glass_ESW_Normal.png",
+      "mask": 14,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 111,
+      "name": "Glass_NESW",
+      "group": "Wall",
+      "page": 1,
+      "rect": [
+        3584,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 178,
+          "y": 178,
+          "width": 156,
+          "height": 156
+        },
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 334,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        },
+        {
+          "x": 184,
+          "y": 334,
+          "width": 144,
+          "height": 178
+        },
+        {
+          "x": 0,
+          "y": 184,
+          "width": 178,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Glass_NESW_Albedo.png",
+      "height": "Tiles/Glass_NESW_Height.png",
+      "normal": "Tiles/Glass_NESW_Normal.png",
+      "mask": 15,
+      "material": "Glass",
+      "blocking": true
+    },
+    {
+      "id": 112,
+      "name": "CableTray_Solo",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        0,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_Solo_Albedo.png",
+      "height": "Tiles/CableTray_Solo_Height.png",
+      "normal": "Tiles/CableTray_Solo_Normal.png",
+      "mask": 0,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 113,
+      "name": "CableTray_N",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        512,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_N_Albedo.png",
+      "height": "Tiles/CableTray_N_Height.png",
+      "normal": "Tiles/CableTray_N_Normal.png",
+      "mask": 1,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 114,
+      "name": "CableTray_E",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        1024,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_E_Albedo.png",
+      "height": "Tiles/CableTray_E_Height.png",
+      "normal": "Tiles/CableTray_E_Normal.png",
+      "mask": 2,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 115,
+      "name": "CableTray_NE",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        1536,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_NE_Albedo.png",
+      "height": "Tiles/CableTray_NE_Height.png",
+      "normal": "Tiles/CableTray_NE_Normal.png",
+      "mask": 3,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 116,
+      "name": "CableTray_S",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        2048,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_S_Albedo.png",
+      "height": "Tiles/CableTray_S_Height.png",
+      "normal": "Tiles/CableTray_S_Normal.png",
+      "mask": 4,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 117,
+      "name": "CableTray_NS",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        2560,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_NS_Albedo.png",
+      "height": "Tiles/CableTray_NS_Height.png",
+      "normal": "Tiles/CableTray_NS_Normal.png",
+      "mask": 5,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 118,
+      "name": "CableTray_ES",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        3072,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_ES_Albedo.png",
+      "height": "Tiles/CableTray_ES_Height.png",
+      "normal": "Tiles/CableTray_ES_Normal.png",
+      "mask": 6,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 119,
+      "name": "CableTray_NES",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        3584,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_NES_Albedo.png",
+      "height": "Tiles/CableTray_NES_Height.png",
+      "normal": "Tiles/CableTray_NES_Normal.png",
+      "mask": 7,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 120,
+      "name": "CableTray_W",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        0,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_W_Albedo.png",
+      "height": "Tiles/CableTray_W_Height.png",
+      "normal": "Tiles/CableTray_W_Normal.png",
+      "mask": 8,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 121,
+      "name": "CableTray_NW",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        512,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_NW_Albedo.png",
+      "height": "Tiles/CableTray_NW_Height.png",
+      "normal": "Tiles/CableTray_NW_Normal.png",
+      "mask": 9,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 122,
+      "name": "CableTray_EW",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        1024,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_EW_Albedo.png",
+      "height": "Tiles/CableTray_EW_Height.png",
+      "normal": "Tiles/CableTray_EW_Normal.png",
+      "mask": 10,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 123,
+      "name": "CableTray_NEW",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        1536,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_NEW_Albedo.png",
+      "height": "Tiles/CableTray_NEW_Height.png",
+      "normal": "Tiles/CableTray_NEW_Normal.png",
+      "mask": 11,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 124,
+      "name": "CableTray_SW",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        2048,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_SW_Albedo.png",
+      "height": "Tiles/CableTray_SW_Height.png",
+      "normal": "Tiles/CableTray_SW_Normal.png",
+      "mask": 12,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 125,
+      "name": "CableTray_NSW",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        2560,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_NSW_Albedo.png",
+      "height": "Tiles/CableTray_NSW_Height.png",
+      "normal": "Tiles/CableTray_NSW_Normal.png",
+      "mask": 13,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 126,
+      "name": "CableTray_ESW",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        3072,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_ESW_Albedo.png",
+      "height": "Tiles/CableTray_ESW_Height.png",
+      "normal": "Tiles/CableTray_ESW_Normal.png",
+      "mask": 14,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 127,
+      "name": "CableTray_NESW",
+      "group": "Service",
+      "page": 1,
+      "rect": [
+        3584,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/CableTray_NESW_Albedo.png",
+      "height": "Tiles/CableTray_NESW_Height.png",
+      "normal": "Tiles/CableTray_NESW_Normal.png",
+      "mask": 15,
+      "material": "CableTray",
+      "blocking": false
+    },
+    {
+      "id": 128,
+      "name": "Door_Freight_Closed_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 64,
+          "y": 204,
+          "width": 384,
+          "height": 104
+        }
+      ],
+      "albedo": "Tiles/Door_Freight_Closed_EW_Albedo.png",
+      "height": "Tiles/Door_Freight_Closed_EW_Height.png",
+      "normal": "Tiles/Door_Freight_Closed_EW_Normal.png",
+      "mask": 10,
+      "state": "Closed",
+      "clearance": 0,
+      "blocking": true
+    },
+    {
+      "id": 129,
+      "name": "Door_Freight_Closed_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 204,
+          "y": 64,
+          "width": 104,
+          "height": 384
+        }
+      ],
+      "albedo": "Tiles/Door_Freight_Closed_NS_Albedo.png",
+      "height": "Tiles/Door_Freight_Closed_NS_Height.png",
+      "normal": "Tiles/Door_Freight_Closed_NS_Normal.png",
+      "mask": 5,
+      "state": "Closed",
+      "clearance": 0,
+      "blocking": true
+    },
+    {
+      "id": 130,
+      "name": "Door_Freight_Half_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 64,
+          "y": 204,
+          "width": 96,
+          "height": 104
+        },
+        {
+          "x": 352,
+          "y": 204,
+          "width": 96,
+          "height": 104
+        }
+      ],
+      "albedo": "Tiles/Door_Freight_Half_EW_Albedo.png",
+      "height": "Tiles/Door_Freight_Half_EW_Height.png",
+      "normal": "Tiles/Door_Freight_Half_EW_Normal.png",
+      "mask": 10,
+      "state": "Half",
+      "clearance": 192,
+      "blocking": true
+    },
+    {
+      "id": 131,
+      "name": "Door_Freight_Half_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 204,
+          "y": 64,
+          "width": 104,
+          "height": 96
+        },
+        {
+          "x": 204,
+          "y": 352,
+          "width": 104,
+          "height": 96
+        }
+      ],
+      "albedo": "Tiles/Door_Freight_Half_NS_Albedo.png",
+      "height": "Tiles/Door_Freight_Half_NS_Height.png",
+      "normal": "Tiles/Door_Freight_Half_NS_Normal.png",
+      "mask": 5,
+      "state": "Half",
+      "clearance": 192,
+      "blocking": true
+    },
+    {
+      "id": 132,
+      "name": "Door_Freight_Open_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        2048,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Door_Freight_Open_EW_Albedo.png",
+      "height": "Tiles/Door_Freight_Open_EW_Height.png",
+      "normal": "Tiles/Door_Freight_Open_EW_Normal.png",
+      "mask": 10,
+      "state": "Open",
+      "clearance": 384,
+      "blocking": true
+    },
+    {
+      "id": 133,
+      "name": "Door_Freight_Open_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        2560,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        }
+      ],
+      "albedo": "Tiles/Door_Freight_Open_NS_Albedo.png",
+      "height": "Tiles/Door_Freight_Open_NS_Height.png",
+      "normal": "Tiles/Door_Freight_Open_NS_Normal.png",
+      "mask": 5,
+      "state": "Open",
+      "clearance": 384,
+      "blocking": true
+    },
+    {
+      "id": 134,
+      "name": "Door_Lift_Closed_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        3072,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 64,
+          "y": 204,
+          "width": 384,
+          "height": 104
+        }
+      ],
+      "albedo": "Tiles/Door_Lift_Closed_EW_Albedo.png",
+      "height": "Tiles/Door_Lift_Closed_EW_Height.png",
+      "normal": "Tiles/Door_Lift_Closed_EW_Normal.png",
+      "mask": 10,
+      "state": "Closed",
+      "clearance": 0,
+      "blocking": true
+    },
+    {
+      "id": 135,
+      "name": "Door_Lift_Closed_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        3584,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 204,
+          "y": 64,
+          "width": 104,
+          "height": 384
+        }
+      ],
+      "albedo": "Tiles/Door_Lift_Closed_NS_Albedo.png",
+      "height": "Tiles/Door_Lift_Closed_NS_Height.png",
+      "normal": "Tiles/Door_Lift_Closed_NS_Normal.png",
+      "mask": 5,
+      "state": "Closed",
+      "clearance": 0,
+      "blocking": true
+    },
+    {
+      "id": 136,
+      "name": "Door_Lift_Half_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 64,
+          "y": 204,
+          "width": 96,
+          "height": 104
+        },
+        {
+          "x": 352,
+          "y": 204,
+          "width": 96,
+          "height": 104
+        }
+      ],
+      "albedo": "Tiles/Door_Lift_Half_EW_Albedo.png",
+      "height": "Tiles/Door_Lift_Half_EW_Height.png",
+      "normal": "Tiles/Door_Lift_Half_EW_Normal.png",
+      "mask": 10,
+      "state": "Half",
+      "clearance": 192,
+      "blocking": true
+    },
+    {
+      "id": 137,
+      "name": "Door_Lift_Half_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 204,
+          "y": 64,
+          "width": 104,
+          "height": 96
+        },
+        {
+          "x": 204,
+          "y": 352,
+          "width": 104,
+          "height": 96
+        }
+      ],
+      "albedo": "Tiles/Door_Lift_Half_NS_Albedo.png",
+      "height": "Tiles/Door_Lift_Half_NS_Height.png",
+      "normal": "Tiles/Door_Lift_Half_NS_Normal.png",
+      "mask": 5,
+      "state": "Half",
+      "clearance": 192,
+      "blocking": true
+    },
+    {
+      "id": 138,
+      "name": "Door_Lift_Open_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Door_Lift_Open_EW_Albedo.png",
+      "height": "Tiles/Door_Lift_Open_EW_Height.png",
+      "normal": "Tiles/Door_Lift_Open_EW_Normal.png",
+      "mask": 10,
+      "state": "Open",
+      "clearance": 384,
+      "blocking": true
+    },
+    {
+      "id": 139,
+      "name": "Door_Lift_Open_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        }
+      ],
+      "albedo": "Tiles/Door_Lift_Open_NS_Albedo.png",
+      "height": "Tiles/Door_Lift_Open_NS_Height.png",
+      "normal": "Tiles/Door_Lift_Open_NS_Normal.png",
+      "mask": 5,
+      "state": "Open",
+      "clearance": 384,
+      "blocking": true
+    },
+    {
+      "id": 140,
+      "name": "Door_Security_Closed_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        2048,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 64,
+          "y": 204,
+          "width": 384,
+          "height": 104
+        }
+      ],
+      "albedo": "Tiles/Door_Security_Closed_EW_Albedo.png",
+      "height": "Tiles/Door_Security_Closed_EW_Height.png",
+      "normal": "Tiles/Door_Security_Closed_EW_Normal.png",
+      "mask": 10,
+      "state": "Closed",
+      "clearance": 0,
+      "blocking": true
+    },
+    {
+      "id": 141,
+      "name": "Door_Security_Closed_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        2560,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 204,
+          "y": 64,
+          "width": 104,
+          "height": 384
+        }
+      ],
+      "albedo": "Tiles/Door_Security_Closed_NS_Albedo.png",
+      "height": "Tiles/Door_Security_Closed_NS_Height.png",
+      "normal": "Tiles/Door_Security_Closed_NS_Normal.png",
+      "mask": 5,
+      "state": "Closed",
+      "clearance": 0,
+      "blocking": true
+    },
+    {
+      "id": 142,
+      "name": "Door_Security_Half_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        3072,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 64,
+          "y": 204,
+          "width": 96,
+          "height": 104
+        },
+        {
+          "x": 352,
+          "y": 204,
+          "width": 96,
+          "height": 104
+        }
+      ],
+      "albedo": "Tiles/Door_Security_Half_EW_Albedo.png",
+      "height": "Tiles/Door_Security_Half_EW_Height.png",
+      "normal": "Tiles/Door_Security_Half_EW_Normal.png",
+      "mask": 10,
+      "state": "Half",
+      "clearance": 192,
+      "blocking": true
+    },
+    {
+      "id": 143,
+      "name": "Door_Security_Half_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        3584,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 204,
+          "y": 64,
+          "width": 104,
+          "height": 96
+        },
+        {
+          "x": 204,
+          "y": 352,
+          "width": 104,
+          "height": 96
+        }
+      ],
+      "albedo": "Tiles/Door_Security_Half_NS_Albedo.png",
+      "height": "Tiles/Door_Security_Half_NS_Height.png",
+      "normal": "Tiles/Door_Security_Half_NS_Normal.png",
+      "mask": 5,
+      "state": "Half",
+      "clearance": 192,
+      "blocking": true
+    },
+    {
+      "id": 144,
+      "name": "Door_Security_Open_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        0,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Door_Security_Open_EW_Albedo.png",
+      "height": "Tiles/Door_Security_Open_EW_Height.png",
+      "normal": "Tiles/Door_Security_Open_EW_Normal.png",
+      "mask": 10,
+      "state": "Open",
+      "clearance": 384,
+      "blocking": true
+    },
+    {
+      "id": 145,
+      "name": "Door_Security_Open_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        512,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        }
+      ],
+      "albedo": "Tiles/Door_Security_Open_NS_Albedo.png",
+      "height": "Tiles/Door_Security_Open_NS_Height.png",
+      "normal": "Tiles/Door_Security_Open_NS_Normal.png",
+      "mask": 5,
+      "state": "Open",
+      "clearance": 384,
+      "blocking": true
+    },
+    {
+      "id": 146,
+      "name": "Door_Shutter_Closed_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        1024,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 64,
+          "y": 204,
+          "width": 384,
+          "height": 104
+        }
+      ],
+      "albedo": "Tiles/Door_Shutter_Closed_EW_Albedo.png",
+      "height": "Tiles/Door_Shutter_Closed_EW_Height.png",
+      "normal": "Tiles/Door_Shutter_Closed_EW_Normal.png",
+      "mask": 10,
+      "state": "Closed",
+      "clearance": 0,
+      "blocking": true
+    },
+    {
+      "id": 147,
+      "name": "Door_Shutter_Closed_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        1536,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 204,
+          "y": 64,
+          "width": 104,
+          "height": 384
+        }
+      ],
+      "albedo": "Tiles/Door_Shutter_Closed_NS_Albedo.png",
+      "height": "Tiles/Door_Shutter_Closed_NS_Height.png",
+      "normal": "Tiles/Door_Shutter_Closed_NS_Normal.png",
+      "mask": 5,
+      "state": "Closed",
+      "clearance": 0,
+      "blocking": true
+    },
+    {
+      "id": 148,
+      "name": "Door_Shutter_Half_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        2048,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 64,
+          "y": 204,
+          "width": 96,
+          "height": 104
+        },
+        {
+          "x": 352,
+          "y": 204,
+          "width": 96,
+          "height": 104
+        }
+      ],
+      "albedo": "Tiles/Door_Shutter_Half_EW_Albedo.png",
+      "height": "Tiles/Door_Shutter_Half_EW_Height.png",
+      "normal": "Tiles/Door_Shutter_Half_EW_Normal.png",
+      "mask": 10,
+      "state": "Half",
+      "clearance": 192,
+      "blocking": true
+    },
+    {
+      "id": 149,
+      "name": "Door_Shutter_Half_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        2560,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 204,
+          "y": 64,
+          "width": 104,
+          "height": 96
+        },
+        {
+          "x": 204,
+          "y": 352,
+          "width": 104,
+          "height": 96
+        }
+      ],
+      "albedo": "Tiles/Door_Shutter_Half_NS_Albedo.png",
+      "height": "Tiles/Door_Shutter_Half_NS_Height.png",
+      "normal": "Tiles/Door_Shutter_Half_NS_Normal.png",
+      "mask": 5,
+      "state": "Half",
+      "clearance": 192,
+      "blocking": true
+    },
+    {
+      "id": 150,
+      "name": "Door_Shutter_Open_EW",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        3072,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 0,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        },
+        {
+          "x": 16,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 448,
+          "y": 176,
+          "width": 48,
+          "height": 160
+        },
+        {
+          "x": 496,
+          "y": 184,
+          "width": 16,
+          "height": 144
+        }
+      ],
+      "albedo": "Tiles/Door_Shutter_Open_EW_Albedo.png",
+      "height": "Tiles/Door_Shutter_Open_EW_Height.png",
+      "normal": "Tiles/Door_Shutter_Open_EW_Normal.png",
+      "mask": 10,
+      "state": "Open",
+      "clearance": 384,
+      "blocking": true
+    },
+    {
+      "id": 151,
+      "name": "Door_Shutter_Open_NS",
+      "group": "Door",
+      "page": 2,
+      "rect": [
+        3584,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [
+        {
+          "x": 184,
+          "y": 0,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 176,
+          "y": 448,
+          "width": 160,
+          "height": 48
+        },
+        {
+          "x": 184,
+          "y": 496,
+          "width": 144,
+          "height": 16
+        }
+      ],
+      "albedo": "Tiles/Door_Shutter_Open_NS_Albedo.png",
+      "height": "Tiles/Door_Shutter_Open_NS_Height.png",
+      "normal": "Tiles/Door_Shutter_Open_NS_Normal.png",
+      "mask": 5,
+      "state": "Open",
+      "clearance": 384,
+      "blocking": true
+    },
+    {
+      "id": 152,
+      "name": "Threshold_Hazard_EW",
+      "group": "Threshold",
+      "page": 2,
+      "rect": [
+        0,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Threshold_Hazard_EW_Albedo.png",
+      "height": "Tiles/Threshold_Hazard_EW_Height.png",
+      "normal": "Tiles/Threshold_Hazard_EW_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 153,
+      "name": "Threshold_Hazard_NS",
+      "group": "Threshold",
+      "page": 2,
+      "rect": [
+        512,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Threshold_Hazard_NS_Albedo.png",
+      "height": "Tiles/Threshold_Hazard_NS_Height.png",
+      "normal": "Tiles/Threshold_Hazard_NS_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 154,
+      "name": "Threshold_Brass_EW",
+      "group": "Threshold",
+      "page": 2,
+      "rect": [
+        1024,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Threshold_Brass_EW_Albedo.png",
+      "height": "Tiles/Threshold_Brass_EW_Height.png",
+      "normal": "Tiles/Threshold_Brass_EW_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 155,
+      "name": "Threshold_Brass_NS",
+      "group": "Threshold",
+      "page": 2,
+      "rect": [
+        1536,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Threshold_Brass_NS_Albedo.png",
+      "height": "Tiles/Threshold_Brass_NS_Height.png",
+      "normal": "Tiles/Threshold_Brass_NS_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 156,
+      "name": "Threshold_Rail_EW",
+      "group": "Threshold",
+      "page": 2,
+      "rect": [
+        2048,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Threshold_Rail_EW_Albedo.png",
+      "height": "Tiles/Threshold_Rail_EW_Height.png",
+      "normal": "Tiles/Threshold_Rail_EW_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 157,
+      "name": "Threshold_Rail_NS",
+      "group": "Threshold",
+      "page": 2,
+      "rect": [
+        2560,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Threshold_Rail_NS_Albedo.png",
+      "height": "Tiles/Threshold_Rail_NS_Height.png",
+      "normal": "Tiles/Threshold_Rail_NS_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 158,
+      "name": "Threshold_Sill_EW",
+      "group": "Threshold",
+      "page": 2,
+      "rect": [
+        3072,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Threshold_Sill_EW_Albedo.png",
+      "height": "Tiles/Threshold_Sill_EW_Height.png",
+      "normal": "Tiles/Threshold_Sill_EW_Normal.png",
+      "blocking": false
+    },
+    {
+      "id": 159,
+      "name": "Threshold_Sill_NS",
+      "group": "Threshold",
+      "page": 2,
+      "rect": [
+        3584,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "collision": [],
+      "albedo": "Tiles/Threshold_Sill_NS_Albedo.png",
+      "height": "Tiles/Threshold_Sill_NS_Height.png",
+      "normal": "Tiles/Threshold_Sill_NS_Normal.png",
+      "blocking": false
+    }
+  ]
+}

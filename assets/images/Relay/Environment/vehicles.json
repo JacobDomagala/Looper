@@ -1,0 +1,423 @@
+{
+  "name": "Relay Vehicles",
+  "cell": [
+    512,
+    1024
+  ],
+  "columns": 4,
+  "rows": 4,
+  "origin": "top-left",
+  "forward": "north",
+  "atlases": {
+    "albedo": "Vehicles_Albedo.png",
+    "height": "Vehicles_Height.png",
+    "normal": "Vehicles_Normal.png"
+  },
+  "maps": {
+    "albedo": "sRGB straight alpha",
+    "height": "linear R16 white high",
+    "normal": "tangent space RGB +Y up"
+  },
+  "tiles": [
+    {
+      "id": 0,
+      "name": "IvoryHatch",
+      "group": "Cars",
+      "rect": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "bounds": [
+        43,
+        20,
+        427,
+        984
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 4,
+      "albedo": "Tiles/Vehicles_IvoryHatch_Albedo.png",
+      "height": "Tiles/Vehicles_IvoryHatch_Height.png",
+      "normal": "Tiles/Vehicles_IvoryHatch_Normal.png"
+    },
+    {
+      "id": 1,
+      "name": "EmberCoupe",
+      "group": "Cars",
+      "rect": [
+        512,
+        0,
+        512,
+        1024
+      ],
+      "bounds": [
+        24,
+        20,
+        464,
+        984
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 4,
+      "albedo": "Tiles/Vehicles_EmberCoupe_Albedo.png",
+      "height": "Tiles/Vehicles_EmberCoupe_Height.png",
+      "normal": "Tiles/Vehicles_EmberCoupe_Normal.png"
+    },
+    {
+      "id": 2,
+      "name": "CourierWagon",
+      "group": "Cars",
+      "rect": [
+        1024,
+        0,
+        512,
+        1024
+      ],
+      "bounds": [
+        44,
+        20,
+        424,
+        984
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 4,
+      "albedo": "Tiles/Vehicles_CourierWagon_Albedo.png",
+      "height": "Tiles/Vehicles_CourierWagon_Height.png",
+      "normal": "Tiles/Vehicles_CourierWagon_Normal.png"
+    },
+    {
+      "id": 3,
+      "name": "CityTaxi",
+      "group": "Cars",
+      "rect": [
+        1536,
+        0,
+        512,
+        1024
+      ],
+      "bounds": [
+        39,
+        20,
+        435,
+        985
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 4,
+      "albedo": "Tiles/Vehicles_CityTaxi_Albedo.png",
+      "height": "Tiles/Vehicles_CityTaxi_Height.png",
+      "normal": "Tiles/Vehicles_CityTaxi_Normal.png"
+    },
+    {
+      "id": 4,
+      "name": "ExecutiveSedan",
+      "group": "Cars",
+      "rect": [
+        0,
+        1024,
+        512,
+        1024
+      ],
+      "bounds": [
+        64,
+        19,
+        384,
+        986
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 4,
+      "albedo": "Tiles/Vehicles_ExecutiveSedan_Albedo.png",
+      "height": "Tiles/Vehicles_ExecutiveSedan_Height.png",
+      "normal": "Tiles/Vehicles_ExecutiveSedan_Normal.png"
+    },
+    {
+      "id": 5,
+      "name": "PortInterceptor",
+      "group": "Cars",
+      "rect": [
+        512,
+        1024,
+        512,
+        1024
+      ],
+      "bounds": [
+        59,
+        19,
+        394,
+        985
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 4,
+      "albedo": "Tiles/Vehicles_PortInterceptor_Albedo.png",
+      "height": "Tiles/Vehicles_PortInterceptor_Height.png",
+      "normal": "Tiles/Vehicles_PortInterceptor_Normal.png"
+    },
+    {
+      "id": 6,
+      "name": "VioletRacer",
+      "group": "Cars",
+      "rect": [
+        1024,
+        1024,
+        512,
+        1024
+      ],
+      "bounds": [
+        60,
+        20,
+        392,
+        985
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 4,
+      "albedo": "Tiles/Vehicles_VioletRacer_Albedo.png",
+      "height": "Tiles/Vehicles_VioletRacer_Height.png",
+      "normal": "Tiles/Vehicles_VioletRacer_Normal.png"
+    },
+    {
+      "id": 7,
+      "name": "TrailUtility",
+      "group": "Cars",
+      "rect": [
+        1536,
+        1024,
+        512,
+        1024
+      ],
+      "bounds": [
+        51,
+        19,
+        409,
+        985
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 4,
+      "albedo": "Tiles/Vehicles_TrailUtility_Albedo.png",
+      "height": "Tiles/Vehicles_TrailUtility_Height.png",
+      "normal": "Tiles/Vehicles_TrailUtility_Normal.png"
+    },
+    {
+      "id": 8,
+      "name": "FoxParcelVan",
+      "group": "Delivery vans",
+      "rect": [
+        0,
+        2048,
+        512,
+        1024
+      ],
+      "bounds": [
+        57,
+        20,
+        398,
+        984
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 5,
+      "albedo": "Tiles/Vehicles_FoxParcelVan_Albedo.png",
+      "height": "Tiles/Vehicles_FoxParcelVan_Height.png",
+      "normal": "Tiles/Vehicles_FoxParcelVan_Normal.png"
+    },
+    {
+      "id": 9,
+      "name": "ColdChainVan",
+      "group": "Delivery vans",
+      "rect": [
+        512,
+        2048,
+        512,
+        1024
+      ],
+      "bounds": [
+        56,
+        19,
+        400,
+        985
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 5,
+      "albedo": "Tiles/Vehicles_ColdChainVan_Albedo.png",
+      "height": "Tiles/Vehicles_ColdChainVan_Height.png",
+      "normal": "Tiles/Vehicles_ColdChainVan_Normal.png"
+    },
+    {
+      "id": 10,
+      "name": "MarketVan",
+      "group": "Delivery vans",
+      "rect": [
+        1024,
+        2048,
+        512,
+        1024
+      ],
+      "bounds": [
+        57,
+        19,
+        399,
+        985
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 4,
+      "albedo": "Tiles/Vehicles_MarketVan_Albedo.png",
+      "height": "Tiles/Vehicles_MarketVan_Height.png",
+      "normal": "Tiles/Vehicles_MarketVan_Normal.png"
+    },
+    {
+      "id": 11,
+      "name": "MaintenanceVan",
+      "group": "Delivery vans",
+      "rect": [
+        1536,
+        2048,
+        512,
+        1024
+      ],
+      "bounds": [
+        56,
+        19,
+        400,
+        985
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 5,
+      "albedo": "Tiles/Vehicles_MaintenanceVan_Albedo.png",
+      "height": "Tiles/Vehicles_MaintenanceVan_Height.png",
+      "normal": "Tiles/Vehicles_MaintenanceVan_Normal.png"
+    },
+    {
+      "id": 12,
+      "name": "ReeferTruck",
+      "group": "Trucks",
+      "rect": [
+        0,
+        3072,
+        512,
+        1024
+      ],
+      "bounds": [
+        113,
+        20,
+        286,
+        984
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 7,
+      "albedo": "Tiles/Vehicles_ReeferTruck_Albedo.png",
+      "height": "Tiles/Vehicles_ReeferTruck_Height.png",
+      "normal": "Tiles/Vehicles_ReeferTruck_Normal.png"
+    },
+    {
+      "id": 13,
+      "name": "FlatbedTruck",
+      "group": "Trucks",
+      "rect": [
+        512,
+        3072,
+        512,
+        1024
+      ],
+      "bounds": [
+        116,
+        19,
+        280,
+        985
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 7,
+      "albedo": "Tiles/Vehicles_FlatbedTruck_Albedo.png",
+      "height": "Tiles/Vehicles_FlatbedTruck_Height.png",
+      "normal": "Tiles/Vehicles_FlatbedTruck_Normal.png"
+    },
+    {
+      "id": 14,
+      "name": "ContainerTruck",
+      "group": "Trucks",
+      "rect": [
+        1024,
+        3072,
+        512,
+        1024
+      ],
+      "bounds": [
+        112,
+        20,
+        289,
+        984
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 7,
+      "albedo": "Tiles/Vehicles_ContainerTruck_Albedo.png",
+      "height": "Tiles/Vehicles_ContainerTruck_Height.png",
+      "normal": "Tiles/Vehicles_ContainerTruck_Normal.png"
+    },
+    {
+      "id": 15,
+      "name": "FuelTanker",
+      "group": "Trucks",
+      "rect": [
+        1536,
+        3072,
+        512,
+        1024
+      ],
+      "bounds": [
+        115,
+        20,
+        282,
+        984
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "lengthCells": 7,
+      "albedo": "Tiles/Vehicles_FuelTanker_Albedo.png",
+      "height": "Tiles/Vehicles_FuelTanker_Height.png",
+      "normal": "Tiles/Vehicles_FuelTanker_Normal.png"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "columns": 12,
+  "rows": 8,
+  "cell": [
+    320,
+    64
+  ],
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "origin": "top-left",
+  "order": "row-major",
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y up"
+  },
+  "characters": {
+    "FloorSignals": {
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "FloorSignals_Albedo.png",
+        "Height": "FloorSignals_Height.png",
+        "Normal": "FloorSignals_Normal.png"
+      },
+      "clips": {
+        "Conveyor": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "StairGuide": {
+          "start": 12,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Chiller": {
+          "start": 24,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Interlock": {
+          "start": 36,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "TaskDots": {
+          "start": 48,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "BrassTube": {
+          "start": 60,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Battery": {
+          "start": 72,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Threshold": {
+          "start": 84,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    }
+  }
+}

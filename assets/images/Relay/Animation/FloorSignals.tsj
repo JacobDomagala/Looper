@@ -1,0 +1,586 @@
+{
+  "type": "tileset",
+  "name": "FloorSignals",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "columns": 12,
+  "tilecount": 96,
+  "tilewidth": 320,
+  "tileheight": 64,
+  "margin": 0,
+  "spacing": 0,
+  "image": "FloorSignals_Albedo.png",
+  "imagewidth": 3840,
+  "imageheight": 512,
+  "objectalignment": "center",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Conveyor"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 0
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 0,
+          "duration": 167
+        },
+        {
+          "tileid": 1,
+          "duration": 166
+        },
+        {
+          "tileid": 2,
+          "duration": 167
+        },
+        {
+          "tileid": 3,
+          "duration": 167
+        },
+        {
+          "tileid": 4,
+          "duration": 166
+        },
+        {
+          "tileid": 5,
+          "duration": 167
+        },
+        {
+          "tileid": 6,
+          "duration": 167
+        },
+        {
+          "tileid": 7,
+          "duration": 166
+        },
+        {
+          "tileid": 8,
+          "duration": 167
+        },
+        {
+          "tileid": 9,
+          "duration": 167
+        },
+        {
+          "tileid": 10,
+          "duration": 166
+        },
+        {
+          "tileid": 11,
+          "duration": 167
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "StairGuide"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 12,
+          "duration": 167
+        },
+        {
+          "tileid": 13,
+          "duration": 166
+        },
+        {
+          "tileid": 14,
+          "duration": 167
+        },
+        {
+          "tileid": 15,
+          "duration": 167
+        },
+        {
+          "tileid": 16,
+          "duration": 166
+        },
+        {
+          "tileid": 17,
+          "duration": 167
+        },
+        {
+          "tileid": 18,
+          "duration": 167
+        },
+        {
+          "tileid": 19,
+          "duration": 166
+        },
+        {
+          "tileid": 20,
+          "duration": 167
+        },
+        {
+          "tileid": 21,
+          "duration": 167
+        },
+        {
+          "tileid": 22,
+          "duration": 166
+        },
+        {
+          "tileid": 23,
+          "duration": 167
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Chiller"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 24,
+          "duration": 167
+        },
+        {
+          "tileid": 25,
+          "duration": 166
+        },
+        {
+          "tileid": 26,
+          "duration": 167
+        },
+        {
+          "tileid": 27,
+          "duration": 167
+        },
+        {
+          "tileid": 28,
+          "duration": 166
+        },
+        {
+          "tileid": 29,
+          "duration": 167
+        },
+        {
+          "tileid": 30,
+          "duration": 167
+        },
+        {
+          "tileid": 31,
+          "duration": 166
+        },
+        {
+          "tileid": 32,
+          "duration": 167
+        },
+        {
+          "tileid": 33,
+          "duration": 167
+        },
+        {
+          "tileid": 34,
+          "duration": 166
+        },
+        {
+          "tileid": 35,
+          "duration": 167
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Interlock"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 36,
+          "duration": 167
+        },
+        {
+          "tileid": 37,
+          "duration": 166
+        },
+        {
+          "tileid": 38,
+          "duration": 167
+        },
+        {
+          "tileid": 39,
+          "duration": 167
+        },
+        {
+          "tileid": 40,
+          "duration": 166
+        },
+        {
+          "tileid": 41,
+          "duration": 167
+        },
+        {
+          "tileid": 42,
+          "duration": 167
+        },
+        {
+          "tileid": 43,
+          "duration": 166
+        },
+        {
+          "tileid": 44,
+          "duration": 167
+        },
+        {
+          "tileid": 45,
+          "duration": 167
+        },
+        {
+          "tileid": 46,
+          "duration": 166
+        },
+        {
+          "tileid": 47,
+          "duration": 167
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "TaskDots"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 48,
+          "duration": 167
+        },
+        {
+          "tileid": 49,
+          "duration": 166
+        },
+        {
+          "tileid": 50,
+          "duration": 167
+        },
+        {
+          "tileid": 51,
+          "duration": 167
+        },
+        {
+          "tileid": 52,
+          "duration": 166
+        },
+        {
+          "tileid": 53,
+          "duration": 167
+        },
+        {
+          "tileid": 54,
+          "duration": 167
+        },
+        {
+          "tileid": 55,
+          "duration": 166
+        },
+        {
+          "tileid": 56,
+          "duration": 167
+        },
+        {
+          "tileid": 57,
+          "duration": 167
+        },
+        {
+          "tileid": 58,
+          "duration": 166
+        },
+        {
+          "tileid": 59,
+          "duration": 167
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BrassTube"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 60,
+          "duration": 167
+        },
+        {
+          "tileid": 61,
+          "duration": 166
+        },
+        {
+          "tileid": 62,
+          "duration": 167
+        },
+        {
+          "tileid": 63,
+          "duration": 167
+        },
+        {
+          "tileid": 64,
+          "duration": 166
+        },
+        {
+          "tileid": 65,
+          "duration": 167
+        },
+        {
+          "tileid": 66,
+          "duration": 167
+        },
+        {
+          "tileid": 67,
+          "duration": 166
+        },
+        {
+          "tileid": 68,
+          "duration": 167
+        },
+        {
+          "tileid": 69,
+          "duration": 167
+        },
+        {
+          "tileid": 70,
+          "duration": 166
+        },
+        {
+          "tileid": 71,
+          "duration": 167
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Battery"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 72,
+          "duration": 167
+        },
+        {
+          "tileid": 73,
+          "duration": 166
+        },
+        {
+          "tileid": 74,
+          "duration": 167
+        },
+        {
+          "tileid": 75,
+          "duration": 167
+        },
+        {
+          "tileid": 76,
+          "duration": 166
+        },
+        {
+          "tileid": 77,
+          "duration": 167
+        },
+        {
+          "tileid": 78,
+          "duration": 167
+        },
+        {
+          "tileid": 79,
+          "duration": 166
+        },
+        {
+          "tileid": 80,
+          "duration": 167
+        },
+        {
+          "tileid": 81,
+          "duration": 167
+        },
+        {
+          "tileid": 82,
+          "duration": 166
+        },
+        {
+          "tileid": 83,
+          "duration": 167
+        }
+      ]
+    },
+    {
+      "id": 84,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Threshold"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 7
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ],
+      "animation": [
+        {
+          "tileid": 84,
+          "duration": 167
+        },
+        {
+          "tileid": 85,
+          "duration": 166
+        },
+        {
+          "tileid": 86,
+          "duration": 167
+        },
+        {
+          "tileid": 87,
+          "duration": 167
+        },
+        {
+          "tileid": 88,
+          "duration": 166
+        },
+        {
+          "tileid": 89,
+          "duration": 167
+        },
+        {
+          "tileid": 90,
+          "duration": 167
+        },
+        {
+          "tileid": 91,
+          "duration": 166
+        },
+        {
+          "tileid": 92,
+          "duration": 167
+        },
+        {
+          "tileid": 93,
+          "duration": 167
+        },
+        {
+          "tileid": 94,
+          "duration": 166
+        },
+        {
+          "tileid": 95,
+          "duration": 167
+        }
+      ]
+    }
+  ]
+}

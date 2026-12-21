@@ -1,0 +1,690 @@
+{
+  "type": "tileset",
+  "name": "Neon",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "columns": 8,
+  "tilecount": 32,
+  "tilewidth": 512,
+  "tileheight": 512,
+  "margin": 0,
+  "spacing": 0,
+  "image": "Neon_Albedo.png",
+  "imagewidth": 4096,
+  "imageheight": 2048,
+  "objectalignment": "center",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Market roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "NightMarket"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 0
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "Market roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Ramen"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Market roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FishMarket"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "Market roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "AllHours"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "Market roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Repairs"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "Market roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "MotorCourt"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "Market roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "TeaHouse"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "Market roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Arcade"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 7
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "Freight roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Bay03"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "Freight roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ColdStorage"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 9
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "Freight roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FoxCourier"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 10
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "Freight roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Freight"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 11
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "Freight roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "AirCargo"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 12
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "Freight roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "HighVoltage"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 13
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "Freight roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Parking"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 14
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "Freight roof lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FountainPlaza"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 15
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "Strip lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CyanGuard"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 16
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "Strip lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "WarmTwin"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 17
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "Strip lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "PinkRail"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 18
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "Strip lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "AmberDock"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 19
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "Strip lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "LedStreet"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 20
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "Strip lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "GreenRunway"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 21
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "Strip lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "TwinFlood"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 22
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "Strip lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "VioletBar"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 23
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "Lamps and beacons",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "AmberBeacon"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 24
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "Lamps and beacons",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BlueMarker"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 25
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "Lamps and beacons",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "RedAlarm"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 26
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "Lamps and beacons",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "GreenMarker"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 27
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "Lamps and beacons",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "PinkLantern"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 28
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "Lamps and beacons",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "SecurityFlood"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 29
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "Lamps and beacons",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "VioletRing"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 30
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "Lamps and beacons",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ParkLantern"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 31
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    }
+  ]
+}

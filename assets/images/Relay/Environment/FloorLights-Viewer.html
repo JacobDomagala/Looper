@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · Floor lighting</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101316;color:#ece9e2;font:15px system-ui,sans-serif}
+main,header{max-width:1512px;margin:auto;padding:28px 4vw}header{padding-bottom:10px}
+h1{font-size:clamp(34px,4vw,58px);letter-spacing:-.05em;margin:4px 0 16px}
+small,.mono{font:12px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#acb5bd}
+small{color:#efb65c}a{color:#ffc870;text-decoration:none}
+.controls,#tabs,nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}nav{justify-content:space-between;margin-bottom:22px}
+button,input,select{background:#1b2025;border:1px solid #383f44;color:inherit;padding:10px 15px;border-radius:6px;cursor:pointer;font:inherit}
+input{cursor:text;max-width:100%}button:hover,a:hover{color:#fcca74;border-color:#ffc870}button[aria-pressed=true]{background:#f2b34e;color:#17191b;border-color:#f2b34e}
+#total{margin-left:auto}#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(204px,100%),1fr));gap:18px 14px}
+.card{padding:0;text-align:left;overflow:hidden;background:#181c20;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:#252a30}
+.card span{display:block;padding:11px 12px;line-height:1.55;overflow-wrap:anywhere;font-size:14px}
+.card b{color:#a1aab2;font:12px monospace;margin-right:8px}dialog{background:#191d21;color:inherit;max-width:min(94vw,640px);border:1px solid #434c53;padding:20px;border-radius:10px}
+dialog::backdrop{background:#070809da}#focus{display:block;width:min(78vw,512px);height:auto;margin:15px auto;background:#272e33}#links{display:flex;gap:22px}#title{overflow-wrap:anywhere}#close{margin-left:auto}
+</style>
+<header><nav><small>Relay &nbsp; / &nbsp; Material library &nbsp; 08</small><a href="../../../levels/RelayColdStorage.png">View Cold Storage ↗</a></nav>
+<h1>Recessed lighting &amp; floor paint</h1>
+<div class="controls"><div id="tabs"></div><button id="play"></button><select id="group" aria-label="Category"><option value="">All categories</option></select><input id="query" type="search" placeholder="Find a sprite" aria-label="Find a sprite"><span class="mono" id="total"></span></div></header>
+<main><div id="tiles"></div></main>
+<dialog id="detail"><div class="controls"><strong id="title"></strong><button id="close">Close</button></div><div id="focus"></div><p class="mono" id="info"></p><div id="links"></div></dialog>
+
+<style>
+#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card .view{width:100%;aspect-ratio:2;background-color:#202630;overflow:hidden;display:grid;place-items:center}
+#focus{aspect-ratio:2;display:grid;place-items:center;overflow:hidden}
+#links{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#links a{margin-left:auto}
+@media(max-width:850px){#tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:490px){#tiles{grid-template-columns:1fr}}
+</style>
+<script>
+const data=[{"id":0,"name":"Conveyor","group":"Equipment lights","rect":[0,0,512,512],"bounds":[14,227,485,58],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_Conveyor_Albedo.png","height":"Tiles/FloorLights_Conveyor_Height.png","normal":"Tiles/FloorLights_Conveyor_Normal.png","clip":"Conveyor"},{"id":1,"name":"StairGuide","group":"Equipment lights","rect":[512,0,512,512],"bounds":[13,227,486,58],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_StairGuide_Albedo.png","height":"Tiles/FloorLights_StairGuide_Height.png","normal":"Tiles/FloorLights_StairGuide_Normal.png","clip":"StairGuide"},{"id":2,"name":"Chiller","group":"Equipment lights","rect":[1024,0,512,512],"bounds":[14,227,485,58],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_Chiller_Albedo.png","height":"Tiles/FloorLights_Chiller_Height.png","normal":"Tiles/FloorLights_Chiller_Normal.png","clip":"Chiller"},{"id":3,"name":"Interlock","group":"Equipment lights","rect":[1536,0,512,512],"bounds":[13,227,486,58],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_Interlock_Albedo.png","height":"Tiles/FloorLights_Interlock_Height.png","normal":"Tiles/FloorLights_Interlock_Normal.png","clip":"Interlock"},{"id":4,"name":"TaskDots","group":"Equipment lights","rect":[2048,0,512,512],"bounds":[13,228,486,56],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_TaskDots_Albedo.png","height":"Tiles/FloorLights_TaskDots_Height.png","normal":"Tiles/FloorLights_TaskDots_Normal.png","clip":"TaskDots"},{"id":5,"name":"BrassTube","group":"Equipment lights","rect":[2560,0,512,512],"bounds":[13,228,486,56],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_BrassTube_Albedo.png","height":"Tiles/FloorLights_BrassTube_Height.png","normal":"Tiles/FloorLights_BrassTube_Normal.png","clip":"BrassTube"},{"id":6,"name":"Battery","group":"Equipment lights","rect":[3072,0,512,512],"bounds":[14,228,485,56],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_Battery_Albedo.png","height":"Tiles/FloorLights_Battery_Height.png","normal":"Tiles/FloorLights_Battery_Normal.png","clip":"Battery"},{"id":7,"name":"Threshold","group":"Equipment lights","rect":[3584,0,512,512],"bounds":[13,228,486,56],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_Threshold_Albedo.png","height":"Tiles/FloorLights_Threshold_Height.png","normal":"Tiles/FloorLights_Threshold_Normal.png","clip":"Threshold"},{"id":8,"name":"ColdZone","group":"Floor stencils","rect":[0,512,512,512],"bounds":[17,13,478,485],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_ColdZone_Albedo.png","height":"Tiles/FloorLights_ColdZone_Height.png","normal":"Tiles/FloorLights_ColdZone_Normal.png"},{"id":9,"name":"PowerZone","group":"Floor stencils","rect":[512,512,512,512],"bounds":[14,40,484,429],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_PowerZone_Albedo.png","height":"Tiles/FloorLights_PowerZone_Height.png","normal":"Tiles/FloorLights_PowerZone_Normal.png"},{"id":10,"name":"HazmatZone","group":"Floor stencils","rect":[1024,512,512,512],"bounds":[11,30,490,454],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_HazmatZone_Albedo.png","height":"Tiles/FloorLights_HazmatZone_Height.png","normal":"Tiles/FloorLights_HazmatZone_Normal.png"},{"id":11,"name":"MedicalZone","group":"Floor stencils","rect":[1536,512,512,512],"bounds":[15,15,483,481],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_MedicalZone_Albedo.png","height":"Tiles/FloorLights_MedicalZone_Height.png","normal":"Tiles/FloorLights_MedicalZone_Normal.png"},{"id":12,"name":"BootWash","group":"Floor stencils","rect":[2048,512,512,512],"bounds":[29,16,454,480],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_BootWash_Albedo.png","height":"Tiles/FloorLights_BootWash_Height.png","normal":"Tiles/FloorLights_BootWash_Normal.png"},{"id":13,"name":"Forklift","group":"Floor stencils","rect":[2560,512,512,512],"bounds":[15,84,481,346],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_Forklift_Albedo.png","height":"Tiles/FloorLights_Forklift_Height.png","normal":"Tiles/FloorLights_Forklift_Normal.png"},{"id":14,"name":"Evacuation","group":"Floor stencils","rect":[3072,512,512,512],"bounds":[25,15,461,481],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_Evacuation_Albedo.png","height":"Tiles/FloorLights_Evacuation_Height.png","normal":"Tiles/FloorLights_Evacuation_Normal.png"},{"id":15,"name":"PalletBay","group":"Floor stencils","rect":[3584,512,512,512],"bounds":[14,61,482,390],"pivot":[0.5,0.5],"blocking":false,"albedo":"Tiles/FloorLights_PalletBay_Albedo.png","height":"Tiles/FloorLights_PalletBay_Height.png","normal":"Tiles/FloorLights_PalletBay_Normal.png"}];
+const $=s=>document.getElementById(s), channels=['Albedo','Height','Normal'];
+let selected='Albedo',playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0;
+function play(){$('play').textContent=playing?'Pause lights':'Play lights'}
+$('play').onclick=()=>{playing=!playing;play()};play();
+const nameOf=t=>t.name.replace(/([a-z])([A-Z0-9])/g,'$1 $2');
+function display(el,t,k){
+ el.replaceChildren();const a=document.createElement('div');
+ if(t.id<8){
+  a.className='moving';a.style.cssText='width:100%;aspect-ratio:5;background-size:1200% 800%;background-image:url(../Animation/FloorSignals_'+k+'.png);background-position:'+frame*100/11+'% '+t.id*100/7+'%';
+ }else{
+  a.style.cssText='width:'+(t.id<8?'100':'49')+'%;aspect-ratio:1;background-size:800% 200%;background-image:url(FloorLights_'+k+'.png);background-position:'+t.id%8*100/7+'% '+Math.floor(t.id/8)*100+'%';
+  
+ }
+ el.append(a);
+}
+setInterval(()=>{if(!playing||document.hidden)return;frame=(frame+1)%12;for(const e of document.querySelectorAll('.moving'))e.style.backgroundPositionX=frame*100/11+'%'},1000/6);
+for(const name of new Set(data.map(t=>t.group)))$('group').add(new Option(name,name));
+function show(t){
+ $('title').textContent=nameOf(t);
+ $('info').textContent=t.group+' · '+(t.id<8?'12 frames · 6 fps · 320 × 64':'512 × 512');
+ $('links').replaceChildren();const link=document.createElement('a');link.target='_blank';link.textContent='HD PNG ↗';
+ function tab(k){display($('focus'),t,k);link.href=t[k.toLowerCase()];for(const b of $('links').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.textContent===k))}
+ for(const k of channels){const b=document.createElement('button');b.textContent=k;b.onclick=()=>tab(k);$('links').append(b)}
+ $('links').append(link);tab(selected);$('detail').showModal();
+}
+function render(){
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',String(b.textContent===selected));
+ const found=data.filter(t=>(!$('group').value||$('group').value===t.group)&&t.name.toLowerCase().includes($('query').value.trim().toLowerCase().replaceAll(' ','')));
+ $('total').textContent=found.length+' / '+data.length+' sprites';$('tiles').replaceChildren();
+ for(const t of found){
+  const b=document.createElement('button');b.className='card';b.onclick=()=>show(t);
+  const el=document.createElement('div');el.className='view';display(el,t,selected);b.append(el);
+  const s=document.createElement('span'),id=document.createElement('b');id.textContent=String(t.id).padStart(2,'0');s.append(id,nameOf(t));b.append(s);
+  $('tiles').append(b);
+ }
+}
+for(const k of channels){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{selected=k;render()};$('tabs').append(b)}
+$('group').onchange=render;$('query').oninput=render;$('close').onclick=()=>$('detail').close();render();
+</script></html>

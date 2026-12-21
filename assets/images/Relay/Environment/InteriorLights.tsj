@@ -1,0 +1,690 @@
+{
+  "type": "tileset",
+  "name": "InteriorLights",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "columns": 8,
+  "tilecount": 32,
+  "tilewidth": 512,
+  "tileheight": 512,
+  "margin": 0,
+  "spacing": 0,
+  "image": "InteriorLights_Albedo.png",
+  "imagewidth": 4096,
+  "imageheight": 2048,
+  "objectalignment": "center",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Logistics lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Inbound03"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 0
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "Logistics lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Sorting"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Logistics lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ColdStore"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "Logistics lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "DataCage"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "Logistics lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Hazmat"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "Logistics lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BackupPower"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "Logistics lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ExitStairs"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "Logistics lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Laboratory"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 7
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "Service lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "StaffAccess"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "Service lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Cafe"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 9
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "Service lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "WashBay"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 10
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "Service lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Security"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 11
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "Service lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Dispatch"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 12
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "Service lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Records"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 13
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "Service lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ChillerFan"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 14
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "Service lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Returns"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 15
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "Linear lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CleanPanel"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 16
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "Linear lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CryoTwin"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 17
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "Linear lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "AmberGuard"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 18
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "Linear lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "TaskLamp"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 19
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "Linear lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "RedTrip"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 20
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "Linear lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "GreenStrip"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 21
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "Linear lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "RackLight"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 22
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "Linear lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "RoseGrille"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 23
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "Indicators and controls",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "DoorArrow"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 24
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "Indicators and controls",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "AlarmDome"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 25
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "Indicators and controls",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "AmberSpot"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 26
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "Indicators and controls",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "LedPanel"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 27
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "Indicators and controls",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "IceLamp"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 28
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "Indicators and controls",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BeltGuide"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 29
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "Indicators and controls",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ScanRing"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 30
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "Indicators and controls",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Keypad"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 31
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    }
+  ]
+}

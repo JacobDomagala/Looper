@@ -321,6 +321,11 @@ dependencies/glfw/glfw*
 *.cache/*
 compile_commands.json
 CMakeUserPresets.json
+# Downloaded Relay images and level previews
+/assets/images/Relay/**/*.png
+/assets/images/Relay/**/*.jpg
+/assets/levels/RelayColdStorage.png
+/assets/levels/RelayLastMile.png
 assets/images/Relay/Animation/Frames/
 assets/images/Relay/Environment/Tiles/
 assets/Looper-District.zip

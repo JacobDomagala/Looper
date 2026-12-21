@@ -1,0 +1,72 @@
+{
+  "type": "tileset",
+  "name": "MaintenanceVan",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "columns": 4,
+  "tilecount": 12,
+  "tilewidth": 512,
+  "tileheight": 1024,
+  "image": "MaintenanceVan_Albedo.png",
+  "imagewidth": 2048,
+  "imageheight": 3072,
+  "margin": 0,
+  "spacing": 0,
+  "objectalignment": "center",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "MaintenanceVan",
+      "animation": [
+        {
+          "tileid": 0,
+          "duration": 83
+        },
+        {
+          "tileid": 1,
+          "duration": 84
+        },
+        {
+          "tileid": 2,
+          "duration": 83
+        },
+        {
+          "tileid": 3,
+          "duration": 83
+        },
+        {
+          "tileid": 4,
+          "duration": 84
+        },
+        {
+          "tileid": 5,
+          "duration": 83
+        },
+        {
+          "tileid": 6,
+          "duration": 83
+        },
+        {
+          "tileid": 7,
+          "duration": 84
+        },
+        {
+          "tileid": 8,
+          "duration": 83
+        },
+        {
+          "tileid": 9,
+          "duration": 83
+        },
+        {
+          "tileid": 10,
+          "duration": 84
+        },
+        {
+          "tileid": 11,
+          "duration": 83
+        }
+      ]
+    }
+  ]
+}

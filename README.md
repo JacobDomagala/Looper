@@ -42,6 +42,9 @@ cmake -G Ninja -S .. -B . -DCMAKE_TOOLCHAIN_FILE=build/conan_toolchain.cmake -DC
 cmake --build .
 ```
 
+## Relay assets
+The first CMake configure downloads about 861 MiB of Relay images from GitHub Releases and verifies their SHA-256 checksums. See [Relay assets](docs/relay_assets.md) for offline builds, asset updates and packaging the editor and game.
+
 ## Usage
 On Linux, run `./build/Editor` from the repository root. The editor and game use the SDK's validation layers when available. If the Khronos validation layer is missing, they log a warning and continue without validation.
 

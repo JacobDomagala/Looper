@@ -1,0 +1,2130 @@
+{
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "type": "tileset",
+  "name": "Relay Furniture",
+  "columns": 8,
+  "tilewidth": 512,
+  "tileheight": 512,
+  "tilecount": 64,
+  "image": "Furniture_Albedo.png",
+  "imagewidth": 4096,
+  "imageheight": 4096,
+  "margin": 0,
+  "spacing": 0,
+  "objectalignment": "center",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Office",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "DispatchDesk",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 140,
+            "width": 489,
+            "height": 231,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "type": "Office",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "SecurityConsole",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 1,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 143,
+            "width": 489,
+            "height": 226,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "Office",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "ManagerDesk",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 2,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 149,
+            "width": 490,
+            "height": 215,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "type": "Office",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CheckInDesk",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 3,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 143,
+            "width": 490,
+            "height": 226,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "type": "Office",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "FilingCabinet",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 4,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 142,
+            "width": 489,
+            "height": 227,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "type": "Office",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "BinderShelf",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 5,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 168,
+            "width": 490,
+            "height": 177,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "type": "Office",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "RadioConsole",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 6,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 154,
+            "width": 488,
+            "height": 204,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "type": "Office",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "DraftingDesk",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 7,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 140,
+            "width": 489,
+            "height": 231,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "Staff",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "RamenTable",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 8,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 114,
+            "width": 488,
+            "height": 284,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "type": "Staff",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "TrayTable",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 9,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 115,
+            "width": 489,
+            "height": 282,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "Staff",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "DinerBooth",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 10,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 150,
+            "width": 489,
+            "height": 211,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "type": "Staff",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "ChangingBench",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 11,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 154,
+            "width": 489,
+            "height": 203,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "type": "Staff",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "KitchenRange",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 12,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 147,
+            "width": 490,
+            "height": 217,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "type": "Staff",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "DoubleSink",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 13,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 147,
+            "width": 489,
+            "height": 218,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "type": "Staff",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "StaffLockers",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 14,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 137,
+            "width": 490,
+            "height": 239,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "type": "Staff",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "LoungeSofa",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 15,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 141,
+            "width": 489,
+            "height": 230,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "type": "Clinical",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "MicroscopeBench",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 16,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 143,
+            "width": 490,
+            "height": 226,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "type": "Clinical",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Analyzer",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 17,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 152,
+            "width": 490,
+            "height": 207,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "type": "Clinical",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Stretcher",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 18,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 143,
+            "width": 490,
+            "height": 225,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "type": "Clinical",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CryoChest",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 19,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 139,
+            "width": 489,
+            "height": 234,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "type": "Clinical",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "VaccineChest",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 20,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 141,
+            "width": 489,
+            "height": 230,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "type": "Clinical",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "InstrumentTray",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 21,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 153,
+            "width": 490,
+            "height": 206,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "type": "Clinical",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "DeconSink",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 22,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 146,
+            "width": 490,
+            "height": 220,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "type": "Clinical",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "PathologyBench",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 23,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 151,
+            "width": 490,
+            "height": 211,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 24,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "RollerBed",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 24,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 175,
+            "width": 490,
+            "height": 162,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 25,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "FreightScale",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 25,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 173,
+            "width": 490,
+            "height": 166,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 26,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "PackingDesk",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 26,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 179,
+            "width": 489,
+            "height": 154,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 27,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Workbench",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 27,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 175,
+            "width": 488,
+            "height": 162,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "ParcelRack",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 28,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 174,
+            "width": 489,
+            "height": 163,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 29,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "PartsBins",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 29,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 173,
+            "width": 489,
+            "height": 166,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 30,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "InsulatedCase",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 30,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 175,
+            "width": 490,
+            "height": 161,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 31,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CylinderRack",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 31,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 175,
+            "width": 489,
+            "height": 162,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 32,
+      "type": "Systems",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "ServerRack",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 32,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 148,
+            "width": 490,
+            "height": 216,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 33,
+      "type": "Systems",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "PatchPanel",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 33,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 154,
+            "width": 490,
+            "height": 204,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 34,
+      "type": "Systems",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "BatteryBank",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 34,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 141,
+            "width": 489,
+            "height": 230,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 35,
+      "type": "Systems",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CoolantPump",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 35,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 145,
+            "width": 489,
+            "height": 222,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 36,
+      "type": "Systems",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Radiator",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 36,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 12,
+            "y": 145,
+            "width": 489,
+            "height": 222,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 37,
+      "type": "Systems",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "BreakerPanel",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 37,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 146,
+            "width": 490,
+            "height": 220,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 38,
+      "type": "Systems",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "DieselGenerator",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 38,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 142,
+            "width": 489,
+            "height": 228,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 39,
+      "type": "Systems",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Compressor",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 39,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 143,
+            "width": 490,
+            "height": 226,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 40,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "TaskChair",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 40,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 57,
+            "y": 11,
+            "width": 397,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 41,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "RedChair",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 41,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 56,
+            "y": 10,
+            "width": 401,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 42,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CafeChair",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 42,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 80,
+            "y": 10,
+            "width": 351,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 43,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Stool",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 43,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 50,
+            "y": 10,
+            "width": 411,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 44,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Copier",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 44,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 17,
+            "y": 10,
+            "width": 478,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 45,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Shredder",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 45,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 37,
+            "y": 10,
+            "width": 438,
+            "height": 492,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 46,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Monstera",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 46,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 24,
+            "y": 10,
+            "width": 463,
+            "height": 492,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 47,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "SnakePlant",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 47,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 46,
+            "y": 11,
+            "width": 420,
+            "height": 490,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 48,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "PaperBin",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 48,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 31,
+            "y": 10,
+            "width": 449,
+            "height": 492,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 49,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Fan",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 49,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 21,
+            "y": 11,
+            "width": 471,
+            "height": 490,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 50,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CoffeeCart",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 50,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 15,
+            "width": 491,
+            "height": 481,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 51,
+      "type": "Furnishings",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "DrinksDispenser",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 51,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 11,
+            "y": 14,
+            "width": 490,
+            "height": 483,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 52,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "ToolTrolley",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 52,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 13,
+            "y": 10,
+            "width": 485,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 53,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "MedicalCart",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 53,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 10,
+            "y": 17,
+            "width": 492,
+            "height": 476,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 54,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "MopBucket",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 54,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 10,
+            "y": 16,
+            "width": 492,
+            "height": 480,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 55,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "ChemicalDrum",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 55,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 28,
+            "y": 11,
+            "width": 458,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 56,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "SampleCase",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 56,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 10,
+            "y": 49,
+            "width": 492,
+            "height": 416,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 57,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "BiohazardBin",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 57,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 10,
+            "y": 10,
+            "width": 491,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 58,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Microscope",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 58,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 39,
+            "y": 11,
+            "width": 435,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 59,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Centrifuge",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 59,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 36,
+            "y": 11,
+            "width": 441,
+            "height": 490,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 60,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "DiagnosticUnit",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 60,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 10,
+            "y": 14,
+            "width": 491,
+            "height": 484,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 61,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Duffel",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 61,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 10,
+            "y": 53,
+            "width": 491,
+            "height": 405,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 62,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Parcels",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 62,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 18,
+            "y": 10,
+            "width": 477,
+            "height": 491,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 63,
+      "type": "Equipment",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "FireKit",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 63,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Footprint",
+            "type": "",
+            "x": 10,
+            "y": 14,
+            "width": 491,
+            "height": 483,
+            "rotation": 0,
+            "visible": true
+          }
+        ]
+      }
+    }
+  ]
+}

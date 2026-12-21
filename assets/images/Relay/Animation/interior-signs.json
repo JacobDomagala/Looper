@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "columns": 12,
+  "rows": 16,
+  "cell": [
+    320,
+    160
+  ],
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "origin": "top-left",
+  "order": "row-major",
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y up"
+  },
+  "characters": {
+    "InteriorSigns": {
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "InteriorSigns_Albedo.png",
+        "Height": "InteriorSigns_Height.png",
+        "Normal": "InteriorSigns_Normal.png"
+      },
+      "clips": {
+        "Inbound03": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Sorting": {
+          "start": 12,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "ColdStore": {
+          "start": 24,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "DataCage": {
+          "start": 36,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Hazmat": {
+          "start": 48,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "BackupPower": {
+          "start": 60,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "ExitStairs": {
+          "start": 72,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Laboratory": {
+          "start": 84,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "StaffAccess": {
+          "start": 96,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Cafe": {
+          "start": 108,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "WashBay": {
+          "start": 120,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Security": {
+          "start": 132,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Dispatch": {
+          "start": 144,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Records": {
+          "start": 156,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "ChillerFan": {
+          "start": 168,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Returns": {
+          "start": 180,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    }
+  }
+}

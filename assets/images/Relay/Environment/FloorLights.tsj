@@ -1,0 +1,354 @@
+{
+  "type": "tileset",
+  "name": "FloorLights",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "columns": 8,
+  "tilecount": 16,
+  "tilewidth": 512,
+  "tileheight": 512,
+  "margin": 0,
+  "spacing": 0,
+  "image": "FloorLights_Albedo.png",
+  "imagewidth": 4096,
+  "imageheight": 1024,
+  "objectalignment": "center",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Conveyor"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 0
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "StairGuide"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Chiller"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Interlock"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "TaskDots"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BrassTube"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Battery"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "Equipment lights",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Threshold"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 7
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "Floor stencils",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ColdZone"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "Floor stencils",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "PowerZone"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 9
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "Floor stencils",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "HazmatZone"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 10
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "Floor stencils",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "MedicalZone"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 11
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "Floor stencils",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BootWash"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 12
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "Floor stencils",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Forklift"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 13
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "Floor stencils",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Evacuation"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 14
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "Floor stencils",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "PalletBay"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 15
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    }
+  ]
+}

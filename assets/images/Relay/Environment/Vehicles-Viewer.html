@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · Vehicles</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101316;color:#ece9e2;font:15px system-ui,sans-serif}
+main,header{max-width:1512px;margin:auto;padding:28px 4vw}header{padding-bottom:10px}
+h1{font-size:clamp(34px,4vw,58px);letter-spacing:-.05em;margin:4px 0 16px}
+small,.mono{font:12px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#acb5bd}
+small{color:#efb65c}a{color:#ffc870;text-decoration:none}
+.controls,#tabs,nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}nav{justify-content:space-between;margin-bottom:22px}
+button,input,select{background:#1b2025;border:1px solid #383f44;color:inherit;padding:10px 15px;border-radius:6px;cursor:pointer;font:inherit}
+input{cursor:text;max-width:100%}button:hover,a:hover{color:#fcca74;border-color:#ffc870}button[aria-pressed=true]{background:#f2b34e;color:#17191b;border-color:#f2b34e}
+#total{margin-left:auto}#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(204px,100%),1fr));gap:18px 14px}
+.card{padding:0;text-align:left;overflow:hidden;background:#181c20;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:#252a30}
+.card span{display:block;padding:11px 12px;line-height:1.55;overflow-wrap:anywhere;font-size:14px}
+.card b{color:#a1aab2;font:12px monospace;margin-right:8px}dialog{background:#191d21;color:inherit;max-width:min(94vw,640px);border:1px solid #434c53;padding:20px;border-radius:10px}
+dialog::backdrop{background:#070809da}#focus{display:block;width:min(78vw,512px);height:auto;margin:15px auto;background:#272e33}#links{display:flex;gap:22px}#title{overflow-wrap:anywhere}#close{margin-left:auto}
+</style>
+<header><nav><small>Relay &nbsp; / &nbsp; Material library &nbsp; 04</small><a href="../../../levels/RelayLastMile.png">View Last Mile ↗</a></nav>
+<h1>Vehicles</h1>
+<div class="controls"><div id="tabs"></div><select id="group" aria-label="Category"><option value="">All categories</option></select><input id="query" type="search" placeholder="Find a vehicle" aria-label="Find a vehicle"><span class="mono" id="total"></span></div></header>
+<main><div id="tiles"></div></main>
+<dialog id="detail"><div class="controls"><strong id="title"></strong><button id="close">Close</button></div><div id="focus" class="view"></div><p class="mono" id="info"></p><div id="links"></div></dialog>
+
+<style>
+#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card .view{width:100%;aspect-ratio:1/1.53;background-color:#222a31}
+#focus{height:min(63vh,760px);width:min(72vw,390px);background:#222a31}
+#links{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#links a{margin-left:auto}
+@media(max-width:680px){#tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script>
+const data=[{"id":0,"name":"IvoryHatch","group":"Cars","rect":[0,0,512,1024],"bounds":[43,20,427,984],"pivot":[0.5,0.5],"lengthCells":4,"albedo":"Tiles/Vehicles_IvoryHatch_Albedo.png","height":"Tiles/Vehicles_IvoryHatch_Height.png","normal":"Tiles/Vehicles_IvoryHatch_Normal.png"},{"id":1,"name":"EmberCoupe","group":"Cars","rect":[512,0,512,1024],"bounds":[24,20,464,984],"pivot":[0.5,0.5],"lengthCells":4,"albedo":"Tiles/Vehicles_EmberCoupe_Albedo.png","height":"Tiles/Vehicles_EmberCoupe_Height.png","normal":"Tiles/Vehicles_EmberCoupe_Normal.png"},{"id":2,"name":"CourierWagon","group":"Cars","rect":[1024,0,512,1024],"bounds":[44,20,424,984],"pivot":[0.5,0.5],"lengthCells":4,"albedo":"Tiles/Vehicles_CourierWagon_Albedo.png","height":"Tiles/Vehicles_CourierWagon_Height.png","normal":"Tiles/Vehicles_CourierWagon_Normal.png"},{"id":3,"name":"CityTaxi","group":"Cars","rect":[1536,0,512,1024],"bounds":[39,20,435,985],"pivot":[0.5,0.5],"lengthCells":4,"albedo":"Tiles/Vehicles_CityTaxi_Albedo.png","height":"Tiles/Vehicles_CityTaxi_Height.png","normal":"Tiles/Vehicles_CityTaxi_Normal.png"},{"id":4,"name":"ExecutiveSedan","group":"Cars","rect":[0,1024,512,1024],"bounds":[64,19,384,986],"pivot":[0.5,0.5],"lengthCells":4,"albedo":"Tiles/Vehicles_ExecutiveSedan_Albedo.png","height":"Tiles/Vehicles_ExecutiveSedan_Height.png","normal":"Tiles/Vehicles_ExecutiveSedan_Normal.png"},{"id":5,"name":"PortInterceptor","group":"Cars","rect":[512,1024,512,1024],"bounds":[59,19,394,985],"pivot":[0.5,0.5],"lengthCells":4,"albedo":"Tiles/Vehicles_PortInterceptor_Albedo.png","height":"Tiles/Vehicles_PortInterceptor_Height.png","normal":"Tiles/Vehicles_PortInterceptor_Normal.png"},{"id":6,"name":"VioletRacer","group":"Cars","rect":[1024,1024,512,1024],"bounds":[60,20,392,985],"pivot":[0.5,0.5],"lengthCells":4,"albedo":"Tiles/Vehicles_VioletRacer_Albedo.png","height":"Tiles/Vehicles_VioletRacer_Height.png","normal":"Tiles/Vehicles_VioletRacer_Normal.png"},{"id":7,"name":"TrailUtility","group":"Cars","rect":[1536,1024,512,1024],"bounds":[51,19,409,985],"pivot":[0.5,0.5],"lengthCells":4,"albedo":"Tiles/Vehicles_TrailUtility_Albedo.png","height":"Tiles/Vehicles_TrailUtility_Height.png","normal":"Tiles/Vehicles_TrailUtility_Normal.png"},{"id":8,"name":"FoxParcelVan","group":"Delivery vans","rect":[0,2048,512,1024],"bounds":[57,20,398,984],"pivot":[0.5,0.5],"lengthCells":5,"albedo":"Tiles/Vehicles_FoxParcelVan_Albedo.png","height":"Tiles/Vehicles_FoxParcelVan_Height.png","normal":"Tiles/Vehicles_FoxParcelVan_Normal.png"},{"id":9,"name":"ColdChainVan","group":"Delivery vans","rect":[512,2048,512,1024],"bounds":[56,19,400,985],"pivot":[0.5,0.5],"lengthCells":5,"albedo":"Tiles/Vehicles_ColdChainVan_Albedo.png","height":"Tiles/Vehicles_ColdChainVan_Height.png","normal":"Tiles/Vehicles_ColdChainVan_Normal.png"},{"id":10,"name":"MarketVan","group":"Delivery vans","rect":[1024,2048,512,1024],"bounds":[57,19,399,985],"pivot":[0.5,0.5],"lengthCells":4,"albedo":"Tiles/Vehicles_MarketVan_Albedo.png","height":"Tiles/Vehicles_MarketVan_Height.png","normal":"Tiles/Vehicles_MarketVan_Normal.png"},{"id":11,"name":"MaintenanceVan","group":"Delivery vans","rect":[1536,2048,512,1024],"bounds":[56,19,400,985],"pivot":[0.5,0.5],"lengthCells":5,"albedo":"Tiles/Vehicles_MaintenanceVan_Albedo.png","height":"Tiles/Vehicles_MaintenanceVan_Height.png","normal":"Tiles/Vehicles_MaintenanceVan_Normal.png"},{"id":12,"name":"ReeferTruck","group":"Trucks","rect":[0,3072,512,1024],"bounds":[113,20,286,984],"pivot":[0.5,0.5],"lengthCells":7,"albedo":"Tiles/Vehicles_ReeferTruck_Albedo.png","height":"Tiles/Vehicles_ReeferTruck_Height.png","normal":"Tiles/Vehicles_ReeferTruck_Normal.png"},{"id":13,"name":"FlatbedTruck","group":"Trucks","rect":[512,3072,512,1024],"bounds":[116,19,280,985],"pivot":[0.5,0.5],"lengthCells":7,"albedo":"Tiles/Vehicles_FlatbedTruck_Albedo.png","height":"Tiles/Vehicles_FlatbedTruck_Height.png","normal":"Tiles/Vehicles_FlatbedTruck_Normal.png"},{"id":14,"name":"ContainerTruck","group":"Trucks","rect":[1024,3072,512,1024],"bounds":[112,20,289,984],"pivot":[0.5,0.5],"lengthCells":7,"albedo":"Tiles/Vehicles_ContainerTruck_Albedo.png","height":"Tiles/Vehicles_ContainerTruck_Height.png","normal":"Tiles/Vehicles_ContainerTruck_Normal.png"},{"id":15,"name":"FuelTanker","group":"Trucks","rect":[1536,3072,512,1024],"bounds":[115,20,282,984],"pivot":[0.5,0.5],"lengthCells":7,"albedo":"Tiles/Vehicles_FuelTanker_Albedo.png","height":"Tiles/Vehicles_FuelTanker_Height.png","normal":"Tiles/Vehicles_FuelTanker_Normal.png"}];
+const $=s=>document.getElementById(s), channels=['Albedo','Height','Normal'];
+let selected='Albedo';
+const nameOf=t=>t.name.replace(/([a-z])([A-Z])/g,'$1 $2');
+function display(el,t,k){
+ el.replaceChildren();
+ const thumb=document.createElement('div');
+ const x=t.id%4,y=Math.floor(t.id/4);
+ thumb.style.cssText='height:100%;aspect-ratio:1/2;margin:auto;background-size:400% 400%;background-repeat:no-repeat;background-image:url(Vehicles_'+k+'.png);background-position:'+x*100/3+'% '+y*100/3+'%';
+ el.append(thumb);
+}
+for(const name of new Set(data.map(t=>t.group)))$('group').add(new Option(name,name));
+function show(t){
+ $('title').textContent=nameOf(t);
+ $('info').textContent='Frame '+t.id+' · 512 × 1024 · '+t.group;
+ $('links').replaceChildren();
+ const link=document.createElement('a');link.target='_blank';link.textContent='Open PNG ↗';
+ function tab(k){
+  display($('focus'),t,k);link.href=t[k.toLowerCase()];
+  for(const b of $('links').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.textContent===k));
+ }
+ for(const k of channels){const b=document.createElement('button');b.textContent=k;b.onclick=()=>tab(k);$('links').append(b)}
+ $('links').append(link);tab(selected);$('detail').showModal();
+}
+function render(){
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',String(b.textContent===selected));
+ const found=data.filter(t=>(!$('group').value||$('group').value===t.group)&&t.name.toLowerCase().includes($('query').value.trim().toLowerCase().replaceAll(' ','')));
+ $('total').textContent=found.length+' / '+data.length+' vehicles';$('tiles').replaceChildren();
+ for(const t of found){
+  const b=document.createElement('button');b.className='card';b.onclick=()=>show(t);
+  const el=document.createElement('div');el.className='view';display(el,t,selected);b.append(el);
+  const s=document.createElement('span'),id=document.createElement('b');id.textContent=String(t.id).padStart(2,'0');s.append(id,nameOf(t));b.append(s);
+  $('tiles').append(b);
+ }
+}
+for(const k of channels){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{selected=k;render()};$('tabs').append(b)}
+$('group').onchange=render;$('query').oninput=render;$('close').onclick=()=>$('detail').close();render();
+</script></html>
