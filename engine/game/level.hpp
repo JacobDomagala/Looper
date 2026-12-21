@@ -21,6 +21,12 @@ class Level
    Object::ID
    AddGameObject(ObjectType objectType, const glm::vec2& position);
 
+   Object::ID
+   AddGameObjectWithID(ObjectType objectType, const glm::vec2& position, Object::ID forcedID);
+
+   [[nodiscard]] bool
+   HasObject(Object::ID id) const;
+
    [[nodiscard]] std::vector< Tile >
    GetTilesFromBoundingBox(const std::array< glm::vec2, 4 >& box) const;
 

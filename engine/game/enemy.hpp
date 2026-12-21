@@ -21,9 +21,11 @@ class Enemy : public GameObject
 
    Enemy() = default;
 
-   void Setup(Application* context, const glm::vec2& pos, const glm::ivec2& size,
+   void
+   Setup(Application* context, const glm::vec2& pos, const glm::ivec2& size,
          const std::string& textureName, const std::vector< AnimationPoint >& keypoints = {},
-         Animatable::ANIMATION_TYPE animationType = Animatable::ANIMATION_TYPE::REVERSABLE);
+         Animatable::ANIMATION_TYPE animationType = Animatable::ANIMATION_TYPE::REVERSABLE,
+         bool syncCollision = true);
 
    [[nodiscard]] bool
    Visible() const override;

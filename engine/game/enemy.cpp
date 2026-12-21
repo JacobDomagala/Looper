@@ -36,9 +36,9 @@ Enemy::Enemy(Application* context, const glm::vec2& pos, const glm::ivec2& size,
 void
 Enemy::Setup(Application* context, const glm::vec2& pos, const glm::ivec2& size,
              const std::string& textureName, const std::vector< AnimationPoint >& keypoints,
-             Animatable::ANIMATION_TYPE animationType)
+             Animatable::ANIMATION_TYPE animationType, bool syncCollision)
 {
-   GameObject::Setup(context, pos, size, textureName, ObjectType::ENEMY, 1);
+   GameObject::Setup(context, pos, size, textureName, ObjectType::ENEMY, 1, syncCollision);
    SetAnimationType(animationType);
 
    initialPosition_ = sprite_.GetPosition();
