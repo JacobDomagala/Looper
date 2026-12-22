@@ -340,21 +340,23 @@ constexpr uint32_t MAX_LIGHTING_EXTENT = 1280u;
 // every Bilinear Fix segment from cascade c to cascade c+1 is strictly forward.
 constexpr float CASCADE_BASE_INTERVAL = 4.5f;
 
-// Up to 2/3 viewport resolution, capped at 1280 pixels on the longest axis. Every
+// Up to 2/3 viewport resolution, capped at 'maxExtent' pixels on the longest axis. Every
 // cascade doubles probe spacing and quadruples both ray count and interval length.
 inline CascadeLayout
-GetCascadeLayout(uint32_t viewportWidth, uint32_t viewportHeight)
+GetCascadeLayout(uint32_t viewportWidth, uint32_t viewportHeight,
+                 uint32_t maxExtent = MAX_LIGHTING_EXTENT)
 {
+   const auto clampedMax = std::max(maxExtent, 1u);
    const auto longest = std::max({viewportWidth, viewportHeight, 1u});
    const double scale =
-      std::min(2.0 / 3.0, static_cast< double >(MAX_LIGHTING_EXTENT) / static_cast< double >(longest));
+      std::min(2.0 / 3.0, static_cast< double >(clampedMax) / static_cast< double >(longest));
    CascadeLayout layout;
    layout.width = std::clamp(
       static_cast< uint32_t >(std::ceil(static_cast< double >(viewportWidth) * scale)), 1u,
-      MAX_LIGHTING_EXTENT);
+      clampedMax);
    layout.height = std::clamp(
       static_cast< uint32_t >(std::ceil(static_cast< double >(viewportHeight) * scale)), 1u,
-      MAX_LIGHTING_EXTENT);
+      clampedMax);
    const float diagonal =
       std::hypot(static_cast< float >(layout.width), static_cast< float >(layout.height));
    float range = CASCADE_BASE_INTERVAL;

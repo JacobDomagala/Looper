@@ -30,10 +30,14 @@
 
 namespace looper {
 
-Editor::Editor(const glm::ivec2& screenSize) : gui_(*this)
+Editor::Editor() : Editor(GetConfig().editorDisplay)
+{
+}
+
+Editor::Editor(const DisplayConfig& display) : gui_(*this)
 {
    Profiler::SetThreadName("Main");
-   window_.Init(screenSize, "Editor", true);
+   window_.Init(display, "Editor");
 
    InputManager::Init(window_.GetWindowHandle());
 
@@ -687,7 +691,14 @@ Editor::HandleMouseDrag(const glm::vec2& currentCursorPos, const glm::vec2& axis
    else if (RMBPressedLastUpdate_)
    {
       ShowCursor(false);
-      camera_.Move(glm::vec3{currentCursorPos - lastCursorPosition_, 0.0f});
+      glm::vec2 panDelta = currentCursorPos - lastCursorPosition_;
+      const auto windowSize = GetWindowSize();
+      const auto viewSize = camera_.GetViewSize();
+      if (windowSize.x > 0.0f && windowSize.y > 0.0f && viewSize.x > 0.0f && viewSize.y > 0.0f)
+      {
+         panDelta *= (viewSize / windowSize);
+      }
+      camera_.Move(glm::vec3{panDelta, 0.0f});
    }
 
    mouseDrag_ = true;
@@ -1592,7 +1603,8 @@ Editor::CreateLevel(const std::string& name, const glm::ivec2& size)
    currentLevel_ = std::make_shared< Level >();
    currentLevel_->Create(this, name, size);
 
-   camera_.Create(glm::vec3(0.0f, 0.0f, 0.0f), window_.GetSize());
+   camera_.Create(glm::vec3(0.0f, 0.0f, 0.0f), window_.GetSize(), renderer::Camera::originalLookAt,
+                  renderer::Camera::originalUpVec, 5.0f, GetConfig().editorDisplay.viewHeight);
    camera_.SetLevelSize(currentLevel_->GetSize());
 
    levelLoaded_ = true;
@@ -1660,7 +1672,9 @@ Editor::LoadLevel(const std::string& levelPath)
          }
       }
 
-      camera_.Create(glm::vec3(currentLevel_->GetPlayer().GetPosition(), 0.0f), window_.GetSize());
+      camera_.Create(glm::vec3(currentLevel_->GetPlayer().GetPosition(), 0.0f), window_.GetSize(),
+                     renderer::Camera::originalLookAt, renderer::Camera::originalUpVec, 5.0f,
+                     GetConfig().editorDisplay.viewHeight);
       camera_.SetLevelSize(currentLevel_->GetSize());
 
       levelLoaded_ = true;
@@ -2051,7 +2065,7 @@ Editor::LaunchGameLoop()
 {
    {
       Game game;
-      game.Init("GameInit.json", false);
+      game.Init(false);
       game.LoadLevel(levelFileName_);
 
       // TODO: Create game-thread and run it inside
@@ -2335,7 +2349,8 @@ Editor::Shutdown()
 void
 Editor::MainLoop()
 {
-   auto frameAccumulator = time::microseconds(TARGET_TIME_MICRO);
+   const float targetTimeMicro = GetConfig().simulation.TargetTimeMicro();
+   auto frameAccumulator = time::microseconds(targetTimeMicro);
    time::Stopwatch watch;
    timer_.ToggleTimer();
 
@@ -2344,10 +2359,10 @@ Editor::MainLoop()
       timer_.ToggleTimer();
       frameAccumulator += timer_.GetMicroDeltaTime();
 
-      if (frameAccumulator.count() < TARGET_TIME_MICRO)
+      if (frameAccumulator.count() < targetTimeMicro)
       {
          const double remainingSeconds =
-            static_cast< double >(TARGET_TIME_MICRO - frameAccumulator.count()) * 1e-6;
+            static_cast< double >(targetTimeMicro - frameAccumulator.count()) * 1e-6;
          if (remainingSeconds > 0.001)
          {
             glfwWaitEventsTimeout(remainingSeconds);
@@ -2382,6 +2397,10 @@ Editor::MainLoop()
 
          {
             LOOPER_PROFILE_SCOPE_CAT("Editor Update", ProfileCategory::Simulation);
+            if (window_.SyncSize())
+            {
+               camera_.Resize(window_.GetSize());
+            }
             Update();
          }
 
@@ -2413,7 +2432,7 @@ Editor::MainLoop()
       if (playGame_)
       {
          LaunchGameLoop();
-         frameAccumulator = time::microseconds(TARGET_TIME_MICRO);
+         frameAccumulator = time::microseconds(targetTimeMicro);
          timer_.ToggleTimer();
       }
    }

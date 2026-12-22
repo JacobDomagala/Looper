@@ -21,9 +21,9 @@ class Game : public Application
    void
    MainLoop() override;
 
-   // Initialize Game using 'configFile'
+   // Initialize Game using the global config (see LoadConfig)
    void
-   Init(const std::string& configFile, bool loadLevel = true);
+   Init(bool loadLevel = true);
 
    [[nodiscard]] bool
    IsReverse() const;
@@ -118,7 +118,7 @@ class Game : public Application
    // set to true when game runs in reverse mode
    bool m_reverse = false;
 
-   // number of frames saved for reverse mode (max value NUM_FRAMES_TO_SAVE)
+   // number of frames saved for reverse mode (max value Simulation.RewindFrames)
    int m_frameCount = 0;
 
    // state of the game

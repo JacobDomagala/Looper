@@ -123,6 +123,27 @@ try
          end >= std::hypot(static_cast< float >(layout.width), static_cast< float >(layout.height)),
          "Contiguous cascade intervals must cover the viewport diagonal");
    }
+   {
+      const auto layout4k = GetCascadeLayout(3840u, 2160u, 2560u);
+      Require(layout4k.width == 2560u && layout4k.height == 1440u && layout4k.count == 6u,
+              "4K viewport with 2560 max lighting extent must use 2560x1440 and 6 cascades");
+      float end = 0.0f;
+      float length = CASCADE_BASE_INTERVAL;
+      for (uint32_t cascade = 0; cascade < layout4k.count; ++cascade)
+      {
+         const auto spacing = 2u << cascade;
+         const auto columns = ((layout4k.width + spacing - 1u) / spacing) + 2u;
+         const auto rows = ((layout4k.height + spacing - 1u) / spacing) + 2u;
+         Require(columns * spacing <= layout4k.atlasWidth
+                    && rows * spacing <= layout4k.atlasHeight,
+                 "4K directional tiles must fit the cascade atlas");
+         end += length;
+         length *= 4.0f;
+      }
+      Require(end >= std::hypot(static_cast< float >(layout4k.width),
+                                static_cast< float >(layout4k.height)),
+              "4K cascade intervals must cover the viewport diagonal");
+   }
    Require(PackOptionalTextureIDs(-1, -1) == 0.0f,
            "Missing optional normal and height IDs must pack to zero");
    Require(PackOptionalTextureIDs(0, -1) == 1.0f,

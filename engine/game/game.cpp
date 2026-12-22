@@ -17,6 +17,11 @@ Game::MainLoop()
 {
    if (currentLevel_)
    {
+      const auto& simulation = GetConfig().simulation;
+      const float targetTimeS = simulation.TargetTimeS();
+      const float targetTimeMs = simulation.TargetTimeMs();
+      const float targetTimeMicro = simulation.TargetTimeMicro();
+
       auto singleFrameTimer = time::microseconds(0);
       timer_.ToggleTimer();
 
@@ -25,16 +30,16 @@ Game::MainLoop()
          timer_.ToggleTimer();
          singleFrameTimer += timer_.GetMicroDeltaTime();
 
-         constexpr float maxAccumulatedMicro = TARGET_TIME_MICRO * 4.0f;
+         const float maxAccumulatedMicro = targetTimeMicro * 4.0f;
          if (singleFrameTimer.count() > maxAccumulatedMicro)
          {
-            singleFrameTimer = time::microseconds(TARGET_TIME_MICRO);
+            singleFrameTimer = time::microseconds(targetTimeMicro);
          }
 
-         if (singleFrameTimer.count() < TARGET_TIME_MICRO)
+         if (singleFrameTimer.count() < targetTimeMicro)
          {
             const auto remainingMicro =
-               static_cast< int64_t >(TARGET_TIME_MICRO - singleFrameTimer.count());
+               static_cast< int64_t >(targetTimeMicro - singleFrameTimer.count());
             if (remainingMicro > 1500)
             {
                std::this_thread::sleep_for(std::chrono::microseconds(remainingMicro - 1000));
@@ -46,11 +51,11 @@ Game::MainLoop()
             continue;
          }
 
-         while (IsRunning() and (singleFrameTimer.count() >= TARGET_TIME_MICRO))
+         while (IsRunning() and (singleFrameTimer.count() >= targetTimeMicro))
          {
             Profiler::BeginFrame();
             const auto dt = time::milliseconds(
-               TARGET_TIME_MS * static_cast< float >(time::Timer::AreTimersRunning()));
+               targetTimeMs * static_cast< float >(time::Timer::AreTimersRunning()));
             {
                LOOPER_PROFILE_SCOPE_CAT("Input Poll", ProfileCategory::General);
                InputManager::PollEvents();
@@ -78,10 +83,10 @@ Game::MainLoop()
 
             // Increment frame count and frame timer
             ++frames_;
-            frameTimer_ += TARGET_TIME_S;
+            frameTimer_ += targetTimeS;
 
             // Decrement frame timer for next frame
-            singleFrameTimer -= time::microseconds(TARGET_TIME_MICRO);
+            singleFrameTimer -= time::microseconds(targetTimeMicro);
 
             Profiler::EndFrame();
          }
@@ -92,15 +97,15 @@ Game::MainLoop()
 
 
 void
-Game::Init(const std::string& configFile, bool loadLevel)
+Game::Init(bool loadLevel)
 {
    Profiler::SetThreadName("Main");
    isGame_ = true;
 
-   const auto configData = FileManager::LoadJsonFile((ASSETS_DIR / configFile).string());
+   const auto& config = GetConfig();
+   const auto& display = config.gameDisplay;
 
-   window_.Init({configData.at("WindowSize").at("Width"), configData.at("WindowSize").at("Height")},
-                "WindowTitle", true);
+   window_.Init(display, "Looper");
    window_.MakeFocus();
 
    renderer::Initialize(window_.GetWindowHandle(), renderer::ApplicationType::GAME);
@@ -111,7 +116,7 @@ Game::Init(const std::string& configFile, bool loadLevel)
    if (loadLevel)
    {
       // LoadLevel(m_levels[0]);
-      LoadLevel((LEVELS_DIR / "TestLevel" / "TestLevel.dgl").string());
+      LoadLevel((LEVELS_DIR / config.game.level).string());
    }
 
    m_state = GameState::GAME;
@@ -311,7 +316,7 @@ Game::RenderSecondPass()
    // m_frameBuffer.DrawFrameBuffer();
 
    /* RenderText(std::to_string(m_deltaTime.count()) + " ms",
-               glm::vec2(static_cast< float >(-WIDTH / 2), static_cast< float >(-HEIGHT / 2) + 20),
+               glm::vec2(-GetWindowSize().x / 2.0f, (-GetWindowSize().y / 2.0f) + 20.0f),
       0.4f, glm::vec3(1.0f, 0.0f, 1.0f));*/
 }
 
@@ -323,8 +328,10 @@ Game::LoadLevel(const std::string& pathToLevel)
    currentLevel_ = std::make_shared< Level >();
    currentLevel_->Load(this, pathToLevel);
 
+   window_.SyncSize();
    camera_.Create(glm::vec3(currentLevel_->GetPlayer().GetCenteredPosition(), 0.0f),
-                  window_.GetSize());
+                  window_.GetSize(), renderer::Camera::originalLookAt,
+                  renderer::Camera::originalUpVec, 5.0f, GetConfig().gameDisplay.viewHeight);
    camera_.SetLevelSize(currentLevel_->GetSize());
 
    workQueue_.PushWorkUnit([this] { return windowInFocus_; },
@@ -434,7 +441,7 @@ Game::HandleReverseLogic()
    }
    else
    {
-      if (m_frameCount != (NUM_FRAMES_TO_SAVE - 1))
+      if (m_frameCount < (GetConfig().simulation.rewindFrames - 1))
       {
          ++m_frameCount;
       }

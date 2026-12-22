@@ -67,6 +67,9 @@ void
 RecreateQuadPipeline();
 
 void
+NotifyFramebufferResized(int32_t width, int32_t height);
+
+void
 FreeData(renderer::ApplicationType type, bool destroyPipeline);
 
 void

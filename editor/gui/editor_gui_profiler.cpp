@@ -58,10 +58,10 @@ FormatDuration(uint64_t durationNs)
 }
 
 void
-DrawFrameHistoryGraph(const std::vector< ProfileFrameMetrics >& history)
+DrawFrameHistoryGraph(const std::vector< ProfileFrameMetrics >& history, float uiScale)
 {
-   const float availWidth = std::max(ImGui::GetContentRegionAvail().x, 120.0f);
-   const ImVec2 graphSize(availWidth, 95.0f);
+   const float availWidth = std::max(ImGui::GetContentRegionAvail().x, 120.0f * uiScale);
+   const ImVec2 graphSize(availWidth, 95.0f * uiScale);
    const ImVec2 origin = ImGui::GetCursorScreenPos();
    const ImVec2 bottomRight(origin.x + graphSize.x, origin.y + graphSize.y);
 
@@ -97,7 +97,8 @@ DrawFrameHistoryGraph(const std::vector< ProfileFrameMetrics >& history)
          const float y = msToY(refMs);
          drawList->AddLine(ImVec2(origin.x + 2.0f, y), ImVec2(bottomRight.x - 2.0f, y),
                            IM_COL32(90, 96, 110, 100), 1.0f);
-         drawList->AddText(ImVec2(origin.x + 4.0f, y - 13.0f), IM_COL32(150, 158, 172, 180), label);
+         drawList->AddText(ImVec2(origin.x + (4.0f * uiScale), y - (13.0f * uiScale)),
+                           IM_COL32(150, 158, 172, 180), label);
       }
    }
 
@@ -126,16 +127,16 @@ DrawFrameHistoryGraph(const std::vector< ProfileFrameMetrics >& history)
                  IM_COL32(62, 214, 156, 245), 2.0f);
    }
 
-   drawList->AddText(ImVec2(bottomRight.x - 265.0f, origin.y + 4.0f), IM_COL32(62, 214, 156, 255),
-                     "GPU");
-   drawList->AddText(ImVec2(bottomRight.x - 220.0f, origin.y + 4.0f), IM_COL32(76, 182, 245, 255),
-                     "CPU Active");
-   drawList->AddText(ImVec2(bottomRight.x - 130.0f, origin.y + 4.0f), IM_COL32(150, 156, 170, 220),
-                     "Frame Wall");
+   drawList->AddText(ImVec2(bottomRight.x - (265.0f * uiScale), origin.y + (4.0f * uiScale)),
+                     IM_COL32(62, 214, 156, 255), "GPU");
+   drawList->AddText(ImVec2(bottomRight.x - (220.0f * uiScale), origin.y + (4.0f * uiScale)),
+                     IM_COL32(76, 182, 245, 255), "CPU Active");
+   drawList->AddText(ImVec2(bottomRight.x - (130.0f * uiScale), origin.y + (4.0f * uiScale)),
+                     IM_COL32(150, 156, 170, 220), "Frame Wall");
 }
 
 void
-DrawGpuTimeline(const std::vector< GpuProfileEvent >& gpuEvents, uint64_t gpuTotalNs)
+DrawGpuTimeline(const std::vector< GpuProfileEvent >& gpuEvents, uint64_t gpuTotalNs, float uiScale)
 {
    if (gpuEvents.empty())
    {
@@ -154,11 +155,12 @@ DrawGpuTimeline(const std::vector< GpuProfileEvent >& gpuEvents, uint64_t gpuTot
    }
 
    const uint64_t spanNs = std::max< uint64_t >(maxEnd > minStart ? (maxEnd - minStart) : 1U, 1000U);
-   constexpr float rowHeight = 20.0f;
-   constexpr float rowGap = 2.0f;
-   constexpr float labelWidth = 100.0f;
-   const float totalHeight = (static_cast< float >(maxDepth + 1U) * (rowHeight + rowGap)) + 6.0f;
-   const float availWidth = std::max(ImGui::GetContentRegionAvail().x, labelWidth + 120.0f);
+   const float rowHeight = 20.0f * uiScale;
+   const float rowGap = 2.0f * uiScale;
+   const float labelWidth = 100.0f * uiScale;
+   const float totalHeight =
+      (static_cast< float >(maxDepth + 1U) * (rowHeight + rowGap)) + (6.0f * uiScale);
+   const float availWidth = std::max(ImGui::GetContentRegionAvail().x, labelWidth + (120.0f * uiScale));
    const float timelineWidth = availWidth - labelWidth;
 
    const ImVec2 origin = ImGui::GetCursorScreenPos();
@@ -167,11 +169,11 @@ DrawGpuTimeline(const std::vector< GpuProfileEvent >& gpuEvents, uint64_t gpuTot
 
    drawList->AddRectFilled(origin, ImVec2(origin.x + availWidth, origin.y + totalHeight),
                            IM_COL32(22, 25, 31, 255), 3.0f);
-   drawList->AddText(ImVec2(origin.x + 6.0f, origin.y + 4.0f), IM_COL32(80, 225, 175, 255),
-                     "GPU Queue");
+   drawList->AddText(ImVec2(origin.x + (6.0f * uiScale), origin.y + (4.0f * uiScale)),
+                     IM_COL32(80, 225, 175, 255), "GPU Queue");
    const auto totalLabel = FormatDuration(gpuTotalNs);
-   drawList->AddText(ImVec2(origin.x + 6.0f, origin.y + 20.0f), IM_COL32(165, 175, 188, 220),
-                     totalLabel.c_str());
+   drawList->AddText(ImVec2(origin.x + (6.0f * uiScale), origin.y + (20.0f * uiScale)),
+                     IM_COL32(165, 175, 188, 220), totalLabel.c_str());
 
    const ImVec2 mouse = ImGui::GetIO().MousePos;
    const bool canvasHovered = ImGui::IsItemHovered();
@@ -219,7 +221,7 @@ DrawGpuTimeline(const std::vector< GpuProfileEvent >& gpuEvents, uint64_t gpuTot
 }
 
 void
-DrawCpuTracksTimeline(const ProfileFrameSnapshot& snapshot, bool hideSyncWaits)
+DrawCpuTracksTimeline(const ProfileFrameSnapshot& snapshot, bool hideSyncWaits, float uiScale)
 {
    if (snapshot.cpuTracks.empty())
    {
@@ -249,10 +251,11 @@ DrawCpuTracksTimeline(const ProfileFrameSnapshot& snapshot, bool hideSyncWaits)
    }
 
    const uint64_t spanNs = std::max< uint64_t >(maxEnd - minStart, 1000U);
-   constexpr float rowHeight = 19.0f;
-   constexpr float rowGap = 2.0f;
-   constexpr float labelWidth = 100.0f;
-   const float availWidth = std::max(ImGui::GetContentRegionAvail().x, labelWidth + 120.0f);
+   const float rowHeight = 19.0f * uiScale;
+   const float rowGap = 2.0f * uiScale;
+   const float labelWidth = 100.0f * uiScale;
+   const float availWidth =
+      std::max(ImGui::GetContentRegionAvail().x, labelWidth + (120.0f * uiScale));
    const float timelineWidth = availWidth - labelWidth;
 
    for (const auto& track : snapshot.cpuTracks)
@@ -273,7 +276,8 @@ DrawCpuTracksTimeline(const ProfileFrameSnapshot& snapshot, bool hideSyncWaits)
          continue;
       }
 
-      const float laneHeight = (static_cast< float >(maxDepth + 1U) * (rowHeight + rowGap)) + 6.0f;
+      const float laneHeight =
+         (static_cast< float >(maxDepth + 1U) * (rowHeight + rowGap)) + (6.0f * uiScale);
       const ImVec2 origin = ImGui::GetCursorScreenPos();
       const auto btnId = fmt::format("##CpuTrack_{}", track.threadId);
       ImGui::InvisibleButton(btnId.c_str(), ImVec2(availWidth, laneHeight));
@@ -281,13 +285,13 @@ DrawCpuTracksTimeline(const ProfileFrameSnapshot& snapshot, bool hideSyncWaits)
 
       drawList->AddRectFilled(origin, ImVec2(origin.x + availWidth, origin.y + laneHeight),
                               IM_COL32(25, 27, 33, 255), 3.0f);
-      drawList->PushClipRect(origin, ImVec2(origin.x + labelWidth - 4.0f, origin.y + laneHeight),
+      drawList->PushClipRect(origin, ImVec2(origin.x + labelWidth - (4.0f * uiScale), origin.y + laneHeight),
                              true);
-      drawList->AddText(ImVec2(origin.x + 6.0f, origin.y + 4.0f), IM_COL32(220, 228, 240, 255),
-                        track.threadName.c_str());
+      drawList->AddText(ImVec2(origin.x + (6.0f * uiScale), origin.y + (4.0f * uiScale)),
+                        IM_COL32(220, 228, 240, 255), track.threadName.c_str());
       const auto evtCountLabel = fmt::format("{} events", visibleCount);
-      drawList->AddText(ImVec2(origin.x + 6.0f, origin.y + 20.0f), IM_COL32(140, 148, 162, 220),
-                        evtCountLabel.c_str());
+      drawList->AddText(ImVec2(origin.x + (6.0f * uiScale), origin.y + (20.0f * uiScale)),
+                        IM_COL32(140, 148, 162, 220), evtCountLabel.c_str());
       drawList->PopClipRect();
 
       const ImVec2 mouse = ImGui::GetIO().MousePos;
@@ -344,7 +348,7 @@ DrawCpuTracksTimeline(const ProfileFrameSnapshot& snapshot, bool hideSyncWaits)
 
 void
 DrawStatsTable(const char* tableId, const std::vector< ScopeAggregateStat >& stats,
-               bool showThreadColumn)
+               bool showThreadColumn, float uiScale)
 {
    const int cols = showThreadColumn ? 6 : 5;
    const auto tableFlags = static_cast< ImGuiTableFlags >(
@@ -361,10 +365,10 @@ DrawStatsTable(const char* tableId, const std::vector< ScopeAggregateStat >& sta
    {
       ImGui::TableSetupColumn("Thread", ImGuiTableColumnFlags_WidthStretch, 1.0f);
    }
-   ImGui::TableSetupColumn("Calls", ImGuiTableColumnFlags_WidthFixed, 45.0f);
-   ImGui::TableSetupColumn("Last (ms)", ImGuiTableColumnFlags_WidthFixed, 75.0f);
-   ImGui::TableSetupColumn("Avg (ms)", ImGuiTableColumnFlags_WidthFixed, 75.0f);
-   ImGui::TableSetupColumn("Max (ms)", ImGuiTableColumnFlags_WidthFixed, 75.0f);
+   ImGui::TableSetupColumn("Calls", ImGuiTableColumnFlags_WidthFixed, 45.0f * uiScale);
+   ImGui::TableSetupColumn("Last (ms)", ImGuiTableColumnFlags_WidthFixed, 75.0f * uiScale);
+   ImGui::TableSetupColumn("Avg (ms)", ImGuiTableColumnFlags_WidthFixed, 75.0f * uiScale);
+   ImGui::TableSetupColumn("Max (ms)", ImGuiTableColumnFlags_WidthFixed, 75.0f * uiScale);
    ImGui::TableHeadersRow();
 
    for (const auto& stat : stats)
@@ -416,7 +420,7 @@ EditorGUI::RenderProfilerWindow()
       return;
    }
 
-   ImGui::SetNextWindowSize(ImVec2(820.0f, 600.0f), ImGuiCond_FirstUseEver);
+   ImGui::SetNextWindowSize(ImVec2(820.0f * uiScale_, 600.0f * uiScale_), ImGuiCond_FirstUseEver);
    if (!ImGui::Begin("Pipeline Profiler (F3)", &profilerWindowOpen_))
    {
       ImGui::End();
@@ -469,22 +473,22 @@ EditorGUI::RenderProfilerWindow()
       FormatDuration(m.gpuMainPassNs), FormatDuration(m.cpuActiveNs), FormatDuration(m.syncWaitNs));
    ImGui::TextUnformatted(summary.c_str());
 
-   DrawFrameHistoryGraph(history);
+   DrawFrameHistoryGraph(history, uiScale_);
 
    ImGui::Separator();
    ImGui::TextUnformatted("Timeline (GPU Queue + CPU Threads)");
-   DrawGpuTimeline(snapshot.gpuEvents, m.gpuTotalNs);
-   DrawCpuTracksTimeline(snapshot, profilerHideSyncWaits_);
+   DrawGpuTimeline(snapshot.gpuEvents, m.gpuTotalNs, uiScale_);
+   DrawCpuTracksTimeline(snapshot, profilerHideSyncWaits_, uiScale_);
 
    ImGui::Separator();
    if (ImGui::CollapsingHeader("GPU Passes Breakdown", ImGuiTreeNodeFlags_DefaultOpen))
    {
-      DrawStatsTable("GpuStatsTable", snapshot.gpuStats, false);
+      DrawStatsTable("GpuStatsTable", snapshot.gpuStats, false, uiScale_);
    }
 
    if (ImGui::CollapsingHeader("CPU Scopes Breakdown (Per Thread)", ImGuiTreeNodeFlags_DefaultOpen))
    {
-      DrawStatsTable("CpuStatsTable", snapshot.cpuStats, true);
+      DrawStatsTable("CpuStatsTable", snapshot.cpuStats, true, uiScale_);
    }
 
    ImGui::End();

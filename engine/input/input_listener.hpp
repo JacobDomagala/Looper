@@ -39,6 +39,16 @@ class InputListener
    WindowFocusCallback(WindowFocusEvent& /*event*/)
    {
    }
+
+   virtual void
+   WindowResizeCallback(WindowResizeEvent& /*event*/)
+   {
+   }
+
+   virtual void
+   FramebufferResizeCallback(FramebufferResizeEvent& /*event*/)
+   {
+   }
 };
 
 } // namespace looper

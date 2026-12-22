@@ -97,6 +97,12 @@ class Application : public InputListener
    void
    WindowFocusCallback(WindowFocusEvent& event) override;
 
+   void
+   WindowResizeCallback(WindowResizeEvent& event) override;
+
+   void
+   FramebufferResizeCallback(FramebufferResizeEvent& event) override;
+
  protected:
    [[nodiscard]] virtual bool
    IsRunning() const = 0;
