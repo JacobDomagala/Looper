@@ -235,7 +235,7 @@ class EditorGUI : public InputListener
 
  private:
    static void
-   PrepareResources();
+   PrepareResources(float uiScale, float framebufferScale);
 
    static void
    PreparePipeline();
@@ -248,6 +248,7 @@ class EditorGUI : public InputListener
    time::TimeStep uiRenderTime = time::TimeStep{time::microseconds{}};
 
    glm::vec2 windowSize_ = {};
+   float uiScale_ = 1.0f;
    float windowWidth_ = 0.0f;
    float toolsWindowHeight_ = 0.0f;
    float gameObjectWindowHeight_ = 0.0f;

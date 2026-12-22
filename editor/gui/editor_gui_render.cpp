@@ -20,6 +20,7 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 
@@ -113,7 +114,14 @@ EditorGUI::Render(VkCommandBuffer commandBuffer)
 
    UpdateBuffers();
 
-   const ImGuiIO& io = ImGui::GetIO();
+   const float fbWidth = imDrawData->DisplaySize.x * imDrawData->FramebufferScale.x;
+   const float fbHeight = imDrawData->DisplaySize.y * imDrawData->FramebufferScale.y;
+   if (fbWidth <= 0.0f || fbHeight <= 0.0f || imDrawData->DisplaySize.x <= 0.0f
+       || imDrawData->DisplaySize.y <= 0.0f)
+   {
+      return;
+   }
+
    const auto currentFrame = renderer::Data::currentFrame_;
 
    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -122,16 +130,18 @@ EditorGUI::Render(VkCommandBuffer commandBuffer)
    const VkViewport viewport = {
       .x = 0.0f,
       .y = 0.0f,
-      .width = io.DisplaySize.x,
-      .height = io.DisplaySize.y,
+      .width = fbWidth,
+      .height = fbHeight,
       .minDepth = 0.0f,
       .maxDepth = 1.0f,
    };
    vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
 
    renderer::EditorData::pushConstant_.scale =
-      glm::vec2(2.0f / io.DisplaySize.x, 2.0f / io.DisplaySize.y);
-   renderer::EditorData::pushConstant_.translate = glm::vec2(-1.0f);
+      glm::vec2(2.0f / imDrawData->DisplaySize.x, 2.0f / imDrawData->DisplaySize.y);
+   renderer::EditorData::pushConstant_.translate = glm::vec2(
+      -1.0f - (imDrawData->DisplayPos.x * renderer::EditorData::pushConstant_.scale.x),
+      -1.0f - (imDrawData->DisplayPos.y * renderer::EditorData::pushConstant_.scale.y));
    vkCmdPushConstants(commandBuffer, renderer::EditorData::pipelineLayout_,
                       VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(renderer::PushConstBlock),
                       &renderer::EditorData::pushConstant_);
@@ -143,17 +153,34 @@ EditorGUI::Render(VkCommandBuffer commandBuffer)
    vkCmdBindIndexBuffer(commandBuffer, renderer::EditorData::indexBuffer_.at(currentFrame).buffer_,
                         0, VK_INDEX_TYPE_UINT16);
 
+   const ImVec2 clipOff = imDrawData->DisplayPos;
+   const ImVec2 clipScale = imDrawData->FramebufferScale;
+
    VkDescriptorSet boundDescriptorSet = VK_NULL_HANDLE;
    for (const ImDrawList* cmd_list : imDrawData->CmdLists)
    {
       for (const ImDrawCmd& command : cmd_list->CmdBuffer)
       {
          const ImDrawCmd* pcmd = &command;
-         VkRect2D scissorRect;
-         scissorRect.offset.x = static_cast< int32_t >(glm::max(pcmd->ClipRect.x, 0.0f));
-         scissorRect.offset.y = static_cast< int32_t >(glm::max(pcmd->ClipRect.y, 0.0f));
-         scissorRect.extent.width = static_cast< uint32_t >(pcmd->ClipRect.z - pcmd->ClipRect.x);
-         scissorRect.extent.height = static_cast< uint32_t >(pcmd->ClipRect.w - pcmd->ClipRect.y);
+         ImVec2 clipMin((pcmd->ClipRect.x - clipOff.x) * clipScale.x,
+                        (pcmd->ClipRect.y - clipOff.y) * clipScale.y);
+         ImVec2 clipMax((pcmd->ClipRect.z - clipOff.x) * clipScale.x,
+                        (pcmd->ClipRect.w - clipOff.y) * clipScale.y);
+         clipMin.x = std::clamp(clipMin.x, 0.0f, fbWidth);
+         clipMin.y = std::clamp(clipMin.y, 0.0f, fbHeight);
+         clipMax.x = std::clamp(clipMax.x, 0.0f, fbWidth);
+         clipMax.y = std::clamp(clipMax.y, 0.0f, fbHeight);
+         if (clipMax.x <= clipMin.x || clipMax.y <= clipMin.y)
+         {
+            indexOffset += pcmd->ElemCount;
+            continue;
+         }
+
+         VkRect2D scissorRect = {};
+         scissorRect.offset.x = static_cast< int32_t >(clipMin.x);
+         scissorRect.offset.y = static_cast< int32_t >(clipMin.y);
+         scissorRect.extent.width = static_cast< uint32_t >(clipMax.x - clipMin.x);
+         scissorRect.extent.height = static_cast< uint32_t >(clipMax.y - clipMin.y);
          vkCmdSetScissor(commandBuffer, 0, 1, &scissorRect);
          auto* const targetSet =
             static_cast< VkDescriptorSet >(pcmd->TextureId) != VK_NULL_HANDLE
@@ -175,17 +202,19 @@ EditorGUI::Render(VkCommandBuffer commandBuffer)
 }
 
 void
-EditorGUI::PrepareResources()
+EditorGUI::PrepareResources(float uiScale, float framebufferScale)
 {
-   auto const& io = ImGui::GetIO();
+   auto& io = ImGui::GetIO();
 
    const auto fontFilename = (FONTS_DIR / "Roboto-Medium.ttf").string();
 
-   constexpr auto baseFontSize = 16.0f;
+   const float clampedFbScale = std::max(framebufferScale, 1.0f);
+   const float baseFontSize = std::max(std::round(16.0f * uiScale * clampedFbScale), 8.0f);
    io.Fonts->AddFontFromFileTTF(fontFilename.c_str(), baseFontSize);
+   io.FontGlobalScale = 1.0f / clampedFbScale;
 
    // FontAwesome fonts need to have their sizes reduced by 2.0f/3.0f in order to align correctly
-   constexpr auto iconFontSize = baseFontSize * 2.0f / 3.0f;
+   const float iconFontSize = baseFontSize * 2.0f / 3.0f;
 
    // NOLINTNEXTLINE
    static constexpr std::array< ImWchar, 3 > icons_ranges = {ICON_MIN_FA, ICON_MAX_16_FA, 0};
