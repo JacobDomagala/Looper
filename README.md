@@ -4,9 +4,9 @@
 # Looper
 Looper is a top-down 2D game engine and integrated level editor written in modern C++20, using Vulkan for rendering and Dear ImGui / GLFW for UI and input. Compatible with Ubuntu and Windows.
 
-![gif](https://raw.githubusercontent.com/wiki/JacobDomagala/Looper/gizmo.gif)
+![2D Radiance Cascades lighting in the editor](https://raw.githubusercontent.com/wiki/JacobDomagala/Looper/lighting.gif)
 ****
-![gif](https://raw.githubusercontent.com/wiki/JacobDomagala/Looper/animation.gif)
+![Path and sprite-sheet animation in the editor](https://raw.githubusercontent.com/wiki/JacobDomagala/Looper/editor_animation.gif)
 
 ## Features
 - **2D Radiance Cascades lighting** — emissive sprites, shadows, height & normal maps, animated/rotating lights, optional bounce GI, and configurable lighting resolution up to 4K.
