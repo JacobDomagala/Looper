@@ -5,9 +5,11 @@
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(set = 0, binding = 0) uniform sampler2D scene;
 layout(set = 0, binding = 1) uniform usampler2D previousSeeds;
-layout(rg16ui, set = 0, binding = 2) writeonly uniform uimage2D nextSeeds;
+layout(rgba16ui, set = 0, binding = 2) writeonly uniform uimage2D nextSeeds;
+layout(set = 0, binding = 6) uniform sampler2D heightField;
 
 const uint NO_SEED = 0xFFFFu;
+const float FULL_WALL_HEIGHT = 0.95;
 
 void main()
 {
@@ -15,30 +17,46 @@ void main()
     if (any(greaterThanEqual(pixel, params.extent)))
         return;
 
-    uvec2 nearest = uvec2(NO_SEED);
+    // xy: all occluders + emitters (cascades 0..2 & direct lights)
+    // zw: full-height walls + emitters only (cascades 3..5 skip low/medium props completely)
+    uvec2 nearestNear = uvec2(NO_SEED);
+    uvec2 nearestFar = uvec2(NO_SEED);
     if (params.jump == 0)
     {
-        // Seed both occluders (a > 0) and non-blocking emitters (rgb > 0).
         vec4 s = texelFetch(scene, pixel, 0);
-        if (s.a > 0.001 || any(greaterThan(s.rgb, vec3(0.0))))
-            nearest = uvec2(pixel);
+        bool hasEmit = any(greaterThan(s.rgb, vec3(0.0)));
+        if (s.a > 0.001 || hasEmit)
+        {
+            nearestNear = uvec2(pixel);
+            if (hasEmit || texelFetch(heightField, pixel, 0).r >= FULL_WALL_HEIGHT)
+                nearestFar = uvec2(pixel);
+        }
     }
     else
     {
-        uvec2 centerSeed = texelFetch(previousSeeds, pixel, 0).xy;
-        // A self-seeded pixel has distSq == 0 and cannot be improved by any neighbor.
-        if (centerSeed == uvec2(pixel))
+        uvec4 centerSeeds = texelFetch(previousSeeds, pixel, 0);
+        bool nearLocked = centerSeeds.xy == uvec2(pixel);
+        bool farLocked = centerSeeds.zw == uvec2(pixel);
+        if (nearLocked && farLocked)
         {
-            imageStore(nextSeeds, pixel, uvec4(centerSeed, 0u, 0u));
+            imageStore(nextSeeds, pixel, centerSeeds);
             return;
         }
 
-        int bestDistSq = 0x7FFFFFFF;
-        if (centerSeed.x != NO_SEED)
+        int bestNearDistSq = 0x7FFFFFFF;
+        if (centerSeeds.x != NO_SEED)
         {
-            ivec2 delta = ivec2(centerSeed) - pixel;
-            bestDistSq = delta.x * delta.x + delta.y * delta.y;
-            nearest = centerSeed;
+            ivec2 delta = ivec2(centerSeeds.xy) - pixel;
+            bestNearDistSq = delta.x * delta.x + delta.y * delta.y;
+            nearestNear = centerSeeds.xy;
+        }
+
+        int bestFarDistSq = 0x7FFFFFFF;
+        if (centerSeeds.z != NO_SEED)
+        {
+            ivec2 delta = ivec2(centerSeeds.zw) - pixel;
+            bestFarDistSq = delta.x * delta.x + delta.y * delta.y;
+            nearestFar = centerSeeds.zw;
         }
 
         for (int y = -1; y <= 1; ++y)
@@ -50,17 +68,28 @@ void main()
             if (any(lessThan(candidate, ivec2(0))) ||
                 any(greaterThanEqual(candidate, params.extent)))
                 continue;
-            uvec2 seed = texelFetch(previousSeeds, candidate, 0).xy;
-            if (seed.x == NO_SEED)
-                continue;
-            ivec2 delta = ivec2(seed) - pixel;
-            int distSq = delta.x * delta.x + delta.y * delta.y;
-            if (distSq < bestDistSq)
+            uvec4 seeds = texelFetch(previousSeeds, candidate, 0);
+            if (!nearLocked && seeds.x != NO_SEED)
             {
-                bestDistSq = distSq;
-                nearest = seed;
+                ivec2 delta = ivec2(seeds.xy) - pixel;
+                int distSq = delta.x * delta.x + delta.y * delta.y;
+                if (distSq < bestNearDistSq)
+                {
+                    bestNearDistSq = distSq;
+                    nearestNear = seeds.xy;
+                }
+            }
+            if (!farLocked && seeds.z != NO_SEED)
+            {
+                ivec2 delta = ivec2(seeds.zw) - pixel;
+                int distSq = delta.x * delta.x + delta.y * delta.y;
+                if (distSq < bestFarDistSq)
+                {
+                    bestFarDistSq = distSq;
+                    nearestFar = seeds.zw;
+                }
             }
         }
     }
-    imageStore(nextSeeds, pixel, uvec4(nearest, 0u, 0u));
+    imageStore(nextSeeds, pixel, uvec4(nearestNear, nearestFar));
 }

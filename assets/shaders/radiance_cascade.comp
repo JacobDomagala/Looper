@@ -40,9 +40,11 @@ float heightBlockingFactor(float h, float distFromProbe)
     return 1.0 - smoothstep(maxReach * 0.45, maxReach, distFromProbe);
 }
 
-// Trace exact segment [startPos, endPos] using R16F SDF jumps in empty space
+// Trace exact segment [startPos, endPos] using RG16F SDF jumps in empty space
+// (.r for near cascades 0..2, .g for far cascades 3..5 which ignore props < FULL_WALL_HEIGHT)
 // and integer Amanatides-Woo DDA with Beer-Lambert integration near geometry.
-vec4 traceSegment(vec2 startPos, vec2 endPos, float startDist, bool startInBounds, float startSafeJump)
+vec4 traceSegment(vec2 startPos, vec2 endPos, float startDist, bool startInBounds,
+                  float startSafeJump, bool farCascade)
 {
     vec2 delta = endPos - startPos;
     float segLen = length(delta);
@@ -107,7 +109,8 @@ vec4 traceSegment(vec2 startPos, vec2 endPos, float startDist, bool startInBound
         if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, params.extent)))
             break;
 
-        float dist = texelFetch(distanceField, cell, 0).r;
+        vec2 sdfSample = texelFetch(distanceField, cell, 0).rg;
+        float dist = farCascade ? sdfSample.g : sdfSample.r;
         if (dist > 60000.0)
             break;
 
@@ -143,7 +146,10 @@ vec4 traceSegment(vec2 startPos, vec2 endPos, float startDist, bool startInBound
             if (hit.a > 0.001)
             {
                 float cellHeight = texelFetch(heightField, cell, 0).r;
-                float effAlpha = hit.a * heightBlockingFactor(cellHeight, startDist + t + 0.5 * dt);
+                float blocking = farCascade
+                                     ? (cellHeight >= FULL_WALL_HEIGHT ? 1.0 : 0.0)
+                                     : heightBlockingFactor(cellHeight, startDist + t + 0.5 * dt);
+                float effAlpha = hit.a * blocking;
                 if (effAlpha >= 0.999)
                 {
                     if (hasHitEmission)
@@ -209,15 +215,22 @@ void main()
     vec2 startPos = origin + dir * startDist;
 
     vec2 extentF = vec2(params.extent);
+    bool farCascade = startDist >= MAX_PROP_SHADOW_TEXELS;
     bool startInBounds = all(greaterThanEqual(startPos, vec2(0.0))) && all(lessThan(startPos, extentF));
     ivec2 startCell = clamp(ivec2(floor(startPos)), ivec2(0), params.extent - 1);
-    float d0 = startInBounds ? texelFetch(distanceField, startCell, 0).r : 0.0;
+    float d0 = 0.0;
+    if (startInBounds)
+    {
+        vec2 sdf0 = texelFetch(distanceField, startCell, 0).rg;
+        d0 = farCascade ? sdf0.g : sdf0.r;
+    }
     float safeEmptyRadius = d0 > 2.5 ? (d0 * 0.92 - 1.5) : 0.0;
 
     if (params.cascade + 1 >= params.cascadeCount)
     {
         float segLen = cascadeIntervalLength(params.cascade);
-        vec4 topResult = traceSegment(startPos, startPos + dir * segLen, startDist, startInBounds, safeEmptyRadius);
+        vec4 topResult = traceSegment(startPos, startPos + dir * segLen, startDist, startInBounds,
+                                      safeEmptyRadius, farCascade);
         imageStore(currentCascade, pixel, topResult);
         return;
     }
@@ -335,7 +348,8 @@ void main()
 
             for (int i = 0; i < 4; ++i)
             {
-                vec4 nearSeg = traceSegment(startPos, upperPos[i] + childOffset, startDist, startInBounds, safeEmptyRadius);
+                vec4 nearSeg = traceSegment(startPos, upperPos[i] + childOffset, startDist,
+                                            startInBounds, safeEmptyRadius, farCascade);
                 if (nearSeg.a > 0.001)
                 {
                     vec4 farSeg = texelFetch(upperCascade, childTile + q[i], 0);
@@ -346,9 +360,9 @@ void main()
             }
         }
     }
-    else
+    else if (params.cascade <= 3)
     {
-        // Cascades >= 2 have narrow angular sectors (<= 5.625 deg at c=2, <= 1.4 deg at c=3).
+        // Cascades 2 and 3 have narrow angular sectors (5.625 deg at c=2, 1.4 deg at c=3).
         // Trace 4 Bilinear Fix rays (one per upper probe) and merge with the averaged 4 child
         // rays at each upper probe (4x fewer raymarches while preserving wall anti-leaking).
         int baseChild = ray * 4;
@@ -359,7 +373,8 @@ void main()
 
         for (int i = 0; i < 4; ++i)
         {
-            vec4 nearSeg = traceSegment(startPos, upperPos[i] + dirOffset, startDist, startInBounds, safeEmptyRadius);
+            vec4 nearSeg = traceSegment(startPos, upperPos[i] + dirOffset, startDist,
+                                        startInBounds, safeEmptyRadius, farCascade);
             if (nearSeg.a > 0.001)
             {
                 vec4 farSeg = 0.25 * (
@@ -373,6 +388,30 @@ void main()
             }
             total += w[i] * nearSeg;
         }
+    }
+    else
+    {
+        // Cascade >= 4 has sub-degree angular sectors (0.35 deg at c=4) and starts 382+ texels
+        // from the probe, well beyond thin-wall ringing range; trace one ray and merge with the
+        // hardware-bilinear upper cascade instead of 4 redundant 1,152-texel raymarches.
+        float segLen = cascadeIntervalLength(params.cascade);
+        vec4 nearSeg = traceSegment(startPos, startPos + dir * segLen, startDist, startInBounds,
+                                    safeEmptyRadius, farCascade);
+        if (nearSeg.a > 0.001)
+        {
+            vec2 clampedGrid = clamp(grid, vec2(0.0), vec2(nextProbes - 1)) + 0.5;
+            vec2 invUpperSize = 1.0 / vec2(textureSize(upperCascade, 0));
+            vec4 farSeg = vec4(0.0);
+            for (int child = 0; child < 4; ++child)
+            {
+                int childRay = ray * 4 + child;
+                ivec2 childTile = ivec2(childRay & nextMask, childRay >> nextShift) * nextProbes;
+                farSeg += 0.25 * texture(upperCascade, (vec2(childTile) + clampedGrid) * invUpperSize);
+            }
+            nearSeg.rgb += nearSeg.a * farSeg.rgb;
+            nearSeg.a *= farSeg.a;
+        }
+        total = nearSeg;
     }
 
     imageStore(currentCascade, pixel, total);
