@@ -163,6 +163,7 @@ struct RenderData
    // Store this in case we have window minimized (to prevent extent being 0x0)
    glm::ivec2 windowSize_ = {};
    bool windowFocus_ = true;
+   bool framebufferResized = false;
 
    std::array< std::vector< uint32_t >, NUM_LAYERS > deletedObjs_ = {};
    ////////////////////////////////////////////////////////////////////////

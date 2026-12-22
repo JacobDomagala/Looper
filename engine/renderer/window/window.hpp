@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/config.hpp"
 #include "logger.hpp"
 
 #include <fmt/core.h>
@@ -16,7 +17,10 @@ namespace looper::renderer {
 class Window
 {
  public:
-   void Init(const glm::ivec2& size, const std::string& title, bool windowed);
+   void
+   Init(const DisplayConfig& display, const std::string& title);
+   void
+   Init(const glm::ivec2& size, const std::string& title, bool windowed);
    ~Window();
 
    void
@@ -29,6 +33,39 @@ class Window
    {
       return size_;
    }
+
+   [[nodiscard]] glm::ivec2
+   GetFramebufferSize() const
+   {
+      return framebufferSize_;
+   }
+
+   [[nodiscard]] glm::vec2
+   GetContentScale() const
+   {
+      return contentScale_;
+   }
+
+   [[nodiscard]] glm::vec2
+   GetFramebufferScale() const
+   {
+      if (size_.x <= 0 || size_.y <= 0 || framebufferSize_.x <= 0 || framebufferSize_.y <= 0)
+      {
+         return {1.0f, 1.0f};
+      }
+      return {static_cast< float >(framebufferSize_.x) / static_cast< float >(size_.x),
+              static_cast< float >(framebufferSize_.y) / static_cast< float >(size_.y)};
+   }
+
+   void
+   OnWindowResize(const glm::ivec2& newSize);
+
+   void
+   OnFramebufferResize(const glm::ivec2& newSize);
+
+   // Query GLFW for the latest window/framebuffer sizes and return true if window size changed.
+   bool
+   SyncSize();
 
    void
    Start()
@@ -93,6 +130,8 @@ class Window
 
  private:
    glm::ivec2 size_ = {};
+   glm::ivec2 framebufferSize_ = {};
+   glm::vec2 contentScale_ = {1.0f, 1.0f};
    GLFWwindow* window_ = nullptr;
    std::string title_ = {};
 

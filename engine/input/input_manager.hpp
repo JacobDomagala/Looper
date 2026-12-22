@@ -65,6 +65,10 @@ class InputManager
    InternalMouseScrollCallback(GLFWwindow* window, double xOffset, double yOffset);
    static void
    InternalWindowFocusCallback(GLFWwindow* window, int32_t focused);
+   static void
+   InternalWindowSizeCallback(GLFWwindow* window, int32_t width, int32_t height);
+   static void
+   InternalFramebufferSizeCallback(GLFWwindow* window, int32_t width, int32_t height);
 
  private:
    // NOLINTBEGIN

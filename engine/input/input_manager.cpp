@@ -36,7 +36,10 @@ InputManager::InternalKeyCallback(GLFWwindow* window, int32_t key, int32_t scanc
    keyMap_[key] = action;
    auto event = KeyEvent{key, scancode, action, mods};
 
-   BroadcastEvent< &InputListener::KeyCallback >(listeners_.at(window), event);
+   if (const auto it = listeners_.find(window); it != listeners_.end())
+   {
+      BroadcastEvent< &InputListener::KeyCallback >(it->second, event);
+   }
 }
 
 void
@@ -47,7 +50,10 @@ InputManager::InternalCharCallback(GLFWwindow* window, uint32_t key)
 
    auto event = CharEvent{key};
 
-   BroadcastEvent< &InputListener::CharCallback >(listeners_.at(window), event);
+   if (const auto it = listeners_.find(window); it != listeners_.end())
+   {
+      BroadcastEvent< &InputListener::CharCallback >(it->second, event);
+   }
 }
 
 void
@@ -59,7 +65,10 @@ InputManager::InternalMouseButtonCallback(GLFWwindow* window, int32_t button, in
    mouseButtonMap_[button] = action;
 
    auto event = MouseButtonEvent{button, action, mods};
-   BroadcastEvent< &InputListener::MouseButtonCallback >(listeners_.at(window), event);
+   if (const auto it = listeners_.find(window); it != listeners_.end())
+   {
+      BroadcastEvent< &InputListener::MouseButtonCallback >(it->second, event);
+   }
 }
 
 void
@@ -71,7 +80,10 @@ InputManager::InternalCursorPositionCallback(GLFWwindow* window, double xPos, do
    mousePosition_ = glm::vec2(xPos, yPos);
    auto event = CursorPositionEvent{xPos, yPos};
 
-   BroadcastEvent< &InputListener::CursorPositionCallback >(listeners_.at(window), event);
+   if (const auto it = listeners_.find(window); it != listeners_.end())
+   {
+      BroadcastEvent< &InputListener::CursorPositionCallback >(it->second, event);
+   }
 }
 
 void
@@ -82,7 +94,10 @@ InputManager::InternalMouseScrollCallback(GLFWwindow* window, double xOffset, do
 
    auto event = MouseScrollEvent{xOffset, yOffset};
 
-   BroadcastEvent< &InputListener::MouseScrollCallback >(listeners_.at(window), event);
+   if (const auto it = listeners_.find(window); it != listeners_.end())
+   {
+      BroadcastEvent< &InputListener::MouseScrollCallback >(it->second, event);
+   }
 }
 
 void
@@ -93,7 +108,38 @@ InputManager::InternalWindowFocusCallback(GLFWwindow* window, int32_t focused)
 
    auto event = WindowFocusEvent{focused};
 
-   BroadcastEvent< &InputListener::WindowFocusCallback >(listeners_.at(window), event);
+   if (const auto it = listeners_.find(window); it != listeners_.end())
+   {
+      BroadcastEvent< &InputListener::WindowFocusCallback >(it->second, event);
+   }
+}
+
+void
+// cppcheck-suppress constParameterCallback
+InputManager::InternalWindowSizeCallback(GLFWwindow* window, int32_t width, int32_t height)
+{
+   Logger::Trace("GLFW window size {}x{}", width, height);
+
+   auto event = WindowResizeEvent{width, height};
+
+   if (const auto it = listeners_.find(window); it != listeners_.end())
+   {
+      BroadcastEvent< &InputListener::WindowResizeCallback >(it->second, event);
+   }
+}
+
+void
+// cppcheck-suppress constParameterCallback
+InputManager::InternalFramebufferSizeCallback(GLFWwindow* window, int32_t width, int32_t height)
+{
+   Logger::Trace("GLFW framebuffer size {}x{}", width, height);
+
+   auto event = FramebufferResizeEvent{width, height};
+
+   if (const auto it = listeners_.find(window); it != listeners_.end())
+   {
+      BroadcastEvent< &InputListener::FramebufferResizeCallback >(it->second, event);
+   }
 }
 
 void
@@ -107,6 +153,8 @@ InputManager::Init(GLFWwindow* mainWindow)
    glfwSetCursorPosCallback(windowHandle_, InternalCursorPositionCallback);
    glfwSetScrollCallback(windowHandle_, InternalMouseScrollCallback);
    glfwSetWindowFocusCallback(windowHandle_, InternalWindowFocusCallback);
+   glfwSetWindowSizeCallback(windowHandle_, InternalWindowSizeCallback);
+   glfwSetFramebufferSizeCallback(windowHandle_, InternalFramebufferSizeCallback);
    keyMap_.clear();
 }
 

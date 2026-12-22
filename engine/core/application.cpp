@@ -70,12 +70,21 @@ Application::GlobalToScreen(const glm::vec2& globalPos) const
 glm::vec2
 Application::ScreenToGlobal(const glm::vec2& screenPos) const
 {
-   const auto windowCenterScreen = GetWindowSize() / 2.0f;
-   const auto zoomRatio = (GetWindowSize() / (2.0f + GetZoomLevel())) / windowCenterScreen;
+   const auto windowSize = GetWindowSize();
+   if (windowSize.x <= 0.0f || windowSize.y <= 0.0f)
+   {
+      return camera_.GetPosition();
+   }
+
+   const auto windowCenterScreen = windowSize / 2.0f;
+   const auto viewSize = camera_.GetViewSize();
+   const auto effectiveView =
+      (viewSize.x > 0.0f && viewSize.y > 0.0f) ? viewSize : windowSize;
+   const auto worldPerPixel = (effectiveView / (2.0f + GetZoomLevel())) / windowCenterScreen;
 
    // Compute distance from center of screen to 'screenPos' value
-   // Remember to multiply it by the current zoomRatio
-   const auto distanceToObject = (screenPos - windowCenterScreen) * zoomRatio;
+   // Remember to multiply it by the current world-units-per-screen-pixel ratio
+   const auto distanceToObject = (screenPos - windowCenterScreen) * worldPerPixel;
 
    // Rotate vector according to current camera's rotation
    const auto rotatedDistanceToObject =
@@ -94,6 +103,23 @@ Application::WindowFocusCallback(WindowFocusEvent& event)
    renderer::GetRenderData().windowFocus_ = event.focus_;
    windowInFocus_ = event.focus_;
    event.handled_ = true;
+}
+
+void
+Application::WindowResizeCallback(WindowResizeEvent& event)
+{
+   window_.OnWindowResize({event.width_, event.height_});
+   if (event.width_ > 0 && event.height_ > 0)
+   {
+      camera_.Resize({event.width_, event.height_});
+   }
+}
+
+void
+Application::FramebufferResizeCallback(FramebufferResizeEvent& event)
+{
+   window_.OnFramebufferResize({event.width_, event.height_});
+   renderer::NotifyFramebufferResized(event.width_, event.height_);
 }
 
 } // namespace looper
