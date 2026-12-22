@@ -246,6 +246,9 @@ class Level
    Object::ID
    GetGameObjectOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer);
 
+   [[nodiscard]] std::vector< Object::ID >
+   GetGameObjectsOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer);
+
    [[nodiscard]] uint32_t
    GetTileSize() const;
 

@@ -316,10 +316,12 @@ class Editor : public Application
 
    bool mouseDrag_ = false;
    bool selectingObjects_ = false;
+   bool clickedOnGizmo_ = false;
 
    glm::vec2 selectStartPos_ = {};
    std::array< glm::vec2, 4 > selectRect_ = {};
    std::vector< Object::ID > selectedObjects_ = {};
+   std::vector< Object::ID > lastClickHits_ = {};
 
    glm::vec2 lastCursorPosition_ = {};
 
