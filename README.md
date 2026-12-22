@@ -2,11 +2,29 @@
 [![Ubuntu](https://github.com/JacobDomagala/Looper/actions/workflows/ubuntu.yml/badge.svg)](https://github.com/JacobDomagala/Looper/actions/workflows/ubuntu.yml?query=branch%3Amaster)
 
 # Looper
-Looper is a game engine with an integrated editor and a 2D type game with a level editor, all written in modern C++20. It uses Vulkan for rendering and ImGui/glfw3 for UI and window/input handling. The project is compatible with Ubuntu and Windows.
+Looper is a top-down 2D game engine and integrated level editor written in modern C++20, using Vulkan for rendering and Dear ImGui / GLFW for UI and input. Compatible with Ubuntu and Windows.
 
 ![gif](https://raw.githubusercontent.com/wiki/JacobDomagala/Looper/gizmo.gif)
 ****
 ![gif](https://raw.githubusercontent.com/wiki/JacobDomagala/Looper/animation.gif)
+
+## Features
+- **2D Radiance Cascades lighting** — emissive sprites, shadows, height & normal maps, animated/rotating lights, optional bounce GI, and configurable lighting resolution up to 4K.
+- **Integrated level editor** — transform gizmos, named groups, multi-object bulk editing, 100-step undo/redo, simultaneous path & sprite-sheet animation previews, and a built-in CPU/GPU profiler (`F3`).
+- **Collision & pathfinding** — pixel-accurate alpha masks on a 32 px grid with 8-way A* that prevents corner clipping.
+- **4K & multi-monitor ready** — JSON configuration for `Windowed`, `Borderless`, and `Fullscreen` modes, native/custom resolutions, live resizing, and automatic HiDPI UI scaling.
+- **Modern Vulkan renderer** — Vulkan 1.3/1.4 dynamic rendering and Synchronization2 with parallel texture loading and VMA.
+
+## Included levels
+Open any `.dgl` level from `assets/levels/` in the editor (keep companion `.editor.dgl` files alongside them to preserve editor groups):
+
+| Level | Description |
+| --- | --- |
+| `RadianceDemo.dgl` | Focused showcase of 2D Radiance Cascades lighting, colored emitters, and shadow-casting walls. |
+| [RelayMarket.dgl](assets/levels/RelayMarket.md) | Night market plaza with environment art, normal/height maps, and animated characters. |
+| [RelayLastMile.dgl](assets/levels/RelayLastMile.md) | Outdoor fountain plaza, night market, repair sheds, and freight yards leading to bay 03. |
+| [RelayColdStorage.dgl](assets/levels/RelayColdStorage.md) | Multi-route indoor facility beyond bay 03 (receiving annex, sorting hall, cold chain, and clean room). |
+| [RelayDistrictBenchmark.dgl](assets/levels/RelayDistrictBenchmark.md) | Large 21,404-object benchmark map for stress-testing rendering and lighting performance. |
 
 ## Requirements
 - C++20 compatible compiler (e.g. GCC, Clang, MSVC)
@@ -45,25 +63,38 @@ cmake --build .
 ## Relay assets
 The first CMake configure downloads about 861 MiB of Relay images from GitHub Releases and verifies their SHA-256 checksums. See [Relay assets](docs/relay_assets.md) for offline builds, asset updates and packaging the editor and game.
 
+## Configuration
+Display, lighting, and simulation settings live in `assets/config.json` (override the file path with `--config <path>`):
+
+- **`Display`** (shared defaults, overridden per app under **`Editor.Display`** and **`Game.Display`**):
+  - `Mode` — `"Windowed"`, `"Borderless"`, or `"Fullscreen"`
+  - `Resolution` — `"Native"`, `"3840x2160"`, `[3840, 2160]`, or `{"Width": 3840, "Height": 2160}`
+  - `Monitor` / `RefreshRate` — target display index (`0` = primary) and `"Native"` or Hz for exclusive fullscreen
+  - `Resizable` — enable live window resizing in windowed mode
+  - `UIScale` — `"Auto"` (scales cleanly for 1080p / 1440p / 4K and HiDPI) or an explicit scale factor
+  - `ViewHeight` — vertical world units visible at default zoom (`1080` keeps identical framing at 4K; `0` maps 1:1 to pixels)
+- **`Lighting.MaxResolution`** — longest-axis cap for Radiance Cascades (default `2560` for crisp 2560×1440 lighting at 4K; 1080p still runs at 1280×720).
+- **`Simulation`** — `TargetFPS` and `RewindFrames`.
+- **`Game.Level`** — level loaded when launching `Looper` standalone.
+
 ## Usage
-On Linux, run `./build/Editor` from the repository root. The editor and game use the SDK's validation layers when available. If the Khronos validation layer is missing, they log a warning and continue without validation.
+Run the editor or standalone game from the repository root:
 
-When CMake finds the Linux SDK validation layer, it generates launchers at `build/Editor` and `build/Looper`. These respect existing `VK_LAYER_PATH` and `VK_ADD_LAYER_PATH` settings. For native debugging, source the SDK environment and open `build/Editor.bin` or `build/Looper.bin`.
+- **Linux:** `./build/Editor` or `./build/Looper` (add `--config path/to/config.json` to override settings)
+- **Windows:** `build\Editor.exe` or `build\Looper.exe`
 
-1. Run the compiled binary to launch the Looper game engine and editor.
-2. Create custom levels in the level editor.
-3. Save and load levels.
-4. Switch to "game-mode" to play your custom levels in the 2D type game.
+On Linux, when CMake finds the Vulkan SDK validation layer, it generates launchers at `build/Editor` and `build/Looper` that respect existing `VK_LAYER_PATH` and `VK_ADD_LAYER_PATH` settings. If the Khronos validation layer is missing, they log a warning and continue without validation. For native debugging, source the SDK environment and open `build/Editor.bin` or `build/Looper.bin`.
 
-## Radiance cascades
-Load `assets/levels/RadianceDemo.dgl` to try the 2D lighting system. Enable it for other levels under **Level → Lighting**, then edit each object's emission and light-blocking properties. See [the lighting guide](docs/radiance_cascades.md) for the API, implementation details, and tests.
+### Controls
+- **Editor:** `Right-click drag` pan · `Scroll` zoom · `T` / `R` / `S` translate / rotate / scale gizmo · `Ctrl+C` / `Ctrl+V` / `Delete` copy / paste / delete · `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) undo / redo · `F3` CPU/GPU profiler
+- **Game mode:** `W A S D` move · `Left Shift` sprint · hold `Left Ctrl` rewind time · `Esc` exit
 
 ## Contributing
 If you would like to contribute to the project, please fork the repository and submit a pull request with your proposed changes. We welcome any improvements or new features that enhance the functionality and user experience of Looper.
 
-## Youtube
-For past and future video logs, please visit my [Youtube](https://www.youtube.com/watch?v=v3C8wLfSl2I&list=PLRLVUsGGaSH-s0A_2w_eo2LQEfTZuqi7Y) channel. <br>
+## YouTube
+For past and future video logs, please visit my [YouTube](https://www.youtube.com/watch?v=v3C8wLfSl2I&list=PLRLVUsGGaSH-s0A_2w_eo2LQEfTZuqi7Y) channel. <br>
 [![Playlist](https://img.youtube.com/vi/FSUvkXoqPe4/0.jpg)](https://www.youtube.com/watch?v=v3C8wLfSl2I&list=PLRLVUsGGaSH-s0A_2w_eo2LQEfTZuqi7Y "YouTube Playlist")
 
 ## License
-Please refer to the LICENSE file in the repository for details on the licensing of this project.
+Please refer to the [LICENSE](LICENSE) file in the repository for details on the licensing of this project.
