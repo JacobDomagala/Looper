@@ -2,7 +2,7 @@
 #include "editor.hpp"
 
 int
-main(int argc, char** argv)
+main(int argc, char** argv) // NOLINT(misc-const-correctness)
 {
    looper::LoadConfigFromArgs(argc, argv);
 
