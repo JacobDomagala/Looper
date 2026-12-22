@@ -1,7 +1,9 @@
 #pragma once
 
 #include "common.hpp"
+#include "config.hpp"
 
+#include <algorithm>
 #include <vector>
 
 namespace looper {
@@ -47,7 +49,10 @@ template < typename StateT > struct StateList
    {
       if (frames_.empty())
       {
-         frames_.resize(static_cast< size_t >(NUM_FRAMES_TO_SAVE));
+         // Capacity comes from Simulation.RewindFrames so every object rewinds equally far.
+         const auto capacity = std::max(GetConfig().simulation.rewindFrames, 2);
+         frames_.resize(static_cast< size_t >(capacity));
+         lastFrame_ = capacity - 1;
       }
       frames_.at(static_cast< size_t >(lastIdx_++)) = newState;
       lastIdx_ = (lastIdx_ == lastFrame_) ? 0 : lastIdx_;
@@ -59,7 +64,7 @@ template < typename StateT > struct StateList
    int32_t numFrames_ = {};
    int32_t firstIdx_ = {};
    int32_t lastIdx_ = {};
-   int32_t lastFrame_ = NUM_FRAMES_TO_SAVE - 1;
+   int32_t lastFrame_ = 0;
 };
 
 } // namespace looper

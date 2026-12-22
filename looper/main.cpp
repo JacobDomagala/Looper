@@ -1,11 +1,14 @@
+#include "config.hpp"
 #include "game.hpp"
 #include "renderer/renderer.hpp"
 
 int
-main(int /* argc */, char** /* argv */)
+main(int argc, char** argv)
 {
+   looper::LoadConfigFromArgs(argc, argv);
+
    looper::Game game;
-   game.Init("GameInit.json");
+   game.Init();
    game.MainLoop();
    looper::renderer::Shutdown();
 

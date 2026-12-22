@@ -1,6 +1,7 @@
 #pragma once
 
 #include "application.hpp"
+#include "core/config.hpp"
 #include "editor_object.hpp"
 #include "gizmo.hpp"
 #include "gui/editor_gui.hpp"
@@ -30,7 +31,8 @@ class Editor : public Application
       REMOVE,
       NONE
    };
-   explicit Editor(const glm::ivec2& screenSize);
+   Editor();
+   explicit Editor(const DisplayConfig& display);
    ~Editor() override;
    Editor(const Editor&) = delete;
    Editor&
