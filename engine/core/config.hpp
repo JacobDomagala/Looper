@@ -139,7 +139,7 @@ LoadConfig(const std::filesystem::path& path = {});
  * \brief Parse '--config <path>' (or '--config=<path>') from the command line and load it.
  */
 const Config&
-LoadConfigFromArgs(int argc, char** argv);
+LoadConfigFromArgs(int argc, const char* const* argv);
 
 // Currently loaded config (defaults if LoadConfig was never called).
 [[nodiscard]] const Config&

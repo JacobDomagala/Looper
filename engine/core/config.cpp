@@ -12,8 +12,12 @@ namespace looper {
 
 namespace {
 
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-Config s_config = {};
+Config&
+MutableConfig()
+{
+   static Config instance{};
+   return instance;
+}
 
 constexpr int32_t CONFIG_MIN_WINDOW_EXTENT = 320;
 constexpr int32_t CONFIG_MAX_WINDOW_EXTENT = 16384;
@@ -112,7 +116,7 @@ ConfigParseDisplay(const nlohmann::json& json, DisplayConfig& display, std::stri
       else
       {
          warnings.push_back(fmt::format(
-            "{}.Mode must be \"Windowed\", \"Borderless\" or \"Fullscreen\"; using \"{}\"", section,
+            R"({}.Mode must be "Windowed", "Borderless" or "Fullscreen"; using "{}")", section,
             WindowModeToString(display.mode)));
       }
    }
@@ -131,8 +135,7 @@ ConfigParseDisplay(const nlohmann::json& json, DisplayConfig& display, std::stri
       else
       {
          warnings.push_back(fmt::format(
-            "{}.Resolution must be \"Native\", \"WIDTHxHEIGHT\" or {{\"Width\", \"Height\"}} "
-            "between {} and {}; keeping the default",
+            R"({}.Resolution must be "Native", "WIDTHxHEIGHT" or {{"Width", "Height"}} between {} and {}; keeping the default)",
             section, CONFIG_MIN_WINDOW_EXTENT, CONFIG_MAX_WINDOW_EXTENT));
       }
    }
@@ -164,7 +167,7 @@ ConfigParseDisplay(const nlohmann::json& json, DisplayConfig& display, std::stri
       else
       {
          warnings.push_back(
-            fmt::format("{}.RefreshRate must be \"Native\" or a positive integer", section));
+            fmt::format(R"({}.RefreshRate must be "Native" or a positive integer)", section));
       }
    }
 
@@ -196,7 +199,7 @@ ConfigParseDisplay(const nlohmann::json& json, DisplayConfig& display, std::stri
       }
       else
       {
-         warnings.push_back(fmt::format("{}.UIScale must be \"Auto\" or a number in [{}, {}]",
+         warnings.push_back(fmt::format(R"({}.UIScale must be "Auto" or a number in [{}, {}])",
                                         section, CONFIG_MIN_UI_SCALE, CONFIG_MAX_UI_SCALE));
       }
    }
@@ -361,23 +364,24 @@ ParseConfig(const nlohmann::json& json)
 nlohmann::json
 DisplayConfigToJson(const DisplayConfig& display)
 {
-   nlohmann::json json;
-   json["Mode"] = WindowModeToString(display.mode);
-   if (display.resolution)
-   {
-      json["Resolution"] = {{"Width", display.resolution->x}, {"Height", display.resolution->y}};
-   }
-   else
-   {
-      json["Resolution"] = "Native";
-   }
-   json["Monitor"] = display.monitor;
-   json["RefreshRate"] = display.refreshRate ? nlohmann::json(*display.refreshRate)
-                                             : nlohmann::json("Native");
-   json["Resizable"] = display.resizable;
-   json["UIScale"] = display.uiScale ? nlohmann::json(*display.uiScale) : nlohmann::json("Auto");
-   json["ViewHeight"] = display.viewHeight;
-   return json;
+   const nlohmann::json resolutionJson =
+      display.resolution
+         ? nlohmann::json{{"Width", display.resolution->x}, {"Height", display.resolution->y}}
+         : nlohmann::json("Native");
+   const nlohmann::json refreshJson =
+      display.refreshRate ? nlohmann::json(*display.refreshRate) : nlohmann::json("Native");
+   const nlohmann::json uiScaleJson =
+      display.uiScale ? nlohmann::json(*display.uiScale) : nlohmann::json("Auto");
+
+   return {
+      {"Mode", WindowModeToString(display.mode)},
+      {"Resolution", resolutionJson},
+      {"Monitor", display.monitor},
+      {"RefreshRate", refreshJson},
+      {"Resizable", display.resizable},
+      {"UIScale", uiScaleJson},
+      {"ViewHeight", display.viewHeight},
+   };
 }
 
 std::filesystem::path
@@ -390,48 +394,47 @@ const Config&
 LoadConfig(const std::filesystem::path& path)
 {
    const auto configPath = path.empty() ? GetDefaultConfigPath() : path;
+   auto& config = MutableConfig();
 
    std::ifstream file(configPath);
    if (!file.is_open())
    {
       Logger::Warn("Config file {} not found, using defaults", configPath.string());
-      s_config = Config{};
-      return s_config;
+      config = Config{};
+      return config;
    }
 
    const auto json = nlohmann::json::parse(file, nullptr, false, true);
    if (json.is_discarded())
    {
       Logger::Warn("Config file {} is not valid JSON, using defaults", configPath.string());
-      s_config = Config{};
-      return s_config;
+      config = Config{};
+      return config;
    }
 
-   auto result = ParseConfig(json);
+   const auto result = ParseConfig(json);
    for (const auto& warning : result.warnings)
    {
       Logger::Warn("Config {}: {}", configPath.string(), warning);
    }
 
-   s_config = result.config;
+   config = result.config;
    Logger::Info("Loaded config {} (editor: {}, game: {})", configPath.string(),
-                DisplayConfigToJson(s_config.editorDisplay).dump(),
-                DisplayConfigToJson(s_config.gameDisplay).dump());
-   return s_config;
+                DisplayConfigToJson(config.editorDisplay).dump(),
+                DisplayConfigToJson(config.gameDisplay).dump());
+   return config;
 }
 
 const Config&
-LoadConfigFromArgs(int argc, char** argv)
+LoadConfigFromArgs(int argc, const char* const* argv)
 {
    std::filesystem::path configPath = {};
    constexpr std::string_view option = "--config";
    for (int i = 1; i < argc; ++i)
    {
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
       const std::string_view arg = argv[i];
       if (arg == option && (i + 1) < argc)
       {
-         // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
          configPath = argv[++i];
       }
       else if (arg.starts_with(option) && arg.size() > option.size()
@@ -451,13 +454,13 @@ LoadConfigFromArgs(int argc, char** argv)
 const Config&
 GetConfig()
 {
-   return s_config;
+   return MutableConfig();
 }
 
 void
 SetConfig(const Config& config)
 {
-   s_config = config;
+   MutableConfig() = config;
 }
 
 float

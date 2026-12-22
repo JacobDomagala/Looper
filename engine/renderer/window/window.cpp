@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <functional>
 #include <glm/gtc/matrix_transform.hpp>
+#include <iterator>
 #include <span>
 
 namespace looper::renderer {
@@ -29,7 +30,7 @@ SelectMonitor(int32_t monitorIndex)
    const std::span< GLFWmonitor* > monitorList(monitors, static_cast< size_t >(monitorCount));
    if (monitorIndex >= 0 && monitorIndex < monitorCount)
    {
-      return monitorList[static_cast< size_t >(monitorIndex)];
+      return *std::next(monitorList.begin(), monitorIndex);
    }
 
    Logger::Warn("Requested monitor {} is out of range (0..{}), using primary monitor", monitorIndex,

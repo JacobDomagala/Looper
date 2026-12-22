@@ -1560,8 +1560,8 @@ Render(Application* app)
    }
 
    if (renderData.framebufferResized
-       || static_cast< uint32_t >(fbWidth) != renderData.swapChainExtent.width
-       || static_cast< uint32_t >(fbHeight) != renderData.swapChainExtent.height)
+       || std::cmp_not_equal(fbWidth, renderData.swapChainExtent.width)
+       || std::cmp_not_equal(fbHeight, renderData.swapChainExtent.height))
    {
       RecreateQuadPipeline();
       if (renderData.framebufferResized)
