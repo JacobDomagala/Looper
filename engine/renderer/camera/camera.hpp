@@ -19,7 +19,16 @@ class Camera
    void
    Create(const glm::vec3& position, const glm::ivec2& windowSize,
           const glm::vec3& lookAt = originalLookAt, const glm::vec3& upVec = originalUpVec,
-          float cameraSpeed = 5.0f);
+          float cameraSpeed = 5.0f, float viewHeight = 0.0f);
+
+   void
+   Resize(const glm::ivec2& windowSize);
+
+   void
+   SetViewHeight(float viewHeight);
+
+   [[nodiscard]] glm::vec2
+   GetViewSize() const;
 
    void
    SetLevelSize(const glm::vec2& size);
@@ -75,6 +84,9 @@ class Camera
 
  private:
    void
+   UpdateProjectionMatrix();
+
+   void
    UpdateViewMatrix();
 
    float cameraSpeed_ = 0.0f;
@@ -83,12 +95,14 @@ class Camera
    float zoomScale_ = 0.0f;
    float maxZoomIn_ = 2.5f;
    float maxZoomOut_ = -1.9f;
+   float viewHeight_ = 0.0f;
 
    const float nearPlane_ = 1.0f;
    const float farPlane_ = -1.0f;
 
    glm::vec2 levelSize_ = {};
    glm::vec2 windowSize_ = {};
+   glm::vec2 viewSize_ = {};
 
    glm::vec3 position_ = {};
    glm::vec3 upVector_ = {};

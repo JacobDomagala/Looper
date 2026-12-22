@@ -1,6 +1,7 @@
 
 #include "renderer.hpp"
 #include "application.hpp"
+#include "core/config.hpp"
 #include "buffer.hpp"
 #include "command.hpp"
 #include "helpers.hpp"
@@ -387,7 +388,10 @@ CreateSwapchain()
 
    renderData.swapChainImageFormat = surfaceFormat.format;
    renderData.swapChainExtent = extent;
-   renderData.cascadeLayout = GetCascadeLayout(extent.width, extent.height);
+   renderData.windowSize_ = {static_cast< int32_t >(extent.width),
+                             static_cast< int32_t >(extent.height)};
+   renderData.cascadeLayout =
+      GetCascadeLayout(extent.width, extent.height, GetConfig().lighting.maxResolution);
 }
 
 void
@@ -1260,8 +1264,31 @@ CreateQuadBuffers()
 }
 
 void
+NotifyFramebufferResized(int32_t width, int32_t height)
+{
+   if (const auto it = Data::renderData_.find(boundApplication_); it != Data::renderData_.end())
+   {
+      it->second.framebufferResized = true;
+      if (width > 0 && height > 0)
+      {
+         it->second.windowSize_ = {width, height};
+      }
+   }
+}
+
+void
 RecreateQuadPipeline()
 {
+   auto& renderData = Data::renderData_.at(boundApplication_);
+   int32_t fbWidth = 0;
+   int32_t fbHeight = 0;
+   glfwGetFramebufferSize(renderData.windowHandle, &fbWidth, &fbHeight);
+   if (fbWidth <= 0 || fbHeight <= 0)
+   {
+      renderData.framebufferResized = true;
+      return;
+   }
+
    vkDeviceWaitIdle(Data::vk_device);
 
    // Indirect render stuff
@@ -1290,6 +1317,7 @@ RecreateQuadPipeline()
    QuadShader::CreateDescriptorPool();
    QuadShader::CreateDescriptorSets();
    QuadShader::UpdateDescriptorSets();
+   renderData.framebufferResized = false;
 }
 
 void
@@ -1521,6 +1549,26 @@ Render(Application* app)
 {
    LOOPER_PROFILE_SCOPE_CAT("Renderer::Render", ProfileCategory::Render);
    auto& renderData = Data::renderData_.at(boundApplication_);
+
+   int32_t fbWidth = 0;
+   int32_t fbHeight = 0;
+   glfwGetFramebufferSize(renderData.windowHandle, &fbWidth, &fbHeight);
+   if (fbWidth <= 0 || fbHeight <= 0)
+   {
+      renderData.framebufferResized = true;
+      return;
+   }
+
+   if (renderData.framebufferResized
+       || std::cmp_not_equal(fbWidth, renderData.swapChainExtent.width)
+       || std::cmp_not_equal(fbHeight, renderData.swapChainExtent.height))
+   {
+      RecreateQuadPipeline();
+      if (renderData.framebufferResized)
+      {
+         return;
+      }
+   }
 
    // Wait once for only the current frame slot so the other in-flight frame can keep running on GPU.
    {

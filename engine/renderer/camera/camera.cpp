@@ -8,24 +8,71 @@ namespace looper::renderer {
 
 void
 Camera::Create(const glm::vec3& position, const glm::ivec2& windowSize, const glm::vec3& lookAt,
-               const glm::vec3& upVec, float cameraSpeed)
+               const glm::vec3& upVec, float cameraSpeed, float viewHeight)
 {
    position_ = position;
    lookAtDirection_ = lookAt;
    upVector_ = upVec;
    cameraSpeed_ = cameraSpeed;
+   zoomScale_ = 0.0f;
+   viewHeight_ = viewHeight;
    windowSize_ = windowSize;
 
-   const auto left = -windowSize_.x / 2.0f;
-   const auto right = windowSize_.x / 2.0f;
-   const auto top = windowSize_.y / 2.0f;
-   const auto bottom = -windowSize_.y / 2.0f;
-
    viewMatrix_ = glm::lookAt(position_, position_ + lookAtDirection_, upVector_);
+   UpdateProjectionMatrix();
+}
+
+void
+Camera::Resize(const glm::ivec2& windowSize)
+{
+   if (windowSize.x <= 0 || windowSize.y <= 0)
+   {
+      return;
+   }
+
+   windowSize_ = windowSize;
+   UpdateProjectionMatrix();
+}
+
+void
+Camera::SetViewHeight(float viewHeight)
+{
+   viewHeight_ = viewHeight;
+   UpdateProjectionMatrix();
+}
+
+glm::vec2
+Camera::GetViewSize() const
+{
+   return viewSize_;
+}
+
+void
+Camera::UpdateProjectionMatrix()
+{
+   if (windowSize_.x <= 0.0f || windowSize_.y <= 0.0f)
+   {
+      return;
+   }
+
+   if (viewHeight_ > 0.0f)
+   {
+      const float aspect = windowSize_.x / windowSize_.y;
+      viewSize_ = {viewHeight_ * aspect, viewHeight_};
+   }
+   else
+   {
+      viewSize_ = windowSize_;
+   }
 
    // NOLINTNEXTLINE top and bottom swapped intentionally
-   projectionMatrix_ = glm::ortho(left, right, top, bottom, nearPlane_, farPlane_);
-   projectionWithoutZoom_ = projectionMatrix_;
+   projectionWithoutZoom_ = glm::ortho(-viewSize_.x / 2.0f, viewSize_.x / 2.0f, viewSize_.y / 2.0f,
+                                       -viewSize_.y / 2.0f, nearPlane_, farPlane_);
+
+   const float denom = 2.0f + zoomScale_;
+   // NOLINTNEXTLINE top and bottom swapped intentionally
+   projectionMatrix_ = glm::ortho(-viewSize_.x / denom, viewSize_.x / denom, viewSize_.y / denom,
+                                  -viewSize_.y / denom, nearPlane_, farPlane_);
 }
 
 void
@@ -93,13 +140,7 @@ Camera::Zoom(float value)
 
    if (oldZoom != zoomScale_)
    {
-      const auto left = -windowSize_.x / (2.0f + zoomScale_);
-      const auto right = windowSize_.x / (2.0f + zoomScale_);
-      const auto top = windowSize_.y / (2.0f + zoomScale_);
-      const auto bottom = -windowSize_.y / (2.0f + zoomScale_);
-
-      // NOLINTNEXTLINE top and bottom swapped intentionally
-      projectionMatrix_ = glm::ortho(left, right, top, bottom, nearPlane_, farPlane_);
+      UpdateProjectionMatrix();
    }
 }
 

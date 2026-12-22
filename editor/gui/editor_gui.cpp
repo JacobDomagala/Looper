@@ -1,5 +1,6 @@
 #include "editor_gui.hpp"
 #include "animatable.hpp"
+#include "core/config.hpp"
 #include "editor.hpp"
 #include "game_object.hpp"
 #include "helpers.hpp"
@@ -160,13 +161,15 @@ void
 EditorGUI::CreateNewGroup()
 {
    const auto halfSize = windowSize_ / 2.0f;
+   const float modalW = 300.0f * uiScale_;
+   const float modalH = 140.0f * uiScale_;
 
-   ImGui::SetNextWindowPos({halfSize.x - 160, halfSize.y - 40});
-   ImGui::SetNextWindowSize({300, 140});
+   ImGui::SetNextWindowPos({halfSize.x - (modalW / 2.0f), halfSize.y - (modalH / 2.0f)});
+   ImGui::SetNextWindowSize({modalW, modalH});
    ImGui::Begin("Create New Group", nullptr, ImGuiWindowFlags_NoResize);
 
    ImGui::Text("Name:");
-   ImGui::Dummy(ImVec2(2.0f, 0.0f));
+   ImGui::Dummy(ImVec2(2.0f * uiScale_, 0.0f));
    ImGui::SameLine();
    ImGui::SetNextItemWidth(ImGui::GetWindowWidth() * 0.6f);
 
@@ -176,12 +179,12 @@ EditorGUI::CreateNewGroup()
    }
    const bool valid = DrawGroupName(groupNameInput_, groupNames_);
 
-   ImGui::Dummy(ImVec2(0.0f, 5.0f));
+   ImGui::Dummy(ImVec2(0.0f, 5.0f * uiScale_));
    ImGui::Dummy(ImVec2(ImGui::GetWindowWidth() / 10.0f, 0.0f));
    ImGui::SameLine();
 
    ImGui::BeginDisabled(!valid);
-   if (ImGui::Button("Create", {ImGui::GetWindowWidth() / 3.0f, 35}))
+   if (ImGui::Button("Create", {ImGui::GetWindowWidth() / 3.0f, 35.0f * uiScale_}))
    {
       newGroupPushed_ = false;
       UpdateGroupForSelection(groupNameInput_);
@@ -189,9 +192,9 @@ EditorGUI::CreateNewGroup()
    ImGui::EndDisabled();
 
    ImGui::SameLine();
-   ImGui::Dummy(ImVec2(2.0f, 0.0f));
+   ImGui::Dummy(ImVec2(2.0f * uiScale_, 0.0f));
    ImGui::SameLine();
-   if (ImGui::Button("Cancel", {ImGui::GetWindowWidth() / 3.0f, 35}))
+   if (ImGui::Button("Cancel", {ImGui::GetWindowWidth() / 3.0f, 35.0f * uiScale_}))
    {
       newGroupPushed_ = false;
    }
@@ -203,33 +206,35 @@ void
 EditorGUI::EditGroup(const std::string& oldName)
 {
    const auto halfSize = windowSize_ / 2.0f;
+   const float modalW = 300.0f * uiScale_;
+   const float modalH = 140.0f * uiScale_;
 
-   ImGui::SetNextWindowPos({halfSize.x - 160, halfSize.y - 40});
-   ImGui::SetNextWindowSize({300, 140});
+   ImGui::SetNextWindowPos({halfSize.x - (modalW / 2.0f), halfSize.y - (modalH / 2.0f)});
+   ImGui::SetNextWindowSize({modalW, modalH});
    ImGui::Begin("Edit Group", nullptr, ImGuiWindowFlags_NoResize);
 
    ImGui::Text("Name:");
-   ImGui::Dummy(ImVec2(2.0f, 0.0f));
+   ImGui::Dummy(ImVec2(2.0f * uiScale_, 0.0f));
    ImGui::SameLine();
    ImGui::SetNextItemWidth(ImGui::GetWindowWidth() * 0.6f);
 
    const bool valid = DrawGroupName(groupNameInput_, groupNames_);
 
-   ImGui::Dummy(ImVec2(0.0f, 5.0f));
+   ImGui::Dummy(ImVec2(0.0f, 5.0f * uiScale_));
    ImGui::Dummy(ImVec2(ImGui::GetWindowWidth() / 10.0f, 0.0f));
    ImGui::SameLine();
 
    ImGui::BeginDisabled(!valid);
-   if (ImGui::Button("Rename", {ImGui::GetWindowWidth() / 3.0f, 35}))
+   if (ImGui::Button("Rename", {ImGui::GetWindowWidth() / 3.0f, 35.0f * uiScale_}))
    {
       RenameGroup(oldName, groupNameInput_);
    }
    ImGui::EndDisabled();
 
    ImGui::SameLine();
-   ImGui::Dummy(ImVec2(2.0f, 0.0f));
+   ImGui::Dummy(ImVec2(2.0f * uiScale_, 0.0f));
    ImGui::SameLine();
-   if (ImGui::Button("Cancel", {ImGui::GetWindowWidth() / 3.0f, 35}))
+   if (ImGui::Button("Cancel", {ImGui::GetWindowWidth() / 3.0f, 35.0f * uiScale_}))
    {
       renameGroupPushed_ = false;
    }
@@ -316,9 +321,16 @@ EditorGUI::Init()
    IMGUI_CHECKVERSION();
    ImGui::CreateContext();
 
-   SetStyle();
+   const auto& windowRef = parent_.GetWindow();
+   const auto fbScaleVec = windowRef.GetFramebufferScale();
+   uiScale_ = ComputeUIScale(glm::vec2(windowRef.GetSize()), windowRef.GetContentScale(),
+                             fbScaleVec, GetConfig().editorDisplay.uiScale);
+   const float fbScale = std::max({fbScaleVec.x, fbScaleVec.y, 1.0f});
 
-   PrepareResources();
+   SetStyle();
+   ImGui::GetStyle().ScaleAllSizes(uiScale_);
+
+   PrepareResources(uiScale_, fbScale);
    PreparePipeline();
 
    auto* window = parent_.GetWindow().GetWindowHandle();
@@ -438,8 +450,8 @@ EditorGUI::UpdateUI()
 
    windowSize_ = {io.DisplaySize.x, io.DisplaySize.y};
 
-   windowWidth_ = windowSize_.x / 7;
-   toolsWindowHeight_ = std::max(windowSize_.y / 14.0f, 96.0f);
+   windowWidth_ = std::max(windowSize_.x / 7.0f, 260.0f * uiScale_);
+   toolsWindowHeight_ = std::max(windowSize_.y / 14.0f, 96.0f * uiScale_);
    levelWindowHeight_ = windowSize_.y - toolsWindowHeight_;
    gameObjectWindowHeight_ = windowSize_.y;
 

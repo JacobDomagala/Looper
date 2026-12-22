@@ -13,7 +13,9 @@ struct Event
       MOUSE_BUTTON,
       MOUSE_CURSOR,
       MOUSE_SCROLL,
-      WINDOW_FOCUS
+      WINDOW_FOCUS,
+      WINDOW_RESIZE,
+      FRAMEBUFFER_RESIZE
    };
 
    explicit Event(EventType t) : type_(t)
@@ -86,6 +88,28 @@ struct WindowFocusEvent : public Event
    }
 
    int focus_;
+};
+
+struct WindowResizeEvent : public Event
+{
+   WindowResizeEvent(int32_t width, int32_t height)
+      : Event(EventType::WINDOW_RESIZE), width_(width), height_(height)
+   {
+   }
+
+   int32_t width_;
+   int32_t height_;
+};
+
+struct FramebufferResizeEvent : public Event
+{
+   FramebufferResizeEvent(int32_t width, int32_t height)
+      : Event(EventType::FRAMEBUFFER_RESIZE), width_(width), height_(height)
+   {
+   }
+
+   int32_t width_;
+   int32_t height_;
 };
 
 } // namespace looper

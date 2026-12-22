@@ -38,12 +38,14 @@ EditorGUI::RenderCreateNewLevelWindow()
    static std::string currentSize = "Small";
    static glm::ivec2 size = sizes[currentSize];
 
-   ImGui::SetNextWindowPos({halfSize.x - 160, halfSize.y - 60});
-   ImGui::SetNextWindowSize({300, 180});
+   const float modalW = 300.0f * uiScale_;
+   const float modalH = 180.0f * uiScale_;
+   ImGui::SetNextWindowPos({halfSize.x - (modalW / 2.0f), halfSize.y - (modalH / 2.0f)});
+   ImGui::SetNextWindowSize({modalW, modalH});
    ImGui::Begin("Create New", nullptr, ImGuiWindowFlags_NoResize);
 
    ImGui::Text("Size:");
-   BlankLine(ImVec2(2.0f, 0.0f));
+   BlankLine(ImVec2(2.0f * uiScale_, 0.0f));
    ImGui::SameLine();
    ImGui::SetNextItemWidth(ImGui::GetWindowWidth() * 0.6f);
 
@@ -62,28 +64,28 @@ EditorGUI::RenderCreateNewLevelWindow()
       ImGui::EndCombo();
    }
 
-   ImGui::Dummy(ImVec2(0.0f, 5.0f));
+   ImGui::Dummy(ImVec2(0.0f, 5.0f * uiScale_));
 
    ImGui::Text("Name:");
-   ImGui::Dummy(ImVec2(2.0f, 0.0f));
+   ImGui::Dummy(ImVec2(2.0f * uiScale_, 0.0f));
    ImGui::SameLine();
    ImGui::SetNextItemWidth(ImGui::GetWindowWidth() * 0.6f);
 
    ImGui::InputText("##Name", name.data(), name.capacity() + 1);
 
-   ImGui::Dummy(ImVec2(0.0f, 5.0f));
+   ImGui::Dummy(ImVec2(0.0f, 5.0f * uiScale_));
    ImGui::Dummy(ImVec2(ImGui::GetWindowWidth() / 10.0f, 0.0f));
    ImGui::SameLine();
    // ImGui::SetCursorPosX((ImGui::GetWindowWidth() - 300) / 2);
-   if (ImGui::Button("Create", {ImGui::GetWindowWidth() / 3.0f, 35}))
+   if (ImGui::Button("Create", {ImGui::GetWindowWidth() / 3.0f, 35.0f * uiScale_}))
    {
       parent_.CreateLevel(name, size);
       createPushed_ = false;
    }
    ImGui::SameLine();
-   ImGui::Dummy(ImVec2(2.0f, 0.0f));
+   ImGui::Dummy(ImVec2(2.0f * uiScale_, 0.0f));
    ImGui::SameLine();
-   if (ImGui::Button("Cancel", {ImGui::GetWindowWidth() / 3.0f, 35}))
+   if (ImGui::Button("Cancel", {ImGui::GetWindowWidth() / 3.0f, 35.0f * uiScale_}))
    {
       createPushed_ = false;
    }
@@ -95,28 +97,30 @@ void
 EditorGUI::RenderExitWindow()
 {
    const auto halfSize = windowSize_ / 2.0f;
+   const float modalW = 240.0f * uiScale_;
+   const float modalH = 120.0f * uiScale_;
 
-   ImGui::SetNextWindowPos({halfSize.x - 160, halfSize.y - 60});
-   ImGui::SetNextWindowSize({240, 120});
+   ImGui::SetNextWindowPos({halfSize.x - (modalW / 2.0f), halfSize.y - (modalH / 2.0f)});
+   ImGui::SetNextWindowSize({modalW, modalH});
    ImGui::Begin("Exit", nullptr, ImGuiWindowFlags_NoResize);
 
    ImGui::SetNextItemWidth(ImGui::GetWindowWidth() * 0.6f);
 
    ImGui::Text("Do you want to exit?");
-   ImGui::Dummy(ImVec2(2.0f, 0.0f));
+   ImGui::Dummy(ImVec2(2.0f * uiScale_, 0.0f));
 
-   ImGui::Dummy(ImVec2(0.0f, 5.0f));
+   ImGui::Dummy(ImVec2(0.0f, 5.0f * uiScale_));
    ImGui::Dummy(ImVec2(ImGui::GetWindowWidth() / 10.0f, 0.0f));
    ImGui::SameLine();
    // ImGui::SetCursorPosX((ImGui::GetWindowWidth() - 300) / 2);
-   if (ImGui::Button("Exit", {ImGui::GetWindowWidth() / 3.0f, 35}))
+   if (ImGui::Button("Exit", {ImGui::GetWindowWidth() / 3.0f, 35.0f * uiScale_}))
    {
       parent_.Shutdown();
    }
    ImGui::SameLine();
-   ImGui::Dummy(ImVec2(2.0f, 0.0f));
+   ImGui::Dummy(ImVec2(2.0f * uiScale_, 0.0f));
    ImGui::SameLine();
-   if (ImGui::Button("Cancel", {ImGui::GetWindowWidth() / 3.0f, 35}))
+   if (ImGui::Button("Cancel", {ImGui::GetWindowWidth() / 3.0f, 35.0f * uiScale_}))
    {
       exitPushed_ = false;
    }
@@ -464,7 +468,7 @@ EditorGUI::RenderLevelMenu() // NOLINT
       });
 
 
-      ImGui::BeginChild("Loaded Objects", {0, 200}, true);
+      ImGui::BeginChild("Loaded Objects", {0, 200.0f * uiScale_}, true);
 
       auto const DisplayObject = [this](const auto& object) {
          const auto infoIt = objectsInfo_.find(object.GetID());

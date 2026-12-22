@@ -1,0 +1,27 @@
+{
+  "Display": {
+    "Mode": "Borderless",
+    "Resolution": "Native",
+    "Monitor": 0,
+    "RefreshRate": "Native",
+    "Resizable": true,
+    "UIScale": "Auto",
+    "ViewHeight": 1080
+  },
+  "Editor": {
+    "Display": {
+      "Mode": "Windowed"
+    }
+  },
+  "Game": {
+    "Display": {},
+    "Level": "RelayMarket.dgl"
+  },
+  "Lighting": {
+    "MaxResolution": 2560
+  },
+  "Simulation": {
+    "TargetFPS": 144,
+    "RewindFrames": 500
+  }
+}

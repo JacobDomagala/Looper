@@ -59,7 +59,7 @@ EditorGUI::RenderSelectedObjectsMenu()
    ImGui::Begin("Selected Objects");
    ImGui::SetNextItemOpen(true);
 
-   ImGui::BeginChild("Selected Objects", {0, 200}, true);
+   ImGui::BeginChild("Selected Objects", {0, 200.0f * uiScale_}, true);
 
    const auto& gameObjects = parent_.GetSelectedObjects();
 
@@ -695,7 +695,7 @@ EditorGUI::RenderGameObjectContent()
          static_cast< ImTextureID >(GetDescriptor(gameObject.GetSprite().GetTexture()->GetID(),
                                                   renderer::EditorData::descriptorPool_,
                                                   renderer::EditorData::descriptorSetLayout_)),
-         {glm::min(sectionSize.x, 128.0f), glm::min(sectionSize.x, 128.0f)},
+         {glm::min(sectionSize.x, 128.0f * uiScale_), glm::min(sectionSize.x, 128.0f * uiScale_)},
          ImVec2(uvRect.x, uvRect.y), ImVec2(uvRect.z, uvRect.w));
 
       if (ImGui::BeginTable("TextureInfoTable", 3))
@@ -860,7 +860,7 @@ EditorGUI::RenderGameObjectContent()
 
          auto& animationPoints = animatable.GetAnimationKeypoints();
          auto newNodePosition = enemyGameObject.GetPosition();
-         ImGui::BeginChild("Animation Points", {0, 120}, true);
+         ImGui::BeginChild("Animation Points", {0, 120.0f * uiScale_}, true);
          if (ImGui::BeginTable("AnimationPointTable", 2))
          {
             auto const contentWidth = ImGui::GetContentRegionAvail().x;
