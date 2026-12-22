@@ -1,4 +1,5 @@
 #include "radiance_cascades.hpp"
+#include "core/config.hpp"
 
 #include "command.hpp"
 #include "pipeline_builder.hpp"
@@ -298,7 +299,8 @@ RadianceCascades::CreateSet(const Image& scene, const Image& input, const Image&
 void
 RadianceCascades::Create(const RenderData& renderData)
 {
-   layout_ = GetCascadeLayout(renderData.swapChainExtent.width, renderData.swapChainExtent.height);
+   layout_ = GetCascadeLayout(renderData.swapChainExtent.width, renderData.swapChainExtent.height,
+                              GetConfig().lighting.maxResolution);
    for (const auto format : {RADIANCE_FORMAT, HEIGHT_FORMAT, SEED_FORMAT, SDF_FORMAT})
    {
       VkFormatProperties properties = {};
