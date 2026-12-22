@@ -20,11 +20,9 @@ Open any `.dgl` level from `assets/levels/` in the editor (keep companion `.edit
 
 | Level | Description |
 | --- | --- |
-| `RadianceDemo.dgl` | Focused showcase of 2D Radiance Cascades lighting, colored emitters, and shadow-casting walls. |
 | [RelayMarket.dgl](assets/levels/RelayMarket.md) | Night market plaza with environment art, normal/height maps, and animated characters. |
 | [RelayLastMile.dgl](assets/levels/RelayLastMile.md) | Outdoor fountain plaza, night market, repair sheds, and freight yards leading to bay 03. |
 | [RelayColdStorage.dgl](assets/levels/RelayColdStorage.md) | Multi-route indoor facility beyond bay 03 (receiving annex, sorting hall, cold chain, and clean room). |
-| [RelayDistrictBenchmark.dgl](assets/levels/RelayDistrictBenchmark.md) | Large 21,404-object benchmark map for stress-testing rendering and lighting performance. |
 
 ## Requirements
 - C++20 compatible compiler (e.g. GCC, Clang, MSVC)
