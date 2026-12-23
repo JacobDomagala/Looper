@@ -230,7 +230,8 @@ CombatSystem::Initialize(bool createSprites)
             : std::string("white.png");
       slot.sprite.SetSpriteTextured(glm::vec2(0.0f, 0.0f),
                                     glm::vec2(BLOOD_POOL_BASE_SIZE, BLOOD_POOL_BASE_SIZE),
-                                    textureName, 2U);
+                                    textureName,
+                                    static_cast< uint32_t >(FALLEN_ACTOR_RENDER_LAYER));
       if (bloodPoolSet_ != nullptr)
       {
          ApplyOptionalMapsToSprite(slot.sprite, *bloodPoolSet_);

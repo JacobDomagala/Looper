@@ -191,6 +191,15 @@ Player::Hit(int32_t dmg)
          currentWeapon_->CancelReload();
       }
 
+      auto lightingMat = sprite_.GetLightingMaterial();
+      if (lightingMat.opacity > 0.0f)
+      {
+         standingLightingOpacity_ = lightingMat.opacity;
+         lightingMat.opacity = 0.0f;
+         sprite_.SetLightingMaterial(lightingMat);
+      }
+      sprite_.ChangeRenderLayer(FALLEN_ACTOR_RENDER_LAYER, true);
+
       const float worldFacing = currentState_.viewAngle_ + GetForwardAngleOffset();
       const auto deathChar = ResolveDeathAnimationCharacter(
          ResolveBaseCharacterName(),
@@ -233,6 +242,10 @@ Player::Respawn()
 
    sprite_.SetInitialPosition(spawnPosition_);
    sprite_.SetColor({1.0f, 1.0f, 1.0f, 1.0f});
+   auto lightingMat = sprite_.GetLightingMaterial();
+   lightingMat.opacity = standingLightingOpacity_;
+   sprite_.SetLightingMaterial(lightingMat);
+   sprite_.ChangeRenderLayer(STANDING_ACTOR_RENDER_LAYER, true);
    EquipArmedAnimation();
    SyncCollision();
 }
@@ -307,6 +320,12 @@ Player::UpdateInternal(bool isReverse)
                ? static_cast< size_t >(currentState_.currentWeaponIdx_)
                : 0U;
          currentWeapon_ = weapons_.at(safeIdx).get();
+         const int32_t expectedLayer =
+            IsAlive() ? STANDING_ACTOR_RENDER_LAYER : FALLEN_ACTOR_RENDER_LAYER;
+         if (sprite_.GetRenderInfo().layer != expectedLayer)
+         {
+            sprite_.ChangeRenderLayer(expectedLayer, true);
+         }
       }
       return;
    }

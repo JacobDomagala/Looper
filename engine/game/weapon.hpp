@@ -14,6 +14,9 @@ inline constexpr const char* AFTERMATH_ANIMATION_SHEET = "Relay/Animation/Afterm
 inline constexpr const char* BLOOD_ANIMATION_SHEET = "Relay/Animation/Blood/sequences.json";
 inline constexpr const char* PICKUP_ANIMATION_SHEET = "Relay/Animation/Pickups/sequences.json";
 
+inline constexpr int32_t STANDING_ACTOR_RENDER_LAYER = 1;
+inline constexpr int32_t FALLEN_ACTOR_RENDER_LAYER = 6;
+
 enum class WeaponType : uint8_t
 {
    NONE = 0,

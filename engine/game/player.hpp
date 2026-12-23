@@ -159,6 +159,7 @@ class Player : public GameObject
    Weapon* currentWeapon_ = nullptr;
 
    glm::vec2 spawnPosition_ = {};
+   float standingLightingOpacity_ = 0.45f;
 
    // player's max health
    int32_t maxHP_ = 100;

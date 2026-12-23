@@ -327,6 +327,14 @@ Enemy::Hit(int32_t dmg)
       currentState_.action_ = ACTION::DEAD;
       weapon_.CancelReload();
 
+      auto lightingMat = sprite_.GetLightingMaterial();
+      if (lightingMat.opacity > 0.0f)
+      {
+         lightingMat.opacity = 0.0f;
+         sprite_.SetLightingMaterial(lightingMat);
+      }
+      sprite_.ChangeRenderLayer(FALLEN_ACTOR_RENDER_LAYER, true);
+
       const float worldFacing = sprite_.GetRotation() + GetForwardAngleOffset();
       const auto deathChar =
          ResolveDeathAnimationCharacter(ResolveBaseCharacterName(), weapon_.GetType());
@@ -538,6 +546,12 @@ Enemy::UpdateInternal(bool isReverse)
       {
          currentState_ = enemyStatesQueue_.GetLastState();
          weapon_.SetState(currentState_.weaponState_);
+         const int32_t expectedLayer =
+            IsAlive() ? STANDING_ACTOR_RENDER_LAYER : FALLEN_ACTOR_RENDER_LAYER;
+         if (sprite_.GetRenderInfo().layer != expectedLayer)
+         {
+            sprite_.ChangeRenderLayer(expectedLayer, true);
+         }
       }
       Animatable::UpdateAnimation(true);
       return;

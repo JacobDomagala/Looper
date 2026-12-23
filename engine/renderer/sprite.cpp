@@ -10,6 +10,7 @@
 #include <cmath>
 #include <filesystem>
 #include <glm/gtx/transform.hpp>
+#include <utility>
 
 namespace looper::renderer {
 
@@ -132,8 +133,14 @@ Sprite::ComputeModelMat() const
 }
 
 void
-Sprite::ChangeRenderLayer(int32_t newLayer)
+Sprite::ChangeRenderLayer(int32_t newLayer, bool deferBufferUpload)
 {
+   if (!hasVertices_ || newLayer < 0 || std::cmp_greater_equal(newLayer, NUM_LAYERS)
+       || renderInfo_.layer == newLayer)
+   {
+      return;
+   }
+
    renderer::MeshDeleted(renderInfo_);
 
    for (auto& vertex : vertices_)
@@ -149,8 +156,11 @@ Sprite::ChangeRenderLayer(int32_t newLayer)
                             currentState_.lightTime_);
    changed_ = true;
 
-   SetupVertexBuffer(oldLayer);
-   SetupVertexBuffer(newLayer);
+   if (!deferBufferUpload)
+   {
+      SetupVertexBuffer(oldLayer);
+      SetupVertexBuffer(newLayer);
+   }
 }
 
 void
