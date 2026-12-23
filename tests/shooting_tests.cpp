@@ -1,0 +1,373 @@
+#include "game/combat.hpp"
+#include "game/level.hpp"
+#include "game/sprite_animation.hpp"
+#include "game/weapon.hpp"
+
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <numbers>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+using namespace looper;
+
+namespace {
+
+void
+Require(bool condition, const char* message)
+{
+   if (!condition)
+   {
+      throw std::runtime_error(message);
+   }
+}
+
+void
+TestWeaponSpecsAndLifecycle()
+{
+   const auto& kestrelSpec = GetWeaponSpec(WeaponType::KESTREL);
+   const auto& mastiffSpec = GetWeaponSpec(WeaponType::MASTIFF);
+
+   Require(kestrelSpec.name == "Kestrel", "Kestrel name must be Kestrel");
+   Require(kestrelSpec.fireMode == FireMode::SEMI_AUTO, "Kestrel must be semi-auto");
+   Require(kestrelSpec.magazineSize == 12, "Kestrel magazine must hold 12 rounds");
+   Require(std::abs(kestrelSpec.fireInterval - 0.25f) < 1e-4f, "Kestrel fire interval must be 0.25s");
+   Require(std::abs(kestrelSpec.reloadTime - 1.20f) < 1e-4f, "Kestrel reload time must be 1.20s");
+
+   Require(mastiffSpec.name == "Mastiff", "Mastiff name must be Mastiff");
+   Require(mastiffSpec.fireMode == FireMode::AUTOMATIC, "Mastiff must be automatic");
+   Require(mastiffSpec.magazineSize == 24, "Mastiff magazine must hold 24 rounds");
+   Require(std::abs(mastiffSpec.reloadTime - 1.50f) < 1e-4f, "Mastiff reload time must be 1.50s");
+   Require(mastiffSpec.range > kestrelSpec.range, "Mastiff must outrange Kestrel");
+
+   Require(WeaponTypeFromName("Kestrel") == WeaponType::KESTREL, "Must parse Kestrel");
+   Require(WeaponTypeFromName("glock") == WeaponType::KESTREL, "Must map legacy glock to Kestrel");
+   Require(WeaponTypeFromName("Mastiff") == WeaponType::MASTIFF, "Must parse Mastiff");
+   Require(WeaponTypeFromName("sniper rifle") == WeaponType::MASTIFF,
+           "Must map legacy sniper rifle to Mastiff");
+   Require(WeaponTypeFromName("banana") == WeaponType::NONE, "Unknown weapon must return NONE");
+
+   Kestrel pistol;
+   Require(pistol.CanFire(), "Fresh Kestrel must be ready to fire");
+   Require(pistol.TryFire() == ShotAttemptResult::FIRED, "First Kestrel shot must succeed");
+   Require(pistol.GetAmmoInMag() == 11, "Ammo must decrement after firing");
+   Require(pistol.TryFire() == ShotAttemptResult::ON_COOLDOWN,
+           "Immediate follow-up shot must be blocked by cooldown");
+
+   // Advance past cooldown and empty magazine.
+   for (int i = 0; i < 11; ++i)
+   {
+      Require(!pistol.Update(0.30f), "Cooldown tick must not report reload completion");
+      Require(pistol.TryFire() == ShotAttemptResult::FIRED, "Remaining rounds must fire cleanly");
+   }
+   Require(pistol.GetAmmoInMag() == 0, "Magazine must be empty");
+   Require(!pistol.Update(0.30f), "Non-reloading update must return false");
+   Require(pistol.TryFire() == ShotAttemptResult::EMPTY_MAGAZINE,
+           "Firing empty magazine must return EMPTY_MAGAZINE");
+
+   const WeaponState savedEmptyState = pistol.GetState();
+
+   Require(pistol.StartReload(), "Reload must start on empty magazine");
+   Require(pistol.IsReloading(), "Weapon must report reloading");
+   Require(pistol.TryFire() == ShotAttemptResult::RELOADING, "Cannot fire while reloading");
+   Require(!pistol.Update(0.60f), "Halfway reload must not finish");
+   Require(pistol.IsReloading(), "Must still be reloading halfway through");
+   Require(pistol.Update(0.65f), "Completing reload duration must return true");
+   Require(!pistol.IsReloading(), "Must no longer be reloading after completion");
+   Require(pistol.GetAmmoInMag() == 12, "Magazine must refill after reload");
+   Require(!pistol.StartReload(), "Full magazine must refuse reload");
+
+   // Cancel reload test.
+   Require(pistol.TryFire() == ShotAttemptResult::FIRED, "Shot after reload must succeed");
+   Require(pistol.StartReload(), "Partial magazine must allow reload");
+   pistol.CancelReload();
+   Require(!pistol.IsReloading(), "CancelReload must clear reloading flag");
+   Require(pistol.GetAmmoInMag() == 11, "CancelReload must not refill ammo");
+
+   // State save/restore (rewind) test.
+   pistol.SetState(savedEmptyState);
+   Require(pistol.GetAmmoInMag() == 0 && !pistol.IsReloading(),
+           "SetState must restore exact saved WeaponState for rewind");
+}
+
+void
+TestArmedAndDeathAnimationResolvers()
+{
+   SpriteAnimationLibrary::Clear();
+
+   Require(StripWeaponOrStateSuffix("RunnerKestrel") == "Runner", "Strip Kestrel suffix");
+   Require(StripWeaponOrStateSuffix("RunnerMastiffDeath") == "Runner", "Strip MastiffDeath suffix");
+   Require(StripWeaponOrStateSuffix("CourierFallen") == "Courier", "Strip Fallen suffix");
+   Require(StripWeaponOrStateSuffix("RobotHoundDestruction") == "RobotHound",
+           "Strip Destruction suffix");
+   Require(StripWeaponOrStateSuffix("DeliveryDroneWreck") == "DeliveryDrone", "Strip Wreck suffix");
+
+   for (const auto* actor :
+        {"Runner", "Courier", "Mechanic", "Hacker", "Chef", "Commuter", "Medic"})
+   {
+      const auto kestrelChar = ResolveArmedAnimationCharacter(actor, WeaponType::KESTREL);
+      const auto mastiffChar = ResolveArmedAnimationCharacter(actor, WeaponType::MASTIFF);
+      Require(kestrelChar == std::string(actor) + "Kestrel",
+              "Armed Kestrel character must resolve for every Relay human");
+      Require(mastiffChar == std::string(actor) + "Mastiff",
+              "Armed Mastiff character must resolve for every Relay human");
+
+      const auto* kestrelSet =
+         SpriteAnimationLibrary::GetAnimationSet(ARMED_ANIMATION_SHEET, kestrelChar);
+      const auto* mastiffSet =
+         SpriteAnimationLibrary::GetAnimationSet(ARMED_ANIMATION_SHEET, mastiffChar);
+      Require(kestrelSet != nullptr && mastiffSet != nullptr, "Armed sets must load");
+
+      const auto* kestrelShoot = kestrelSet->GetClip("Shoot");
+      const auto* kestrelReload = kestrelSet->GetClip("Reload");
+      const auto* mastiffShoot = mastiffSet->GetClip("Shoot");
+      const auto* mastiffReload = mastiffSet->GetClip("Reload");
+      Require(kestrelShoot != nullptr && kestrelShoot->frameCount == 6U && !kestrelShoot->loop,
+              "Kestrel Shoot clip must be 6 non-looping frames");
+      Require(kestrelReload != nullptr && kestrelReload->frameCount == 18U && !kestrelReload->loop,
+              "Kestrel Reload clip must be 18 non-looping frames");
+      Require(mastiffShoot != nullptr && mastiffShoot->frameCount == 6U && !mastiffShoot->loop,
+              "Mastiff Shoot clip must be 6 non-looping frames");
+      Require(mastiffReload != nullptr && mastiffReload->frameCount == 18U && !mastiffReload->loop,
+              "Mastiff Reload clip must be 18 non-looping frames");
+
+      Require(ResolveDeathAnimationCharacter(actor, WeaponType::KESTREL)
+                 == std::string(actor) + "KestrelDeath",
+              "Armed Kestrel death animation must resolve");
+      Require(ResolveDeathAnimationCharacter(actor, WeaponType::MASTIFF)
+                 == std::string(actor) + "MastiffDeath",
+              "Armed Mastiff death animation must resolve");
+      Require(ResolveDeathAnimationCharacter(actor, WeaponType::NONE)
+                 == std::string(actor) + "Death",
+              "Unarmed death animation must resolve");
+      Require(ResolveFallenAnimationCharacter(actor) == std::string(actor) + "Fallen",
+              "Fallen aftermath sprite must resolve");
+      Require(!IsMechanicalCharacter(actor), "Human actor must not be mechanical");
+   }
+
+   Require(ResolveArmedAnimationCharacter("RobotHound", WeaponType::KESTREL).empty(),
+           "RobotHound must not have armed human sprite");
+   Require(DefaultEnemyWeaponForCharacter("RobotHound") == WeaponType::NONE,
+           "RobotHound default weapon must be NONE");
+   Require(DefaultEnemyWeaponForCharacter("Courier") == WeaponType::KESTREL,
+           "Courier default weapon must be KESTREL");
+   Require(DefaultEnemyWeaponForCharacter("Mechanic") == WeaponType::MASTIFF,
+           "Mechanic default weapon must be MASTIFF");
+   Require(DefaultEnemyWeaponForCharacter("Hacker") == WeaponType::MASTIFF,
+           "Hacker default weapon must be MASTIFF");
+   Require(ResolveDeathAnimationCharacter("RobotHound", WeaponType::NONE) == "RobotHoundDestruction",
+           "RobotHound destruction animation must resolve");
+   Require(ResolveDeathAnimationCharacter("DeliveryDrone", WeaponType::NONE)
+              == "DeliveryDroneDestruction",
+           "DeliveryDrone destruction animation must resolve");
+   Require(ResolveFallenAnimationCharacter("RobotHound") == "RobotHoundWreck",
+           "RobotHound wreck aftermath must resolve");
+   Require(IsMechanicalCharacter("RobotHound") && IsMechanicalCharacter("DeliveryDrone"),
+           "RobotHound and DeliveryDrone must be mechanical");
+
+   Require(SpriteAnimationLibrary::GetAnimationSet(BLOOD_ANIMATION_SHEET, "BloodBurst") != nullptr,
+           "BloodBurst animation set must load");
+   Require(SpriteAnimationLibrary::GetAnimationSet(BLOOD_ANIMATION_SHEET, "BloodPool") != nullptr,
+           "BloodPool animation set must load");
+   Require(SpriteAnimationLibrary::GetAnimationSet(PICKUP_ANIMATION_SHEET, "Kestrel") != nullptr,
+           "Kestrel pickup animation set must load");
+   Require(SpriteAnimationLibrary::GetAnimationSet(PICKUP_ANIMATION_SHEET, "Mastiff") != nullptr,
+           "Mastiff pickup animation set must load");
+}
+
+void
+TestRuntimeAnimationSetSwitchAndRewind()
+{
+   SpriteAnimator animator;
+   const SpriteAnimationConfig baseCfg = {
+      .enabled = true,
+      .sheetPath = "Relay/Animation/sequences.json",
+      .character = "Runner",
+      .clip = "Idle",
+      .speed = 1.0f,
+      .playing = true,
+   };
+   Require(animator.Configure(baseCfg), "Base Runner animator must configure");
+   Require(animator.GetAnimationSet()->characterName == "Runner", "Initial set must be Runner");
+
+   // Frame 0: base Runner Idle.
+   animator.SaveState();
+   animator.Step(time::milliseconds(100));
+
+   // Frame 1: switch to RunnerKestrel Shoot.
+   animator.SaveState();
+   Require(animator.SwitchAnimationSet(ARMED_ANIMATION_SHEET, "RunnerKestrel", "Shoot", true),
+           "Must switch to RunnerKestrel Shoot");
+   Require(animator.GetAnimationSet()->characterName == "RunnerKestrel",
+           "Active set must be RunnerKestrel");
+   Require(animator.GetCurrentClip()->name == "Shoot", "Active clip must be Shoot");
+   Require(std::abs(animator.GetSizeMultiplier() - 2.925f) < 1e-4f,
+           "Armed sizeMultiplier must be 2.925");
+   Require(std::abs(animator.GetForwardAngleOffset()) < 1e-4f,
+           "RunnerKestrel forward offset must be east (0)");
+   Require(animator.GetConfig().character == "Runner",
+           "Runtime switch must not overwrite serialized base config");
+   animator.Step(time::milliseconds(100));
+
+   // Frame 2: switch to RunnerMastiff Reload.
+   animator.SaveState();
+   Require(animator.SwitchAnimationSet(ARMED_ANIMATION_SHEET, "RunnerMastiff", "Reload", true),
+           "Must switch to RunnerMastiff Reload");
+   Require(animator.GetAnimationSet()->characterName == "RunnerMastiff",
+           "Active set must be RunnerMastiff");
+   Require(animator.GetCurrentClip()->name == "Reload", "Active clip must be Reload");
+   animator.Step(time::milliseconds(200));
+
+   // Frame 3: switch to RunnerMastiffDeath Death.
+   animator.SaveState();
+   Require(animator.SwitchAnimationSet(COLLAPSE_ANIMATION_SHEET, "RunnerMastiffDeath", "Death", true),
+           "Must switch to RunnerMastiffDeath");
+   Require(animator.GetAnimationSet()->characterName == "RunnerMastiffDeath",
+           "Active set must be RunnerMastiffDeath");
+   Require(std::abs(animator.GetForwardAngleOffset() - (std::numbers::pi_v< float > * 0.5f)) < 1e-4f,
+           "RunnerMastiffDeath forward offset must be north (+pi/2)");
+   animator.Step(time::milliseconds(200));
+
+   // Rewind Frame 3 -> back to RunnerMastiff Reload.
+   animator.RestoreState();
+   Require(animator.GetAnimationSet()->characterName == "RunnerMastiff",
+           "Rewind 1 must restore RunnerMastiff");
+   Require(animator.GetCurrentClip()->name == "Reload", "Rewind 1 must restore Reload clip");
+
+   // Rewind Frame 2 -> back to RunnerKestrel Shoot.
+   animator.RestoreState();
+   Require(animator.GetAnimationSet()->characterName == "RunnerKestrel",
+           "Rewind 2 must restore RunnerKestrel");
+   Require(animator.GetCurrentClip()->name == "Shoot", "Rewind 2 must restore Shoot clip");
+
+   // Rewind Frame 1 -> back to base Runner Idle.
+   animator.RestoreState();
+   Require(animator.GetAnimationSet()->characterName == "Runner",
+           "Rewind 3 must restore base Runner");
+   Require(animator.GetCurrentClip()->name == "Idle", "Rewind 3 must restore Idle clip");
+}
+
+void
+TestBallisticsGeometry()
+{
+   // Direct center hit from x=0 to x=100 against circle at (50, 0) radius 10 -> hits at x=40 (t=0.4).
+   const auto direct = IntersectSegmentCircle({0.0f, 0.0f}, {100.0f, 0.0f}, {50.0f, 0.0f}, 10.0f);
+   Require(direct.hit, "Segment passing through circle center must hit");
+   Require(std::abs(direct.t - 0.4f) < 1e-4f, "Entry t must be 0.4");
+   Require(std::abs(direct.point.x - 40.0f) < 1e-3f && std::abs(direct.point.y) < 1e-3f,
+           "Hit point must be (40, 0)");
+
+   // Miss above circle.
+   const auto miss = IntersectSegmentCircle({0.0f, 20.0f}, {100.0f, 20.0f}, {50.0f, 0.0f}, 10.0f);
+   Require(!miss.hit, "Segment outside radius must miss");
+
+   // Circle behind segment start.
+   const auto behind = IntersectSegmentCircle({0.0f, 0.0f}, {100.0f, 0.0f}, {-50.0f, 0.0f}, 10.0f);
+   Require(!behind.hit, "Circle behind segment start must miss");
+
+   // Segment stops before circle.
+   const auto shortSeg = IntersectSegmentCircle({0.0f, 0.0f}, {30.0f, 0.0f}, {50.0f, 0.0f}, 10.0f);
+   Require(!shortSeg.hit, "Short segment stopping before circle must miss");
+
+   // Start inside circle.
+   const auto inside = IntersectSegmentCircle({52.0f, 0.0f}, {100.0f, 0.0f}, {50.0f, 0.0f}, 10.0f);
+   Require(inside.hit && inside.t == 0.0f, "Segment starting inside circle must hit at t=0");
+
+   // Spread rotation: +90 deg turns east (1,0) into north (0,1).
+   const auto rotated =
+      ApplySpreadToDirection({1.0f, 0.0f}, std::numbers::pi_v< float > * 0.5f);
+   Require(std::abs(rotated.x) < 1e-4f && std::abs(rotated.y - 1.0f) < 1e-4f,
+           "ApplySpreadToDirection(+pi/2) must rotate east to north");
+
+   // Muzzle offset: Mastiff barrel extends further than Kestrel.
+   const auto kestrelMuzzle = ComputeMuzzleWorldPosition({100.0f, 100.0f}, {1.0f, 0.0f},
+                                                         {120.0f, 120.0f},
+                                                         GetWeaponSpec(WeaponType::KESTREL));
+   const auto mastiffMuzzle = ComputeMuzzleWorldPosition({100.0f, 100.0f}, {1.0f, 0.0f},
+                                                         {120.0f, 120.0f},
+                                                         GetWeaponSpec(WeaponType::MASTIFF));
+   Require(kestrelMuzzle.x > 100.0f && mastiffMuzzle.x > kestrelMuzzle.x,
+           "Mastiff muzzle must sit further forward than Kestrel muzzle");
+}
+
+void
+TestCombatSystemHeadlessAndRewind()
+{
+   Level level;
+   auto& combat = level.GetCombatSystem();
+   combat.Initialize(false);
+   Require(combat.IsInitialized(), "CombatSystem must initialize in headless mode");
+
+   std::vector< CombatEvent > received;
+   combat.AddEventListener([&received](const CombatEvent& event) { received.push_back(event); });
+
+   // Level has default size (0,0), so any point outside is treated as blocked boundary (wall hit!).
+   // Verify barrel-blocked wall hit triggers SHOT_FIRED + HIT_WALL + spark + muzzle light.
+   combat.SpawnProjectile(level, {
+                                    .shooterCenter = {100.0f, 100.0f},
+                                    .muzzlePosition = {180.0f, 100.0f},
+                                    .direction = {1.0f, 0.0f},
+                                    .weaponType = WeaponType::KESTREL,
+                                    .ownerId = 42,
+                                    .ownerType = ObjectType::PLAYER,
+                                 });
+   Require(combat.GetActiveProjectileCount() == 0U,
+           "Projectile immediately blocked by boundary must not remain airborne");
+   Require(combat.GetActiveMuzzleLightCount() == 1U, "Shot must spawn muzzle flash light");
+   Require(combat.GetActiveImpactEffectCount() == 1U, "Wall hit must spawn spark effect");
+   Require(received.size() == 2U && received.at(0).type == CombatEventType::SHOT_FIRED
+              && received.at(1).type == CombatEventType::HIT_WALL,
+           "Barrel wall hit must emit SHOT_FIRED followed by HIT_WALL");
+
+   // Advance time until muzzle light and wall spark expire.
+   for (int step = 0; step < 12; ++step)
+   {
+      combat.Update(level, time::milliseconds(10), false);
+   }
+   Require(combat.GetActiveMuzzleLightCount() == 0U, "Muzzle light must decay after 65ms");
+   Require(combat.GetActiveImpactEffectCount() == 0U, "Wall spark must decay after 85ms");
+
+   // Rewind time 12 steps -> muzzle light and spark must come back to life!
+   for (int step = 0; step < 12; ++step)
+   {
+      combat.Update(level, time::milliseconds(10), true);
+   }
+   Require(combat.GetActiveMuzzleLightCount() == 1U,
+           "Rewinding must restore active muzzle flash light");
+   Require(combat.GetActiveImpactEffectCount() == 1U, "Rewinding must restore active wall spark");
+
+   // Verify blood impact and blood pool lifecycle + rewind.
+   combat.SpawnBloodImpact({50.0f, 50.0f}, {1.0f, 0.0f}, false);
+   combat.SpawnBloodPool({50.0f, 50.0f}, false);
+   Require(combat.GetActiveBloodPoolCount() == 1U, "Blood pool must activate");
+   combat.Update(level, time::milliseconds(16), false);
+   combat.Update(level, time::milliseconds(16), true);
+   Require(combat.GetActiveBloodPoolCount() == 1U, "Blood pool must persist across single rewind");
+
+   combat.Shutdown();
+   Require(!combat.IsInitialized(), "Shutdown must mark CombatSystem uninitialized");
+}
+
+} // namespace
+
+int
+main()
+{
+   try
+   {
+      TestWeaponSpecsAndLifecycle();
+      TestArmedAndDeathAnimationResolvers();
+      TestRuntimeAnimationSetSwitchAndRewind();
+      TestBallisticsGeometry();
+      TestCombatSystemHeadlessAndRewind();
+      std::cout << "Weapon specs, armed/death sprites, ballistics, and combat rewind tests passed\n";
+      return EXIT_SUCCESS;
+   }
+   catch (const std::exception& error)
+   {
+      std::cerr << "shooting_tests failed: " << error.what() << "\n";
+      return EXIT_FAILURE;
+   }
+}

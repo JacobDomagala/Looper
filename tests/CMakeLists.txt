@@ -60,4 +60,9 @@ target_compile_features(selection_picker_tests PRIVATE cxx_std_20)
 target_link_libraries(selection_picker_tests PRIVATE Engine)
 add_test(NAME selection_picker_layer_cycling COMMAND selection_picker_tests)
 
+add_executable(shooting_tests shooting_tests.cpp)
+target_compile_features(shooting_tests PRIVATE cxx_std_20)
+target_link_libraries(shooting_tests PRIVATE Engine)
+add_test(NAME shooting_weapons_and_combat COMMAND shooting_tests)
+
 add_test(NAME relay_asset_install COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/relay_assets.cmake")
