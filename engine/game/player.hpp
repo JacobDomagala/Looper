@@ -7,6 +7,9 @@
 #include "weapon.hpp"
 
 #include <array>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace looper {
 
@@ -27,12 +30,11 @@ class Player : public GameObject
    Setup(Application* game, const glm::vec2& position, const glm::ivec2& size,
          const std::string& sprite, const std::string& name = "Anonymous");
 
-   // check if player got git by enemy
+   // check if player got hit by enemy
    bool
    CheckCollision(const glm::vec2& bulletPosition, Enemy const* enemy, bool enemyShooting = true);
 
    // get centered (center of player's sprite) position on screen
-   // using projection matrix from OpenGL
    [[nodiscard]] glm::vec2
    GetScreenPosition() const;
 
@@ -40,9 +42,30 @@ class Player : public GameObject
    [[nodiscard]] float
    GetReloadTime() const;
 
-   // change player's current weapon
+   void
+   ConfigureWeapons(const std::vector< std::string >& weaponNames);
+
+   void
+   EquipArmedAnimation();
+
+   // change player's current weapon (0 = Kestrel, 1 = Mastiff)
    void
    ChangeWeapon(int32_t idx);
+
+   void
+   CycleWeapon(int32_t delta);
+
+   [[nodiscard]] int32_t
+   GetCurrentWeaponIndex() const;
+
+   [[nodiscard]] WeaponType
+   GetCurrentWeaponType() const;
+
+   [[nodiscard]] FireMode
+   GetCurrentWeaponFireMode() const;
+
+   [[nodiscard]] const Weapon*
+   GetCurrentWeapon() const;
 
    // get player's current weapon range
    [[nodiscard]] float
@@ -55,12 +78,18 @@ class Player : public GameObject
    [[nodiscard]] std::vector< std::string >
    GetWeapons() const;
 
-   // shoot with current weapon
-   void
+   // shoot with current weapon; returns true when a round was fired
+   bool
    Shoot();
+
+   bool
+   Reload();
 
    void
    Hit(int32_t dmg) override;
+
+   void
+   Respawn();
 
    void
    SetMovementState(bool moving, bool sprinting);
@@ -74,27 +103,46 @@ class Player : public GameObject
       return currentState_.currentHP_ > 0;
    }
 
-   /*void
-   CreateSprite(const glm::vec2& position, const glm::ivec2& size, const std::string& fileName);*/
+   [[nodiscard]] int32_t
+   GetHP() const
+   {
+      return currentState_.currentHP_;
+   }
+
+   [[nodiscard]] int32_t
+   GetMaxHP() const
+   {
+      return maxHP_;
+   }
+
+   [[nodiscard]] SpriteCollisionShape
+   GetMovementCollisionShape() const;
 
  private:
+   [[nodiscard]] std::string
+   ResolveBaseCharacterName() const;
+
    void
    UpdateInternal(bool isReverse) override;
 
    struct State
    {
       // speed at which the player moves
-      // (any moving imparing effects should lower this value)
+      // (any moving impairing effects should lower this value)
       float speed_ = {};
 
       // player's current health
       int32_t currentHP_ = {};
 
       // player's velocity
-      glm::vec2 velocity_;
+      glm::vec2 velocity_ = {};
 
       // direction where player is looking
       float viewAngle_ = {};
+
+      float hitFlashTimer_ = 0.0f;
+      int32_t currentWeaponIdx_ = 0;
+      std::array< WeaponState, 2 > weaponStates_ = {};
 
       bool moving_ = false;
       bool sprinting_ = false;
@@ -109,6 +157,8 @@ class Player : public GameObject
 
    // current weapon
    Weapon* currentWeapon_ = nullptr;
+
+   glm::vec2 spawnPosition_ = {};
 
    // player's max health
    int32_t maxHP_ = 100;

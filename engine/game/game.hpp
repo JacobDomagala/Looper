@@ -35,6 +35,12 @@ class Game : public Application
    KeyCallback(KeyEvent& event) override;
 
    void
+   MouseButtonCallback(MouseButtonEvent& event) override;
+
+   void
+   MouseScrollCallback(MouseScrollEvent& event) override;
+
+   void
    PrepareRender() override;
 
    void
@@ -107,10 +113,15 @@ class Game : public Application
    void
    HandleReverseLogic();
 
+   void
+   UpdateWindowTitle();
+
    [[nodiscard]] bool
    IsRunning() const override;
 
    bool m_initialized = false;
+   bool leftMouseHeld_ = false;
+   std::string lastWindowTitle_;
 
    // all maps
    std::vector< std::string > m_levels = {};

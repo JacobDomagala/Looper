@@ -1,15 +1,42 @@
-#include <application.hpp>
-#include <enemy.hpp>
-#include <game.hpp>
-#include <level.hpp>
-#include <utils/time/timer.hpp>
-#include <weapon.hpp>
+#include "application.hpp"
+#include "combat.hpp"
+#include "enemy.hpp"
+#include "game.hpp"
+#include "level.hpp"
+#include "weapon.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <numbers>
 #include <random>
 
 namespace looper {
+namespace {
+
+constexpr float ENEMY_HIT_FLASH_DURATION_S = 0.10f;
+constexpr float ENEMY_CHASE_MEMORY_S = 3.0f;
+constexpr float ENEMY_COOLDOWN_MULTIPLIER = 1.8f;
+constexpr float ENEMY_PROJECTILE_SPEED_SCALE = 0.65f;
+constexpr float ENEMY_SPREAD_MULTIPLIER = 2.5f;
+constexpr float ENEMY_MELEE_RANGE = 90.0f;
+constexpr float ENEMY_MELEE_COOLDOWN_S = 0.85f;
+constexpr int32_t ENEMY_MELEE_DAMAGE = 20;
+
+float
+SampleEnemySpread(float maxSpreadRadians)
+{
+   if (maxSpreadRadians <= 0.0f)
+   {
+      return 0.0f;
+   }
+
+   static thread_local std::mt19937 rng(std::random_device{}());
+   std::uniform_real_distribution< float > dist(-maxSpreadRadians, maxSpreadRadians);
+   return dist(rng);
+}
+
+} // namespace
 
 Enemy::Enemy(Application* context, const glm::vec2& pos, const glm::ivec2& size,
              const std::string& textureName, const std::vector< AnimationPoint >& keypoints,
@@ -19,12 +46,10 @@ Enemy::Enemy(Application* context, const glm::vec2& pos, const glm::ivec2& size,
 {
    SetAnimationType(animationType);
    currentState_.currentHP_ = maxHP_;
-   currentState_.visionRange_ = 1000.0f;
-
+   currentState_.visionRange_ = 850.0f;
    currentState_.combatStarted_ = false;
+   currentState_.viewAngle_ = sprite_.GetRotation();
    animationPoints_ = keypoints;
-
-   timer_.ToggleTimer();
 
    animationStartPosition_ = initialPosition_;
    startAnimationPoint_.m_parent = GetID();
@@ -42,13 +67,14 @@ Enemy::Setup(Application* context, const glm::vec2& pos, const glm::ivec2& size,
    SetAnimationType(animationType);
 
    initialPosition_ = sprite_.GetPosition();
+   currentState_ = {};
    currentState_.currentHP_ = maxHP_;
-   currentState_.visionRange_ = 1000.0f;
-
+   currentState_.visionRange_ = 850.0f;
    currentState_.combatStarted_ = false;
+   currentState_.viewAngle_ = sprite_.GetRotation();
+   weapon_ = Weapon(WeaponType::NONE);
+   currentState_.weaponState_ = weapon_.GetState();
    animationPoints_ = keypoints;
-
-   timer_.ToggleTimer();
 
    animationStartPosition_ = initialPosition_;
    startAnimationPoint_.m_parent = GetID();
@@ -57,48 +83,197 @@ Enemy::Setup(Application* context, const glm::vec2& pos, const glm::ivec2& size,
    ResetAnimation();
 }
 
-void
-Enemy::DealWithPlayer()
+std::string
+Enemy::ResolveBaseCharacterName() const
 {
-   auto* gameHandle = ConvertToGameHandle();
+   if (!spriteAnimator_.GetConfig().character.empty())
+   {
+      return StripWeaponOrStateSuffix(spriteAnimator_.GetConfig().character);
+   }
 
-   const auto playerPosition = gameHandle->GetPlayer().GetCenteredPosition();
-   const auto playerInVision =
-      gameHandle->GetLevel().CheckCollisionAlongTheLine(sprite_.GetPosition(), playerPosition);
+   if (!baseTextureName_.empty())
+   {
+      std::string stem = std::filesystem::path(baseTextureName_).stem().string();
+      constexpr std::string_view albedoSuffix = "_Albedo";
+      if (stem.ends_with(albedoSuffix))
+      {
+         stem.resize(stem.size() - albedoSuffix.size());
+      }
+      return StripWeaponOrStateSuffix(stem);
+   }
 
-   timer_.ToggleTimer();
+   return {};
+}
 
-   // player in enemy's sight of vision
+void
+Enemy::EquipDefaultWeapon()
+{
+   const auto baseCharacter = ResolveBaseCharacterName();
+   EquipWeapon(DefaultEnemyWeaponForCharacter(baseCharacter));
+}
+
+void
+Enemy::EquipWeapon(WeaponType weaponType)
+{
+   weapon_ = Weapon(weaponType);
+   currentState_.weaponState_ = weapon_.GetState();
+
+   if (weaponType == WeaponType::NONE || appHandle_ == nullptr || !appHandle_->IsGame())
+   {
+      return;
+   }
+
+   const auto baseCharacter = ResolveBaseCharacterName();
+   const auto armedCharacter = ResolveArmedAnimationCharacter(baseCharacter, weaponType);
+   if (!armedCharacter.empty())
+   {
+      SwitchSpriteAnimationSet(ARMED_ANIMATION_SHEET, armedCharacter, "Idle", false);
+   }
+}
+
+WeaponType
+Enemy::GetWeaponType() const
+{
+   return weapon_.GetType();
+}
+
+void
+Enemy::FaceDirection(const glm::vec2& direction)
+{
+   if (glm::length(direction) <= 1e-4f)
+   {
+      return;
+   }
+
+   const float rawAngle = glm::atan(direction.y, direction.x) - GetForwardAngleOffset();
+   currentState_.viewAngle_ = std::remainder(rawAngle, 2.0f * std::numbers::pi_v< float >);
+   sprite_.Rotate(currentState_.viewAngle_);
+}
+
+void
+Enemy::DealWithPlayer(float dtSeconds)
+{
+   if (!IsAlive() || appHandle_ == nullptr || !appHandle_->IsGame())
+   {
+      return;
+   }
+
+   auto* const gameHandle = ConvertToGameHandle();
+   auto& player = gameHandle->GetLevel().GetPlayer();
+   if (!player.IsAlive())
+   {
+      if (!currentState_.isAtInitialPos_)
+      {
+         currentState_.action_ = ACTION::RETURNING;
+         ReturnToInitialPosition();
+      }
+      else
+      {
+         currentState_.action_ = ACTION::IDLE;
+         ClearPositions();
+      }
+      return;
+   }
+
+   const auto enemyPos = sprite_.GetPosition();
+   const auto playerPosition = player.GetCenteredPosition();
+   const glm::vec2 toPlayer = playerPosition - enemyPos;
+   const float distanceToPlayer = glm::length(toPlayer);
+
+   const bool playerInVision =
+      (distanceToPlayer <= currentState_.visionRange_)
+      && gameHandle->GetLevel().CheckCollisionAlongTheLine(enemyPos, playerPosition);
+
    if (playerInVision)
    {
-      currentState_.action_ = ACTION::SHOOTING;
+      FaceDirection(toPlayer);
       currentState_.lastPlayersPos_ = playerPosition;
-      currentState_.timeSinceCombatEnded_ = time::milliseconds(0);
+      currentState_.timeSinceCombatEnded_ = 0.0f;
       ResetAnimation();
 
-      if (currentState_.combatStarted_)
+      if (!currentState_.combatStarted_)
       {
-         currentState_.timeSinceCombatStarted_ += timer_.GetFloatDeltaTime();
+         SetTargetShootPosition(playerPosition);
+      }
 
-         if (currentState_.timeSinceCombatStarted_ > currentState_.reactionTime_)
+      currentState_.timeSinceCombatStarted_ += dtSeconds;
+
+      if (weapon_.GetType() != WeaponType::NONE)
+      {
+         const float effectiveRange = weapon_.GetRange() * 0.85f;
+         if (distanceToPlayer <= effectiveRange)
          {
-            Shoot();
-            SetTargetShootPosition(playerPosition);
+            currentState_.action_ = ACTION::SHOOTING;
+            if (currentState_.timeSinceCombatStarted_ >= currentState_.reactionTime_)
+            {
+               SetTargetShootPosition(playerPosition);
+               Shoot();
+            }
+         }
+         else
+         {
+            currentState_.action_ = ACTION::CHASING_PLAYER;
+            ChasePlayer();
          }
       }
       else
       {
-         SetTargetShootPosition(playerPosition);
+         if (distanceToPlayer <= ENEMY_MELEE_RANGE)
+         {
+            currentState_.action_ = ACTION::SHOOTING;
+            if (currentState_.meleeCooldown_ <= 0.0f)
+            {
+               currentState_.meleeCooldown_ = ENEMY_MELEE_COOLDOWN_S;
+               const bool wasAlive = player.IsAlive();
+               player.Hit(ENEMY_MELEE_DAMAGE);
+               auto& combat = gameHandle->GetLevel().GetCombatSystem();
+               const glm::vec2 dir = distanceToPlayer > 1e-4f
+                                        ? (toPlayer / distanceToPlayer)
+                                        : glm::vec2{1.0f, 0.0f};
+               const bool mechanical =
+                  IsMechanicalCharacter(player.GetSpriteAnimationConfig().character);
+               combat.SpawnBloodImpact(playerPosition, dir, mechanical);
+               combat.EmitEvent({
+                  .type = CombatEventType::HIT_ACTOR,
+                  .position = playerPosition,
+                  .direction = dir,
+                  .weaponType = WeaponType::NONE,
+                  .sourceId = GetID(),
+                  .targetId = player.GetID(),
+                  .damage = ENEMY_MELEE_DAMAGE,
+               });
+               if (wasAlive && !player.IsAlive())
+               {
+                  combat.SpawnBloodPool(playerPosition, mechanical);
+                  combat.EmitEvent({
+                     .type = CombatEventType::ACTOR_DIED,
+                     .position = playerPosition,
+                     .direction = dir,
+                     .weaponType = WeaponType::NONE,
+                     .sourceId = GetID(),
+                     .targetId = player.GetID(),
+                     .damage = ENEMY_MELEE_DAMAGE,
+                  });
+               }
+               if (spriteAnimator_.IsActive() && spriteAnimator_.SetClip("Interact", true))
+               {
+                  currentState_.actionClipActive_ = true;
+               }
+            }
+         }
+         else
+         {
+            currentState_.action_ = ACTION::CHASING_PLAYER;
+            ChasePlayer();
+         }
       }
    }
-   // player is out of range, clear enemy's 'memory'
    else
    {
-      currentState_.timeSinceCombatEnded_ += timer_.GetMsDeltaTime();
-      const auto chaseTime = time::seconds(3);
+      currentState_.timeSinceCombatEnded_ += dtSeconds;
 
       if ((currentState_.action_ != ACTION::IDLE)
-          && (currentState_.timeSinceCombatEnded_ < chaseTime))
+          && (currentState_.timeSinceCombatEnded_ < ENEMY_CHASE_MEMORY_S))
       {
          currentState_.action_ = ACTION::CHASING_PLAYER;
          ChasePlayer();
@@ -129,18 +304,51 @@ Enemy::AlertToPosition(const glm::vec2& position)
 
    currentState_.lastPlayersPos_ = position;
    currentState_.combatStarted_ = true;
-   currentState_.timeSinceCombatEnded_ = time::milliseconds(0);
+   currentState_.timeSinceCombatEnded_ = 0.0f;
    currentState_.action_ = ACTION::CHASING_PLAYER;
+   FaceDirection(position - sprite_.GetPosition());
 }
 
 void
-Enemy::Hit([[maybe_unused]] int32_t dmg)
+Enemy::Hit(int32_t dmg)
 {
-   // currentHP -= dmg;
-   SetColor({1.0f, 0.0f, 0.0, 0.75f});
-   if (spriteAnimator_.IsActive() && spriteAnimator_.SetClip("Hit", true))
+   if (!IsAlive())
    {
-      currentState_.hitClipActive_ = true;
+      return;
+   }
+
+   const int32_t safeDmg = std::max(0, dmg);
+   currentState_.currentHP_ = std::max(0, currentState_.currentHP_ - safeDmg);
+   currentState_.hitFlashTimer_ = ENEMY_HIT_FLASH_DURATION_S;
+   SetColor({1.0f, 0.25f, 0.25f, 1.0f});
+
+   if (currentState_.currentHP_ <= 0)
+   {
+      currentState_.action_ = ACTION::DEAD;
+      weapon_.CancelReload();
+
+      const float worldFacing = sprite_.GetRotation() + GetForwardAngleOffset();
+      const auto deathChar =
+         ResolveDeathAnimationCharacter(ResolveBaseCharacterName(), weapon_.GetType());
+      if (!deathChar.empty())
+      {
+         const std::string_view deathClip =
+            deathChar.ends_with("Destruction") ? "Destruction" : "Death";
+         if (SwitchSpriteAnimationSet(COLLAPSE_ANIMATION_SHEET, deathChar, deathClip, true))
+         {
+            currentState_.viewAngle_ = std::remainder(worldFacing - GetForwardAngleOffset(),
+                                                      2.0f * std::numbers::pi_v< float >);
+            sprite_.Rotate(currentState_.viewAngle_);
+         }
+      }
+      currentState_.actionClipActive_ = true;
+      return;
+   }
+
+   const bool busyReloading = weapon_.IsReloading();
+   if (!busyReloading && spriteAnimator_.IsActive() && spriteAnimator_.SetClip("Hit", true))
+   {
+      currentState_.actionClipActive_ = true;
    }
 }
 
@@ -153,42 +361,87 @@ Enemy::GetInitialPosition() const
 bool
 Enemy::Visible() const
 {
-   return (currentState_.currentHP_ > 0);
+   // Keep fallen enemies rendered and participating in updates so death animations finish
+   // and time rewind can resurrect defeated enemies cleanly.
+   return true;
 }
 
 void
 Enemy::SetTargetShootPosition(const glm::vec2& targetPosition)
 {
-   auto const playerSize = appHandle_->GetPlayer().GetSize();
-
-   static thread_local std::mt19937 mt(std::random_device{}());
-   std::uniform_real_distribution< double > dist(1.0, 10.0);
-
-   // compute small offset value which simulates the 'aim wiggle'
-   auto const xOffset = fmod(dist(mt), playerSize.x) + (-playerSize.x / 2.0);
-   auto const yOffset = fmod(dist(mt), playerSize.y) + (-playerSize.y / 2.0);
-
-   currentState_.targetShootPosition_ = (targetPosition + glm::vec2(xOffset, yOffset));
+   currentState_.targetShootPosition_ = targetPosition;
    currentState_.combatStarted_ = true;
 }
 
 void
 Enemy::Shoot()
 {
-   currentState_.timeSinceLastShot_ += timer_.GetFloatDeltaTime();
-
-   if (glm::length(appHandle_->GetPlayer().GetCenteredPosition() - glm::vec2(sprite_.GetPosition()))
-       <= 300.0f)
+   if (!IsAlive() || weapon_.GetType() == WeaponType::NONE || weapon_.IsReloading())
    {
-      if (currentState_.timeSinceLastShot_ >= 0.3f)
-      {
-         // Shoot
-         currentState_.timeSinceLastShot_ = 0.0f;
-      }
+      return;
    }
-   else
+
+   auto* const gameHandle = ConvertToGameHandle();
+   auto& combat = gameHandle->GetLevel().GetCombatSystem();
+   const auto enemyPos = sprite_.GetPosition();
+   const glm::vec2 toTarget = currentState_.targetShootPosition_ - enemyPos;
+   const glm::vec2 aimDir =
+      glm::length(toTarget) > 1e-4f
+         ? glm::normalize(toTarget)
+         : glm::vec2{std::cos(currentState_.viewAngle_ + GetForwardAngleOffset()),
+                     std::sin(currentState_.viewAngle_ + GetForwardAngleOffset())};
+
+   const auto attempt = weapon_.TryFire(ENEMY_COOLDOWN_MULTIPLIER);
+   if (attempt == ShotAttemptResult::EMPTY_MAGAZINE)
    {
-      ChasePlayer();
+      if (weapon_.StartReload())
+      {
+         if (spriteAnimator_.IsActive() && spriteAnimator_.SetClip("Reload", true))
+         {
+            currentState_.actionClipActive_ = true;
+         }
+         combat.EmitEvent({
+            .type = CombatEventType::RELOAD_STARTED,
+            .position = enemyPos,
+            .direction = aimDir,
+            .weaponType = weapon_.GetType(),
+            .sourceId = GetID(),
+            .targetId = Object::INVALID_ID,
+            .damage = 0,
+         });
+      }
+      return;
+   }
+
+   if (attempt != ShotAttemptResult::FIRED)
+   {
+      return;
+   }
+
+   const auto& spec = weapon_.GetSpec();
+   const glm::vec2 shotDir =
+      ApplySpreadToDirection(aimDir, SampleEnemySpread(spec.spreadRadians * ENEMY_SPREAD_MULTIPLIER));
+   const glm::vec2 muzzlePos =
+      ComputeMuzzleWorldPosition(enemyPos, aimDir, sprite_.GetSize(), spec);
+
+   combat.SpawnProjectile(gameHandle->GetLevel(), {
+                                                     .shooterCenter = enemyPos,
+                                                     .muzzlePosition = muzzlePos,
+                                                     .direction = shotDir,
+                                                     .weaponType = weapon_.GetType(),
+                                                     .ownerId = GetID(),
+                                                     .ownerType = ObjectType::ENEMY,
+                                                     .speedOverride =
+                                                        spec.projectileSpeed
+                                                        * ENEMY_PROJECTILE_SPEED_SCALE,
+                                                     .rangeOverride = spec.range,
+                                                     .damageOverride =
+                                                        std::max(10, spec.damage / 2),
+                                                  });
+
+   if (spriteAnimator_.IsActive() && spriteAnimator_.SetClip("Shoot", true))
+   {
+      currentState_.actionClipActive_ = true;
    }
 }
 
@@ -198,9 +451,7 @@ Enemy::EnemyMove(const glm::vec2& moveBy)
    const bool hasMovement = glm::length(moveBy) > 1e-4f;
    if (appHandle_->IsGame() && hasMovement)
    {
-      const float rawAngle = glm::atan(moveBy.y, moveBy.x) - GetForwardAngleOffset();
-      currentState_.viewAngle_ = std::remainder(rawAngle, 2.0f * std::numbers::pi_v< float >);
-      sprite_.Rotate(currentState_.viewAngle_);
+      FaceDirection(moveBy);
    }
 
    if (hasMovement)
@@ -217,7 +468,7 @@ Enemy::MoveToPosition(const glm::vec2& targetPosition, bool exactPosition)
 
    auto* gameHandle = ConvertToGameHandle();
 
-   auto const moveBy =
+   const auto moveBy =
       currentState_.movementSpeed_ * static_cast< float >(gameHandle->GetDeltaTime().count());
 
    auto& pathFinder = gameHandle->GetLevel().GetPathfinder();
@@ -227,23 +478,28 @@ Enemy::MoveToPosition(const glm::vec2& targetPosition, bool exactPosition)
 
    if (!tiles.empty())
    {
-      const auto moveVal =
-         moveBy * glm::normalize(pathFinder.GetNodeFromID(tiles.back()).position_ - curPosition);
-      EnemyMove(moveVal);
+      const glm::vec2 toNode = pathFinder.GetNodeFromID(tiles.back()).position_ - curPosition;
+      if (glm::length(toNode) > 1e-4f)
+      {
+         EnemyMove(moveBy * glm::normalize(toNode));
+      }
    }
    else if (exactPosition)
    {
-      const auto moveVal = moveBy * glm::normalize(targetPosition - curPosition);
-      EnemyMove(moveVal);
-
-      constexpr auto errorTreshold = 3.0f;
-      const auto distanceToDest = targetPosition - sprite_.GetPosition();
-
-      // If Enemy is really close to target destination, just put it there
-      if (glm::length(distanceToDest) < errorTreshold)
+      const glm::vec2 toDest = targetPosition - curPosition;
+      const float dist = glm::length(toDest);
+      constexpr float errorThreshold = 3.0f;
+      if (dist < errorThreshold)
       {
-         EnemyMove(distanceToDest);
+         if (dist > 1e-4f)
+         {
+            EnemyMove(toDest);
+         }
          destinationReached = true;
+      }
+      else
+      {
+         EnemyMove(moveBy * glm::normalize(toDest));
       }
    }
 
@@ -270,7 +526,7 @@ Enemy::ClearPositions()
    currentState_.targetShootPosition_ = glm::vec2(0.0f, 0.0f);
    currentState_.combatStarted_ = false;
    currentState_.timeSinceCombatStarted_ = 0.0f;
-   currentState_.timeSinceLastShot_ = 0.0f;
+   currentState_.timeSinceCombatEnded_ = 0.0f;
 }
 
 void
@@ -278,94 +534,144 @@ Enemy::UpdateInternal(bool isReverse)
 {
    if (isReverse)
    {
-      currentState_ = enemyStatesQueue_.GetLastState();
+      if (enemyStatesQueue_.GetNumFrames() > 0)
+      {
+         currentState_ = enemyStatesQueue_.GetLastState();
+         weapon_.SetState(currentState_.weaponState_);
+      }
+      Animatable::UpdateAnimation(true);
+      return;
+   }
+
+   const float dtSeconds =
+      appHandle_ != nullptr ? (static_cast< float >(appHandle_->GetDeltaTime().count()) / 1000.0f)
+                            : 0.0f;
+
+   if (currentState_.hitFlashTimer_ > 0.0f)
+   {
+      currentState_.hitFlashTimer_ = std::max(0.0f, currentState_.hitFlashTimer_ - dtSeconds);
+      const float flash =
+         std::clamp(currentState_.hitFlashTimer_ / ENEMY_HIT_FLASH_DURATION_S, 0.0f, 1.0f);
+      SetColor({1.0f, 1.0f - (0.75f * flash), 1.0f - (0.75f * flash), 1.0f});
    }
    else
    {
-      currentState_.movedThisFrame_ = false;
-      DealWithPlayer();
+      SetColor({1.0f, 1.0f, 1.0f, 1.0f});
+   }
 
-      if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_ && HasAnimation())
+   if (!IsAlive())
+   {
+      currentState_.weaponState_ = weapon_.GetState();
+      enemyStatesQueue_.PushState(currentState_);
+      Animatable::UpdateAnimation(false);
+      return;
+   }
+
+   if (currentState_.meleeCooldown_ > 0.0f)
+   {
+      currentState_.meleeCooldown_ = std::max(0.0f, currentState_.meleeCooldown_ - dtSeconds);
+   }
+
+   if (weapon_.Update(dtSeconds) && appHandle_ != nullptr && appHandle_->IsGame())
+   {
+      const float facingAngle = currentState_.viewAngle_ + GetForwardAngleOffset();
+      appHandle_->GetLevel().GetCombatSystem().EmitEvent({
+         .type = CombatEventType::RELOAD_FINISHED,
+         .position = sprite_.GetPosition(),
+         .direction = {std::cos(facingAngle), std::sin(facingAngle)},
+         .weaponType = weapon_.GetType(),
+         .sourceId = GetID(),
+         .targetId = Object::INVALID_ID,
+         .damage = 0,
+      });
+   }
+
+   currentState_.movedThisFrame_ = false;
+   DealWithPlayer(dtSeconds);
+
+   if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_ && HasAnimation())
+   {
+      const auto moveBy = Animate(appHandle_->GetDeltaTime());
+      EnemyMove(moveBy);
+
+      if (appHandle_->IsGame())
       {
-         const auto moveBy = Animate(appHandle_->GetDeltaTime());
-         EnemyMove(moveBy);
-
-         if (appHandle_->IsGame())
+         if (const auto animRot = GetAnimationRotation(); animRot.has_value())
          {
-            if (const auto animRot = GetAnimationRotation(); animRot.has_value())
-            {
-               const float viewAngle = std::remainder(
-                  *animRot - GetForwardAngleOffset(), 2.0f * std::numbers::pi_v< float >);
-               currentState_.viewAngle_ = viewAngle;
-               sprite_.Rotate(viewAngle);
-            }
-         }
-
-         if (AnimationFinished())
-         {
-            const auto snapDelta = GetAnimationStartLocation() - GetPosition();
-            if (glm::length(snapDelta) > 0.0f)
-            {
-               Move(snapDelta);
-            }
+            const float viewAngle = std::remainder(*animRot - GetForwardAngleOffset(),
+                                                   2.0f * std::numbers::pi_v< float >);
+            currentState_.viewAngle_ = viewAngle;
+            sprite_.Rotate(viewAngle);
          }
       }
 
-      if (spriteAnimator_.IsActive())
+      if (AnimationFinished())
       {
-         if (currentState_.hitClipActive_ && spriteAnimator_.IsFinished())
+         const auto snapDelta = GetAnimationStartLocation() - GetPosition();
+         if (glm::length(snapDelta) > 0.0f)
          {
-            currentState_.hitClipActive_ = false;
+            Move(snapDelta);
          }
+      }
+   }
 
-         if (!currentState_.hitClipActive_)
+   if (spriteAnimator_.IsActive())
+   {
+      const bool isReloading = weapon_.IsReloading();
+      if (currentState_.actionClipActive_ && spriteAnimator_.IsFinished() && !isReloading)
+      {
+         currentState_.actionClipActive_ = false;
+      }
+
+      if (!currentState_.actionClipActive_)
+      {
+         switch (currentState_.action_)
          {
-            switch (currentState_.action_)
-            {
-               case ACTION::CHASING_PLAYER: {
-                  if (!spriteAnimator_.SetClip("Run") && !spriteAnimator_.SetClip("Boost"))
-                  {
-                     spriteAnimator_.SetClip("Walk");
-                  }
+            case ACTION::CHASING_PLAYER: {
+               if (!spriteAnimator_.SetClip("Run") && !spriteAnimator_.SetClip("Boost"))
+               {
+                  spriteAnimator_.SetClip("Walk");
                }
-               break;
-               case ACTION::SHOOTING: {
-                  if (!spriteAnimator_.SetClip("Interact"))
-                  {
-                     spriteAnimator_.SetClip(spriteAnimator_.GetConfig().clip);
-                  }
+            }
+            break;
+            case ACTION::SHOOTING: {
+               if (!spriteAnimator_.SetClip("Idle"))
+               {
+                  spriteAnimator_.SetClip(spriteAnimator_.GetConfig().clip);
                }
-               break;
-               case ACTION::RETURNING: {
+            }
+            break;
+            case ACTION::RETURNING: {
+               if (!spriteAnimator_.SetClip("Walk"))
+               {
+                  spriteAnimator_.SetClip("Cruise");
+               }
+            }
+            break;
+            case ACTION::IDLE:
+            case ACTION::DEAD:
+            default: {
+               if (currentState_.movedThisFrame_)
+               {
                   if (!spriteAnimator_.SetClip("Walk"))
                   {
                      spriteAnimator_.SetClip("Cruise");
                   }
                }
-               break;
-               case ACTION::IDLE:
-               default: {
-                  if (currentState_.movedThisFrame_)
-                  {
-                     if (!spriteAnimator_.SetClip("Walk"))
-                     {
-                        spriteAnimator_.SetClip("Cruise");
-                     }
-                  }
-                  else if (!spriteAnimator_.SetClip("Idle") && !spriteAnimator_.SetClip("Hover"))
-                  {
-                     spriteAnimator_.SetClip(spriteAnimator_.GetConfig().clip);
-                  }
+               else if (!spriteAnimator_.SetClip("Idle") && !spriteAnimator_.SetClip("Hover"))
+               {
+                  spriteAnimator_.SetClip(spriteAnimator_.GetConfig().clip);
                }
-               break;
             }
+            break;
          }
       }
-
-      enemyStatesQueue_.PushState(currentState_);
    }
 
-   Animatable::UpdateAnimation(isReverse);
+   currentState_.weaponState_ = weapon_.GetState();
+   enemyStatesQueue_.PushState(currentState_);
+
+   Animatable::UpdateAnimation(false);
 }
 
 } // namespace looper

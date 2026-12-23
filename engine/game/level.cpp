@@ -315,9 +315,27 @@ Level::Load(Application* context, const std::string& pathToLevel)
       {
          player_.SetAtlasFrame(ReadAtlasFrame(*atlasIt));
       }
+      if (const auto weaponsIt = player.find("weapons");
+          weaponsIt != player.end() && weaponsIt->is_array())
+      {
+         std::vector< std::string > weaponNames;
+         weaponNames.reserve(weaponsIt->size());
+         for (const auto& entry : *weaponsIt)
+         {
+            if (entry.is_string())
+            {
+               weaponNames.push_back(entry.get< std::string >());
+            }
+         }
+         player_.ConfigureWeapons(weaponNames);
+      }
       if (const auto animIt = player.find("sprite_animation"); animIt != player.end())
       {
          player_.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
+      }
+      if (isGameMode)
+      {
+         player_.EquipArmedAnimation();
       }
       player_.SyncCollision();
    }
@@ -377,6 +395,10 @@ Level::Load(Application* context, const std::string& pathToLevel)
          if (const auto animIt = enemy.find("sprite_animation"); animIt != enemy.end())
          {
             object.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
+         }
+         if (isGameMode)
+         {
+            object.EquipDefaultWeapon();
          }
          object.SetAnimationStartRotation(object.GetSprite().GetRotation()
                                           + object.GetForwardAngleOffset());
