@@ -42,7 +42,7 @@ class Player : public GameObject
 
    // change player's current weapon
    void
-   ChangeWepon(int32_t idx);
+   ChangeWeapon(int32_t idx);
 
    // get player's current weapon range
    [[nodiscard]] float
@@ -98,8 +98,8 @@ class Player : public GameObject
    StateList< State > statesQueue_;
    State currentState_ = {};
 
-   // array of player's weapons
-   std::array< std::unique_ptr< Weapon >, 3 > weapons_;
+   // array of player's weapons (Kestrel pistol, Mastiff rifle)
+   std::array< std::unique_ptr< Weapon >, 2 > weapons_;
 
    // current weapon
    Weapon* currentWeapon_ = nullptr;

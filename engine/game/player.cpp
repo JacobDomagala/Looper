@@ -18,8 +18,8 @@ Player::Player(Application* game, const glm::vec3& position, const glm::ivec2& s
 
    currentState_.currentHP_ = maxHP_;
    // currentGameObjectState_.position_ = position;
-   weapons_.at(0) = std::make_unique< SniperRifle >();
-   weapons_.at(1) = std::make_unique< Glock >();
+   weapons_.at(0) = std::make_unique< Kestrel >();
+   weapons_.at(1) = std::make_unique< Mastiff >();
 
    // NOLINTNEXTLINE
    currentWeapon_ = weapons_.at(0).get();
@@ -43,8 +43,8 @@ Player::Setup(Application* game, const glm::vec2& position, const glm::ivec2& si
 
    currentState_.currentHP_ = maxHP_;
    // currentGameObjectState_.position_ = position;
-   weapons_.at(0) = std::make_unique< SniperRifle >();
-   weapons_.at(1) = std::make_unique< Glock >();
+   weapons_.at(0) = std::make_unique< Kestrel >();
+   weapons_.at(1) = std::make_unique< Mastiff >();
 
    // NOLINTNEXTLINE
    currentWeapon_ = weapons_.at(0).get();
@@ -164,10 +164,10 @@ Player::UpdateInternal(bool isReverse)
 void
 Player::Shoot()
 {
-   auto* gameHandle = ConvertToGameHandle();
-
-   const auto direction = gameHandle->GetCursor() - glm::vec2(sprite_.GetPosition());
-   currentWeapon_->Shoot(direction);
+   if (currentWeapon_ != nullptr)
+   {
+      (void)currentWeapon_->TryFire();
+   }
 }
 
 float
@@ -177,9 +177,12 @@ Player::GetReloadTime() const
 }
 
 void
-Player::ChangeWepon(int32_t idx)
+Player::ChangeWeapon(int32_t idx)
 {
-   currentWeapon_ = weapons_.at(static_cast< size_t >(idx)).get();
+   if (idx >= 0 && std::cmp_less(idx, weapons_.size()))
+   {
+      currentWeapon_ = weapons_.at(static_cast< size_t >(idx)).get();
+   }
 }
 
 float

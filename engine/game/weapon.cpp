@@ -1,4 +1,446 @@
-#include <weapon.hpp>
+#include "weapon.hpp"
+#include "sprite_animation.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cctype>
 
 namespace looper {
+namespace {
+
+constexpr WeaponSpec UNARMED_SPEC = {
+   .type = WeaponType::NONE,
+   .name = "Unarmed",
+   .spriteSuffix = "",
+   .fireMode = FireMode::SEMI_AUTO,
+   .range = 0.0f,
+   .projectileSpeed = 0.0f,
+   .damage = 0,
+   .magazineSize = 0,
+   .fireInterval = 0.25f,
+   .reloadTime = 0.0f,
+   .spreadRadians = 0.0f,
+   .muzzleOffsetScale = 0.5f,
+   .tracerSize = {0.0f, 0.0f},
+   .tracerColor = {1.0f, 1.0f, 1.0f, 0.0f},
+   .muzzleLightColor = {1.0f, 0.72f, 0.28f},
+   .muzzleLightStrength = 0.0f,
+   .muzzleLightRadius = 0.0f,
+};
+
+// Kestrel: semi-auto sidearm matching Relay/Animation/Armed/*Kestrel* (Shoot 24fps/6f = 0.25s,
+// Reload 15fps/18f = 1.20s).
+constexpr WeaponSpec KESTREL_SPEC = {
+   .type = WeaponType::KESTREL,
+   .name = "Kestrel",
+   .spriteSuffix = "Kestrel",
+   .fireMode = FireMode::SEMI_AUTO,
+   .range = 850.0f,
+   .projectileSpeed = 2200.0f,
+   .damage = 34,
+   .magazineSize = 12,
+   .fireInterval = 0.25f,
+   .reloadTime = 1.20f,
+   .spreadRadians = 0.025f,
+   .muzzleOffsetScale = 0.88f,
+   .tracerSize = {34.0f, 5.0f},
+   .tracerColor = {1.0f, 0.90f, 0.50f, 1.0f},
+   .muzzleLightColor = {1.0f, 0.74f, 0.30f},
+   .muzzleLightStrength = 4.5f,
+   .muzzleLightRadius = 280.0f,
+};
+
+// Mastiff: automatic rifle matching Relay/Animation/Armed/*Mastiff* (Shoot 24fps/6f = 0.25s,
+// Reload 12fps/18f = 1.50s).
+constexpr WeaponSpec MASTIFF_SPEC = {
+   .type = WeaponType::MASTIFF,
+   .name = "Mastiff",
+   .spriteSuffix = "Mastiff",
+   .fireMode = FireMode::AUTOMATIC,
+   .range = 1250.0f,
+   .projectileSpeed = 2800.0f,
+   .damage = 25,
+   .magazineSize = 24,
+   .fireInterval = 0.13f,
+   .reloadTime = 1.50f,
+   .spreadRadians = 0.045f,
+   .muzzleOffsetScale = 1.12f,
+   .tracerSize = {52.0f, 6.0f},
+   .tracerColor = {1.0f, 0.72f, 0.30f, 1.0f},
+   .muzzleLightColor = {1.0f, 0.65f, 0.22f},
+   .muzzleLightStrength = 6.0f,
+   .muzzleLightRadius = 380.0f,
+};
+
+std::string
+ToLowerAscii(std::string_view input)
+{
+   std::string out(input);
+   std::ranges::transform(out, out.begin(), [](unsigned char ch) {
+      return static_cast< char >(std::tolower(ch));
+   });
+   return out;
 }
+
+} // namespace
+
+const WeaponSpec&
+GetWeaponSpec(WeaponType type)
+{
+   switch (type)
+   {
+      case WeaponType::KESTREL:
+         return KESTREL_SPEC;
+      case WeaponType::MASTIFF:
+         return MASTIFF_SPEC;
+      case WeaponType::NONE:
+      default:
+         return UNARMED_SPEC;
+   }
+}
+
+std::string
+WeaponTypeToName(WeaponType type)
+{
+   return std::string{GetWeaponSpec(type).name};
+}
+
+WeaponType
+WeaponTypeFromName(std::string_view name)
+{
+   const auto lower = ToLowerAscii(name);
+   if (lower == "kestrel" || lower == "glock" || lower == "pistol")
+   {
+      return WeaponType::KESTREL;
+   }
+   if (lower == "mastiff" || lower == "sniper rifle" || lower == "rifle" || lower == "sniper")
+   {
+      return WeaponType::MASTIFF;
+   }
+   return WeaponType::NONE;
+}
+
+std::string
+StripWeaponOrStateSuffix(std::string_view characterName)
+{
+   static constexpr std::array< std::string_view, 8 > suffixes = {
+      "KestrelDeath", "MastiffDeath", "Destruction", "Kestrel",
+      "Mastiff",      "Death",        "Fallen",      "Wreck",
+   };
+
+   std::string result(characterName);
+   for (const auto suffix : suffixes)
+   {
+      if (result.size() > suffix.size() && result.ends_with(suffix))
+      {
+         result.resize(result.size() - suffix.size());
+         break;
+      }
+   }
+   return result;
+}
+
+std::string
+ResolveArmedAnimationCharacter(std::string_view baseCharacter, WeaponType weaponType)
+{
+   if (baseCharacter.empty() || weaponType == WeaponType::NONE)
+   {
+      return {};
+   }
+
+   const auto cleanBase = StripWeaponOrStateSuffix(baseCharacter);
+   const auto& spec = GetWeaponSpec(weaponType);
+   if (spec.spriteSuffix.empty())
+   {
+      return {};
+   }
+
+   const std::string candidate = cleanBase + std::string{spec.spriteSuffix};
+   if (SpriteAnimationLibrary::GetAnimationSet(ARMED_ANIMATION_SHEET, candidate) != nullptr)
+   {
+      return candidate;
+   }
+
+   return {};
+}
+
+std::string
+ResolveDeathAnimationCharacter(std::string_view baseCharacter, WeaponType weaponType)
+{
+   if (baseCharacter.empty())
+   {
+      return {};
+   }
+
+   const auto cleanBase = StripWeaponOrStateSuffix(baseCharacter);
+   if (weaponType != WeaponType::NONE)
+   {
+      const auto& spec = GetWeaponSpec(weaponType);
+      if (!spec.spriteSuffix.empty())
+      {
+         const std::string armedDeath = cleanBase + std::string{spec.spriteSuffix} + "Death";
+         if (SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, armedDeath)
+             != nullptr)
+         {
+            return armedDeath;
+         }
+      }
+   }
+
+   const std::string unarmedDeath = cleanBase + "Death";
+   if (SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, unarmedDeath) != nullptr)
+   {
+      return unarmedDeath;
+   }
+
+   const std::string destruction = cleanBase + "Destruction";
+   if (SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, destruction) != nullptr)
+   {
+      return destruction;
+   }
+
+   return {};
+}
+
+std::string
+ResolveFallenAnimationCharacter(std::string_view baseCharacter)
+{
+   if (baseCharacter.empty())
+   {
+      return {};
+   }
+
+   const auto cleanBase = StripWeaponOrStateSuffix(baseCharacter);
+   const std::string fallen = cleanBase + "Fallen";
+   if (SpriteAnimationLibrary::GetAnimationSet(AFTERMATH_ANIMATION_SHEET, fallen) != nullptr)
+   {
+      return fallen;
+   }
+
+   const std::string wreck = cleanBase + "Wreck";
+   if (SpriteAnimationLibrary::GetAnimationSet(AFTERMATH_ANIMATION_SHEET, wreck) != nullptr)
+   {
+      return wreck;
+   }
+
+   return {};
+}
+
+WeaponType
+DefaultEnemyWeaponForCharacter(std::string_view baseCharacter)
+{
+   const auto cleanBase = StripWeaponOrStateSuffix(baseCharacter);
+   if (cleanBase == "Mechanic" || cleanBase == "Hacker")
+   {
+      return WeaponType::MASTIFF;
+   }
+   if (cleanBase == "Courier" || cleanBase == "Medic" || cleanBase == "Chef"
+       || cleanBase == "Commuter" || cleanBase == "Runner")
+   {
+      return WeaponType::KESTREL;
+   }
+   return WeaponType::NONE;
+}
+
+Weapon::Weapon(WeaponType type)
+   : name_(GetWeaponSpec(type).name),
+     state_{
+        .type = type,
+        .ammoInMag = GetWeaponSpec(type).magazineSize,
+        .cooldownRemaining = 0.0f,
+        .reloadRemaining = 0.0f,
+        .reloading = false,
+     }
+{
+}
+
+WeaponType
+Weapon::GetType() const
+{
+   return state_.type;
+}
+
+const WeaponSpec&
+Weapon::GetSpec() const
+{
+   return GetWeaponSpec(state_.type);
+}
+
+const std::string&
+Weapon::GetName() const
+{
+   return name_;
+}
+
+FireMode
+Weapon::GetFireMode() const
+{
+   return GetSpec().fireMode;
+}
+
+int32_t
+Weapon::GetAmmoNum() const
+{
+   return state_.ammoInMag;
+}
+
+int32_t
+Weapon::GetAmmoInMag() const
+{
+   return state_.ammoInMag;
+}
+
+int32_t
+Weapon::GetMagazineSize() const
+{
+   return GetSpec().magazineSize;
+}
+
+float
+Weapon::GetReloadTime() const
+{
+   return GetSpec().reloadTime;
+}
+
+float
+Weapon::GetReloadRemaining() const
+{
+   return state_.reloadRemaining;
+}
+
+float
+Weapon::GetFireInterval() const
+{
+   return GetSpec().fireInterval;
+}
+
+float
+Weapon::GetRange() const
+{
+   return GetSpec().range;
+}
+
+float
+Weapon::GetProjectileSpeed() const
+{
+   return GetSpec().projectileSpeed;
+}
+
+int32_t
+Weapon::GetDamage() const
+{
+   return GetSpec().damage;
+}
+
+bool
+Weapon::IsReloading() const
+{
+   return state_.reloading;
+}
+
+bool
+Weapon::CanFire() const
+{
+   return state_.type != WeaponType::NONE && !state_.reloading && state_.cooldownRemaining <= 0.0f
+          && state_.ammoInMag > 0;
+}
+
+const WeaponState&
+Weapon::GetState() const
+{
+   return state_;
+}
+
+void
+Weapon::SetState(const WeaponState& state)
+{
+   state_ = state;
+   name_ = std::string{GetWeaponSpec(state_.type).name};
+}
+
+ShotAttemptResult
+Weapon::TryFire(float cooldownMultiplier)
+{
+   if (state_.type == WeaponType::NONE)
+   {
+      return ShotAttemptResult::INVALID_WEAPON;
+   }
+   if (state_.reloading)
+   {
+      return ShotAttemptResult::RELOADING;
+   }
+   if (state_.cooldownRemaining > 0.0f)
+   {
+      return ShotAttemptResult::ON_COOLDOWN;
+   }
+   if (state_.ammoInMag <= 0)
+   {
+      return ShotAttemptResult::EMPTY_MAGAZINE;
+   }
+
+   --state_.ammoInMag;
+   const float safeMultiplier = std::max(cooldownMultiplier, 0.1f);
+   state_.cooldownRemaining = GetSpec().fireInterval * safeMultiplier;
+   return ShotAttemptResult::FIRED;
+}
+
+bool
+Weapon::StartReload()
+{
+   const auto& spec = GetSpec();
+   if (state_.type == WeaponType::NONE || state_.reloading || state_.ammoInMag >= spec.magazineSize)
+   {
+      return false;
+   }
+
+   state_.reloading = true;
+   state_.reloadRemaining = spec.reloadTime;
+   return true;
+}
+
+void
+Weapon::CancelReload()
+{
+   state_.reloading = false;
+   state_.reloadRemaining = 0.0f;
+}
+
+bool
+Weapon::Update(float deltaSeconds)
+{
+   if (deltaSeconds <= 0.0f)
+   {
+      return false;
+   }
+
+   if (state_.cooldownRemaining > 0.0f)
+   {
+      state_.cooldownRemaining = std::max(0.0f, state_.cooldownRemaining - deltaSeconds);
+   }
+
+   if (state_.reloading)
+   {
+      state_.reloadRemaining -= deltaSeconds;
+      if (state_.reloadRemaining <= 0.0f)
+      {
+         state_.reloading = false;
+         state_.reloadRemaining = 0.0f;
+         state_.ammoInMag = GetSpec().magazineSize;
+         return true;
+      }
+   }
+
+   return false;
+}
+
+void
+Weapon::Reset()
+{
+   const auto& spec = GetSpec();
+   state_.ammoInMag = spec.magazineSize;
+   state_.cooldownRemaining = 0.0f;
+   state_.reloadRemaining = 0.0f;
+   state_.reloading = false;
+}
+
+} // namespace looper
