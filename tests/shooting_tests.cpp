@@ -1,4 +1,5 @@
 #include "game/combat.hpp"
+#include "game/game_hud.hpp"
 #include "game/level.hpp"
 #include "game/sprite_animation.hpp"
 #include "game/weapon.hpp"
@@ -41,6 +42,14 @@ TestWeaponSpecsAndLifecycle()
    Require(mastiffSpec.magazineSize == 24, "Mastiff magazine must hold 24 rounds");
    Require(std::abs(mastiffSpec.reloadTime - 1.50f) < 1e-4f, "Mastiff reload time must be 1.50s");
    Require(mastiffSpec.range > kestrelSpec.range, "Mastiff must outrange Kestrel");
+   Require(STANDING_ACTOR_RENDER_LAYER == 1 && FALLEN_ACTOR_RENDER_LAYER == 6,
+           "Fallen actors must render below standing props/actors (layer 6 vs layer 1)");
+   Require(std::abs(ComputePickupDrawSize(WeaponType::KESTREL, 120.0f) - 58.0f) < 1e-4f,
+           "Kestrel pickup size at 120-unit character must be 58");
+   Require(std::abs(ComputePickupDrawSize(WeaponType::MASTIFF, 120.0f) - 152.0f) < 1e-4f,
+           "Mastiff pickup size at 120-unit character must be 152");
+   Require(std::abs(ComputePickupDrawSize(WeaponType::KESTREL, 240.0f) - 116.0f) < 1e-4f,
+           "Pickup draw size must scale proportionally with character size");
 
    Require(WeaponTypeFromName("Kestrel") == WeaponType::KESTREL, "Must parse Kestrel");
    Require(WeaponTypeFromName("glock") == WeaponType::KESTREL, "Must map legacy glock to Kestrel");
@@ -346,8 +355,63 @@ TestCombatSystemHeadlessAndRewind()
    combat.Update(level, time::milliseconds(16), true);
    Require(combat.GetActiveBloodPoolCount() == 1U, "Blood pool must persist across single rewind");
 
+   // Verify spinning dropped weapon lifecycle, pickup, and rewind.
+   received.clear();
+   combat.SpawnDroppedWeapon(level, {100.0f, 100.0f}, {1.0f, 0.0f}, WeaponType::MASTIFF, 120.0f);
+   Require(combat.GetActiveDroppedWeaponCount() == 1U, "Dropped Mastiff must activate");
+   Require(received.size() == 1U && received.at(0).type == CombatEventType::WEAPON_DROPPED
+              && received.at(0).weaponType == WeaponType::MASTIFF,
+           "Dropping weapon must emit WEAPON_DROPPED");
+
+   // Advance past toss settle time so pickup becomes collectible.
+   for (int step = 0; step < 20; ++step)
+   {
+      combat.Update(level, time::milliseconds(20), false);
+   }
+   Require(combat.FindNearbyDroppedWeapon({100.0f, 100.0f}, 80.0f) == WeaponType::MASTIFF,
+           "Settled dropped Mastiff must be discoverable within pickup radius");
+
+   WeaponType picked = WeaponType::NONE;
+   Require(combat.TryPickupDroppedWeapon({100.0f, 100.0f}, 80.0f, picked)
+              && picked == WeaponType::MASTIFF,
+           "TryPickupDroppedWeapon must collect the dropped Mastiff");
+   Require(combat.GetActiveDroppedWeaponCount() == 0U,
+           "Picked-up dropped weapon must deactivate");
+   Require(received.back().type == CombatEventType::WEAPON_PICKED_UP,
+           "Picking up weapon must emit WEAPON_PICKED_UP");
+
+   // Advance one frame and rewind -> dropped weapon must return to the floor!
+   combat.Update(level, time::milliseconds(20), false);
+   combat.Update(level, time::milliseconds(20), true);
+   combat.Update(level, time::milliseconds(20), true);
+   Require(combat.GetActiveDroppedWeaponCount() == 1U,
+           "Rewinding past pickup must restore the spinning dropped weapon");
+
    combat.Shutdown();
    Require(!combat.IsInitialized(), "Shutdown must mark CombatSystem uninitialized");
+}
+
+void
+TestHudResourceCalculations()
+{
+   Require(std::abs(ComputeHealthFraction(100, 100) - 1.0f) < 1e-4f, "Full HP must be 1.0");
+   Require(std::abs(ComputeHealthFraction(50, 100) - 0.5f) < 1e-4f, "Half HP must be 0.5");
+   Require(ComputeHealthFraction(-10, 100) == 0.0f, "Negative HP must clamp to 0");
+   Require(ComputeHealthFraction(50, 0) == 0.0f, "Zero max HP must return 0");
+
+   Require(std::abs(ComputeRewindFraction(499, 499) - 1.0f) < 1e-4f,
+           "Full rewind buffer must be 1.0");
+   Require(std::abs(ComputeRewindFraction(250, 500) - 0.5f) < 1e-4f,
+           "Half rewind buffer must be 0.5");
+   Require(ComputeRewindFraction(0, 499) == 0.0f, "Empty rewind buffer must be 0");
+   Require(ComputeRewindFraction(10, 0) == 0.0f, "Zero max rewind frames must return 0");
+
+   Require(ComputeReloadProgress(false, 0.5f, 1.2f) == 0.0f,
+           "Non-reloading weapon must report 0 reload progress");
+   Require(std::abs(ComputeReloadProgress(true, 0.6f, 1.2f) - 0.5f) < 1e-4f,
+           "Halfway reload must report 0.5 progress");
+   Require(std::abs(ComputeReloadProgress(true, 0.0f, 1.2f) - 1.0f) < 1e-4f,
+           "Completed reload must report 1.0 progress");
 }
 
 } // namespace
@@ -362,6 +426,7 @@ main()
       TestRuntimeAnimationSetSwitchAndRewind();
       TestBallisticsGeometry();
       TestCombatSystemHeadlessAndRewind();
+      TestHudResourceCalculations();
       std::cout << "Weapon specs, armed/death sprites, ballistics, and combat rewind tests passed\n";
       return EXIT_SUCCESS;
    }
