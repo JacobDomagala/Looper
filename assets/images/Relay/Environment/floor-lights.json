@@ -1,0 +1,431 @@
+{
+  "name": "Relay Floor Lights",
+  "cell": [
+    512,
+    512
+  ],
+  "columns": 8,
+  "rows": 2,
+  "origin": "top-left",
+  "atlases": {
+    "albedo": "FloorLights_Albedo.png",
+    "height": "FloorLights_Height.png",
+    "normal": "FloorLights_Normal.png"
+  },
+  "maps": {
+    "albedo": "sRGB RGBA8 straight alpha",
+    "height": "linear R16 white high",
+    "normal": "linear RGB8 tangent +Y up"
+  },
+  "animation": "../Animation/floor-signals.json",
+  "tiles": [
+    {
+      "id": 0,
+      "name": "Conveyor",
+      "group": "Equipment lights",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        14,
+        227,
+        485,
+        58
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_Conveyor_Albedo.png",
+      "height": "Tiles/FloorLights_Conveyor_Height.png",
+      "normal": "Tiles/FloorLights_Conveyor_Normal.png",
+      "clip": "Conveyor"
+    },
+    {
+      "id": 1,
+      "name": "StairGuide",
+      "group": "Equipment lights",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        227,
+        486,
+        58
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_StairGuide_Albedo.png",
+      "height": "Tiles/FloorLights_StairGuide_Height.png",
+      "normal": "Tiles/FloorLights_StairGuide_Normal.png",
+      "clip": "StairGuide"
+    },
+    {
+      "id": 2,
+      "name": "Chiller",
+      "group": "Equipment lights",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        14,
+        227,
+        485,
+        58
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_Chiller_Albedo.png",
+      "height": "Tiles/FloorLights_Chiller_Height.png",
+      "normal": "Tiles/FloorLights_Chiller_Normal.png",
+      "clip": "Chiller"
+    },
+    {
+      "id": 3,
+      "name": "Interlock",
+      "group": "Equipment lights",
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        227,
+        486,
+        58
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_Interlock_Albedo.png",
+      "height": "Tiles/FloorLights_Interlock_Height.png",
+      "normal": "Tiles/FloorLights_Interlock_Normal.png",
+      "clip": "Interlock"
+    },
+    {
+      "id": 4,
+      "name": "TaskDots",
+      "group": "Equipment lights",
+      "rect": [
+        2048,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        228,
+        486,
+        56
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_TaskDots_Albedo.png",
+      "height": "Tiles/FloorLights_TaskDots_Height.png",
+      "normal": "Tiles/FloorLights_TaskDots_Normal.png",
+      "clip": "TaskDots"
+    },
+    {
+      "id": 5,
+      "name": "BrassTube",
+      "group": "Equipment lights",
+      "rect": [
+        2560,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        228,
+        486,
+        56
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_BrassTube_Albedo.png",
+      "height": "Tiles/FloorLights_BrassTube_Height.png",
+      "normal": "Tiles/FloorLights_BrassTube_Normal.png",
+      "clip": "BrassTube"
+    },
+    {
+      "id": 6,
+      "name": "Battery",
+      "group": "Equipment lights",
+      "rect": [
+        3072,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        14,
+        228,
+        485,
+        56
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_Battery_Albedo.png",
+      "height": "Tiles/FloorLights_Battery_Height.png",
+      "normal": "Tiles/FloorLights_Battery_Normal.png",
+      "clip": "Battery"
+    },
+    {
+      "id": 7,
+      "name": "Threshold",
+      "group": "Equipment lights",
+      "rect": [
+        3584,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        13,
+        228,
+        486,
+        56
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_Threshold_Albedo.png",
+      "height": "Tiles/FloorLights_Threshold_Height.png",
+      "normal": "Tiles/FloorLights_Threshold_Normal.png",
+      "clip": "Threshold"
+    },
+    {
+      "id": 8,
+      "name": "ColdZone",
+      "group": "Floor stencils",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        17,
+        13,
+        478,
+        485
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_ColdZone_Albedo.png",
+      "height": "Tiles/FloorLights_ColdZone_Height.png",
+      "normal": "Tiles/FloorLights_ColdZone_Normal.png"
+    },
+    {
+      "id": 9,
+      "name": "PowerZone",
+      "group": "Floor stencils",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        14,
+        40,
+        484,
+        429
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_PowerZone_Albedo.png",
+      "height": "Tiles/FloorLights_PowerZone_Height.png",
+      "normal": "Tiles/FloorLights_PowerZone_Normal.png"
+    },
+    {
+      "id": 10,
+      "name": "HazmatZone",
+      "group": "Floor stencils",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        11,
+        30,
+        490,
+        454
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_HazmatZone_Albedo.png",
+      "height": "Tiles/FloorLights_HazmatZone_Height.png",
+      "normal": "Tiles/FloorLights_HazmatZone_Normal.png"
+    },
+    {
+      "id": 11,
+      "name": "MedicalZone",
+      "group": "Floor stencils",
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        15,
+        15,
+        483,
+        481
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_MedicalZone_Albedo.png",
+      "height": "Tiles/FloorLights_MedicalZone_Height.png",
+      "normal": "Tiles/FloorLights_MedicalZone_Normal.png"
+    },
+    {
+      "id": 12,
+      "name": "BootWash",
+      "group": "Floor stencils",
+      "rect": [
+        2048,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        29,
+        16,
+        454,
+        480
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_BootWash_Albedo.png",
+      "height": "Tiles/FloorLights_BootWash_Height.png",
+      "normal": "Tiles/FloorLights_BootWash_Normal.png"
+    },
+    {
+      "id": 13,
+      "name": "Forklift",
+      "group": "Floor stencils",
+      "rect": [
+        2560,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        15,
+        84,
+        481,
+        346
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_Forklift_Albedo.png",
+      "height": "Tiles/FloorLights_Forklift_Height.png",
+      "normal": "Tiles/FloorLights_Forklift_Normal.png"
+    },
+    {
+      "id": 14,
+      "name": "Evacuation",
+      "group": "Floor stencils",
+      "rect": [
+        3072,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        25,
+        15,
+        461,
+        481
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_Evacuation_Albedo.png",
+      "height": "Tiles/FloorLights_Evacuation_Height.png",
+      "normal": "Tiles/FloorLights_Evacuation_Normal.png"
+    },
+    {
+      "id": 15,
+      "name": "PalletBay",
+      "group": "Floor stencils",
+      "rect": [
+        3584,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        14,
+        61,
+        482,
+        390
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blocking": false,
+      "albedo": "Tiles/FloorLights_PalletBay_Albedo.png",
+      "height": "Tiles/FloorLights_PalletBay_Height.png",
+      "normal": "Tiles/FloorLights_PalletBay_Normal.png"
+    }
+  ]
+}

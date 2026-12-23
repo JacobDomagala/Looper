@@ -1,0 +1,626 @@
+{
+  "type": "tileset",
+  "name": "Vehicles",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "columns": 4,
+  "tilecount": 16,
+  "tilewidth": 512,
+  "tileheight": 1024,
+  "margin": 0,
+  "spacing": 0,
+  "image": "Vehicles_Albedo.png",
+  "imagewidth": 2048,
+  "imageheight": 4096,
+  "objectalignment": "center",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Cars",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "IvoryHatch"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 0
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 83,
+            "y": 32,
+            "width": 347,
+            "height": 960
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "type": "Cars",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "EmberCoupe"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 67,
+            "y": 32,
+            "width": 378,
+            "height": 960
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "Cars",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CourierWagon"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 83,
+            "y": 32,
+            "width": 346,
+            "height": 960
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "type": "Cars",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CityTaxi"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 79,
+            "y": 32,
+            "width": 355,
+            "height": 961
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "type": "Cars",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ExecutiveSedan"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 100,
+            "y": 31,
+            "width": 312,
+            "height": 962
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "type": "Cars",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "PortInterceptor"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 96,
+            "y": 31,
+            "width": 320,
+            "height": 961
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "type": "Cars",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "VioletRacer"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 96,
+            "y": 32,
+            "width": 320,
+            "height": 961
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "type": "Cars",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "TrailUtility"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 7
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 89,
+            "y": 31,
+            "width": 333,
+            "height": 961
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "Delivery vans",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FoxParcelVan"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 94,
+            "y": 32,
+            "width": 324,
+            "height": 960
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "type": "Delivery vans",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ColdChainVan"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 9
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 93,
+            "y": 31,
+            "width": 326,
+            "height": 961
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "Delivery vans",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "MarketVan"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 10
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 94,
+            "y": 31,
+            "width": 325,
+            "height": 961
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "type": "Delivery vans",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "MaintenanceVan"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 11
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 93,
+            "y": 31,
+            "width": 326,
+            "height": 961
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "type": "Trucks",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ReeferTruck"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 12
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 140,
+            "y": 32,
+            "width": 232,
+            "height": 960
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "type": "Trucks",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FlatbedTruck"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 13
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 142,
+            "y": 31,
+            "width": 228,
+            "height": 961
+          }
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "type": "Trucks",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ContainerTruck"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 14
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 139,
+            "y": 32,
+            "width": 235,
+            "height": 960
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "type": "Trucks",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FuelTanker"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 15
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "name": "Body",
+            "type": "",
+            "rotation": 0,
+            "visible": true,
+            "x": 141,
+            "y": 32,
+            "width": 230,
+            "height": 960
+          }
+        ]
+      }
+    }
+  ]
+}

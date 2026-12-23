@@ -1,0 +1,21 @@
+{
+  "version": "assets-v1.0.0",
+  "packages": [
+    {
+      "name": "relay-animations.zip",
+      "sha256": "09449c34e35d780c276cbbfd519430c862e3b5a50e4a016db77c6d2c6e561d39"
+    },
+    {
+      "name": "relay-environment.zip",
+      "sha256": "dea7a01522a3e140656d4ec4f603cbcc375679bc6a922e4f40c0f2d674c1c8d8"
+    },
+    {
+      "name": "relay-indoor.zip",
+      "sha256": "8968a4add92014ca9bfcdfe797630a51206e1a9490c558dabafe3e152b751c02"
+    },
+    {
+      "name": "relay-sprites.zip",
+      "sha256": "7d47bc7cb69c8d21cf46871a4aa3261d82422ba3c507c42fd10a7b64c530790e"
+    }
+  ]
+}

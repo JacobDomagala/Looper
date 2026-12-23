@@ -4,7 +4,7 @@
 
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(set = 0, binding = 1) uniform usampler2D seeds;
-layout(r16f, set = 0, binding = 2) writeonly uniform image2D distanceField;
+layout(rg16f, set = 0, binding = 2) writeonly uniform image2D distanceField;
 
 const uint NO_SEED = 0xFFFFu;
 const float EMPTY_SCENE_DIST = 65504.0;
@@ -15,7 +15,8 @@ void main()
     if (any(greaterThanEqual(pixel, params.extent)))
         return;
 
-    uvec2 seed = texelFetch(seeds, pixel, 0).xy;
-    float dist = seed.x == NO_SEED ? EMPTY_SCENE_DIST : length(vec2(ivec2(seed) - pixel));
-    imageStore(distanceField, pixel, vec4(dist, 0.0, 0.0, 0.0));
+    uvec4 seed = texelFetch(seeds, pixel, 0);
+    float nearDist = seed.x == NO_SEED ? EMPTY_SCENE_DIST : length(vec2(ivec2(seed.xy) - pixel));
+    float farDist = seed.z == NO_SEED ? EMPTY_SCENE_DIST : length(vec2(ivec2(seed.zw) - pixel));
+    imageStore(distanceField, pixel, vec4(nearDist, farDist, 0.0, 0.0));
 }

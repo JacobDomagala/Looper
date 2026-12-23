@@ -1,0 +1,354 @@
+{
+  "type": "tileset",
+  "name": "Aftermath",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "columns": 4,
+  "tilecount": 16,
+  "tilewidth": 512,
+  "tileheight": 512,
+  "margin": 0,
+  "spacing": 0,
+  "image": "Aftermath_Albedo.png",
+  "imagewidth": 2048,
+  "imageheight": 2048,
+  "objectalignment": "center",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Fallen",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "RunnerFallen"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 0
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "Fallen",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "HackerFallen"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Fallen",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CourierFallen"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "Fallen",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "MechanicFallen"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "Fallen",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ChefFallen"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "Fallen",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CommuterFallen"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "Fallen",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "MedicFallen"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "Wreck",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "RobotHoundWreck"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 7
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "Wreck",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "DeliveryDroneWreck"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "Splatter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BloodFan"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 9
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "Splatter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BloodBurst"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 10
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "Splatter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BloodSpray"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 11
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "Splatter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BloodTrail"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 12
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "Pool",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BloodPool"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 13
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "Pool",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BloodDrag"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 14
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "Pool",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BloodRunoff"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 15
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "columns": 8,
+  "rows": 8,
+  "cell": [
+    256,
+    256
+  ],
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "origin": "top-left",
+  "order": "row-major",
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y"
+  },
+  "characters": {
+    "Kestrel": {
+      "forward": "east",
+      "clips": {
+        "Spin": {
+          "start": 0,
+          "count": 64,
+          "fps": 24,
+          "loop": true
+        }
+      },
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "Kestrel_Albedo.png",
+        "Height": "Kestrel_Height.png",
+        "Normal": "Kestrel_Normal.png"
+      }
+    },
+    "Mastiff": {
+      "forward": "east",
+      "clips": {
+        "Spin": {
+          "start": 0,
+          "count": 64,
+          "fps": 24,
+          "loop": true
+        }
+      },
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "Mastiff_Albedo.png",
+        "Height": "Mastiff_Height.png",
+        "Normal": "Mastiff_Normal.png"
+      }
+    }
+  }
+}

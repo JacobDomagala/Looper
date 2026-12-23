@@ -18,8 +18,8 @@ namespace looper::renderer {
 namespace {
 constexpr VkFormat RADIANCE_FORMAT = VK_FORMAT_R16G16B16A16_SFLOAT;
 constexpr VkFormat HEIGHT_FORMAT = VK_FORMAT_R8_UNORM;
-constexpr VkFormat SEED_FORMAT = VK_FORMAT_R16G16_UINT;
-constexpr VkFormat SDF_FORMAT = VK_FORMAT_R16_SFLOAT;
+constexpr VkFormat SEED_FORMAT = VK_FORMAT_R16G16B16A16_UINT;
+constexpr VkFormat SDF_FORMAT = VK_FORMAT_R16G16_SFLOAT;
 constexpr uint32_t MAX_DIRECT_LIGHTS = 128U;
 
 struct CascadePushConstants

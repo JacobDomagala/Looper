@@ -7,6 +7,7 @@
 #include "renderer/sprite.hpp"
 #include "renderer/vulkan_common.hpp"
 #include "renderer/window/window.hpp"
+#include "selection_picker.hpp"
 #include "utils/file_manager.hpp"
 #include "utils/profiler.hpp"
 #include "utils/time/scoped_timer.hpp"
@@ -357,6 +358,7 @@ Editor::MouseButtonCallback(MouseButtonEvent& event)
    {
       gui_.CommitObjectEdit();
       LMBPressedLastUpdate_ = false;
+      clickedOnGizmo_ = false;
       ShowCursor(true);
    }
 
@@ -367,16 +369,43 @@ Editor::MouseButtonCallback(MouseButtonEvent& event)
 
    const auto mousePressed = event.action_ == GLFW_PRESS;
    const auto mouseReleased = event.action_ == GLFW_RELEASE;
-   LMBPressedLastUpdate_ = mousePressed and event.button_ == GLFW_MOUSE_BUTTON_1;
-   RMBPressedLastUpdate_ = mousePressed and event.button_ == GLFW_MOUSE_BUTTON_2;
+   const auto isLeftButton = event.button_ == GLFW_MOUSE_BUTTON_1;
+   const auto isRightButton = event.button_ == GLFW_MOUSE_BUTTON_2;
+   LMBPressedLastUpdate_ = mousePressed and isLeftButton;
+   RMBPressedLastUpdate_ = mousePressed and isRightButton;
 
-   if (mouseReleased and not mouseDrag_)
+   if (mousePressed && isLeftButton)
    {
-      CheckIfObjectGotSelected(InputManager::GetMousePos(),
-                               InputManager::CheckKeyPressed(GLFW_KEY_LEFT_CONTROL));
+      if (gizmoActive_)
+      {
+         gizmo_.CheckHovered(camera_.GetPosition(), ScreenToGlobal(InputManager::GetMousePos()));
+      }
+      clickedOnGizmo_ = gizmoActive_ && gizmo_.mouseOnGizmo_;
    }
-   else if (movementOnEditorObject_ or movementOnGameObject_ or selectingObjects_)
+
+   if (mouseReleased && isRightButton)
    {
+      ShowCursor(true);
+   }
+
+   if (mouseReleased && isLeftButton && !mouseDrag_)
+   {
+      if (gizmoActive_)
+      {
+         gizmo_.CheckHovered(camera_.GetPosition(), ScreenToGlobal(InputManager::GetMousePos()));
+      }
+
+      if (!clickedOnGizmo_ && !(gizmoActive_ && gizmo_.mouseOnGizmo_))
+      {
+         CheckIfObjectGotSelected(InputManager::GetMousePos(),
+                                  InputManager::CheckKeyPressed(GLFW_KEY_LEFT_CONTROL));
+      }
+      clickedOnGizmo_ = false;
+   }
+   else if (mouseReleased && isLeftButton
+            && (movementOnEditorObject_ or movementOnGameObject_ or selectingObjects_))
+   {
+      clickedOnGizmo_ = false;
       if (movementOnGameObject_ or movementOnEditorObject_)
       {
          // Object movement finished
@@ -393,6 +422,7 @@ Editor::MouseButtonCallback(MouseButtonEvent& event)
 
          if (not selectedObjects.empty())
          {
+            lastClickHits_.clear();
             if (currentSelectedGameObject_ != Object::INVALID_ID)
             {
                ActionOnObject(ACTION::UNSELECT, currentSelectedGameObject_);
@@ -444,6 +474,11 @@ Editor::MouseButtonCallback(MouseButtonEvent& event)
          selectRect_ = std::array< glm::vec2, 4 >{};
       }
       selectingObjects_ = false;
+   }
+
+   if (mouseReleased && isLeftButton)
+   {
+      clickedOnGizmo_ = false;
    }
 
    mouseDrag_ = false;
@@ -725,6 +760,11 @@ Editor::SetMouseOnObject()
 void
 Editor::HandleGameObjectClicked(Object::ID newSelectedGameObject, bool groupSelect, bool fromGUI)
 {
+   if (fromGUI)
+   {
+      lastClickHits_.clear();
+   }
+
    if (currentSelectedEditorObject_ != Object::INVALID_ID)
    {
       UnselectEditorObject(currentSelectedEditorObject_);
@@ -970,6 +1010,7 @@ Editor::UnselectAll()
 void
 Editor::HandleEditorObjectSelected(EditorObject& newSelectedEditorObject, bool fromGUI)
 {
+   lastClickHits_.clear();
    if (editorObjectSelected_ && (newSelectedEditorObject.GetID() != currentSelectedEditorObject_))
    {
       UnselectEditorObject(currentSelectedEditorObject_);
@@ -1049,8 +1090,12 @@ Editor::CheckIfObjectGotSelected(const glm::vec2& cursorPosition, bool groupSele
    }
    else
    {
-      auto const newSelectedObject =
-         currentLevel_->GetGameObjectOnLocationAndLayer(cursorPosition, renderLayerToDraw_);
+      const auto hits =
+         currentLevel_->GetGameObjectsOnLocationAndLayer(cursorPosition, renderLayerToDraw_);
+      const auto activeSelection =
+         (selectedObjects_.size() == 1U) ? currentSelectedGameObject_ : Object::INVALID_ID;
+      const auto newSelectedObject =
+         SelectNextPickCandidate(hits, activeSelection, lastClickHits_, groupSelect);
 
       if (newSelectedObject != Object::INVALID_ID)
       {
@@ -1572,6 +1617,8 @@ Editor::FreeLevelData()
 {
    if (levelLoaded_)
    {
+      lastClickHits_.clear();
+      clickedOnGizmo_ = false;
       UnselectAll();
       selectedObjects_.clear();
       copiedGameObjects_.clear();

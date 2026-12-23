@@ -1,0 +1,690 @@
+{
+  "type": "tileset",
+  "name": "Clutter",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "columns": 8,
+  "tilecount": 32,
+  "tilewidth": 512,
+  "tileheight": 512,
+  "margin": 0,
+  "spacing": 0,
+  "image": "Clutter_Albedo.png",
+  "imagewidth": 4096,
+  "imageheight": 2048,
+  "objectalignment": "center",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Market clutter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "RamenLeftovers"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 0
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "Market clutter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FishTray"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Market clutter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BottleCrate"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "Market clutter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FoxParcels"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "Market clutter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "GigFlyers"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "Market clutter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CourierBag"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "Market clutter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "DrinkLitter"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "Market clutter",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "TowelTray"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 7
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "Service gear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "PowerCoil"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "Service gear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "SpannerTray"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 9
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "Service gear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "RoadCone"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 10
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "Service gear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FuseBox"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 11
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "Service gear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "MooringRing"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 12
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "Service gear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CargoStraps"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 13
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "Service gear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BrokenDrone"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 14
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "Service gear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ChargingCells"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 15
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "Painted markings",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FoxStencil"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 16
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "Painted markings",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Bay03"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 17
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "Painted markings",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ColdChain"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 18
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "Painted markings",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "HighVoltage"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 19
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "Painted markings",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "AlleyCat"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 20
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "Painted markings",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BikeParking"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 21
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "Painted markings",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FreightArrows"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 22
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "Painted markings",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "StopMark"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 23
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "Street wear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "SkidMarks"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 24
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "Street wear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "OilLeak"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 25
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "Street wear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Cracks"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 26
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "Street wear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "RainPool"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 27
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "Street wear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CherryPetals"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 28
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "Street wear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "MapleLeaves"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 29
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "Street wear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BootPrints"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 30
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "Street wear",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "GlassShards"
+        },
+        {
+          "name": "relayId",
+          "type": "int",
+          "value": 31
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    }
+  ]
+}

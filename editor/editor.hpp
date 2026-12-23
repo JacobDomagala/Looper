@@ -316,10 +316,12 @@ class Editor : public Application
 
    bool mouseDrag_ = false;
    bool selectingObjects_ = false;
+   bool clickedOnGizmo_ = false;
 
    glm::vec2 selectStartPos_ = {};
    std::array< glm::vec2, 4 > selectRect_ = {};
    std::vector< Object::ID > selectedObjects_ = {};
+   std::vector< Object::ID > lastClickHits_ = {};
 
    glm::vec2 lastCursorPosition_ = {};
 
@@ -338,7 +340,7 @@ class Editor : public Application
    Object::ID currentSelectedEditorObject_ = Object::INVALID_ID;
 
    bool renderPathfinderNodes_ = false;
-   bool previewSpriteAnimations_ = true;
+   bool previewSpriteAnimations_ = false;
 
    uint32_t numPathfinderNodes_ = {};
 

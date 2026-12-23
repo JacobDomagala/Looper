@@ -18,6 +18,12 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
+    - name: Cache Relay archives
+      uses: actions/cache@v4
+      with:
+        path: .cache/looper-assets/*.zip
+        key: relay-${{ runner.os }}-${{ hashFiles('assets/manifest.json') }}
+
     - name: Resolve Vulkan SDK version
       id: vulkan-sdk
       run: |

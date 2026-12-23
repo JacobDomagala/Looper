@@ -2,6 +2,7 @@
 #include "enemy.hpp"
 #include "game.hpp"
 #include "player.hpp"
+#include "selection_picker.hpp"
 #include "renderer/lighting_json.hpp"
 #include "renderer/renderer.hpp"
 #include "renderer/sprite.hpp"
@@ -1784,7 +1785,15 @@ Level::GetGameObjectOnLocation(const glm::vec2& screenPosition)
 Object::ID
 Level::GetGameObjectOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer)
 {
-   Object::ID fallbackHit = Object::INVALID_ID;
+   const auto hits = GetGameObjectsOnLocationAndLayer(screenPosition, renderLayer);
+   return hits.empty() ? Object::INVALID_ID : hits.front();
+}
+
+std::vector< Object::ID >
+Level::GetGameObjectsOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer)
+{
+   std::vector< PickCandidate > opaqueHits;
+   std::vector< PickCandidate > fallbackHits;
    const auto globalPos = contextPointer_->ScreenToGlobal(screenPosition);
 
    if (IsInLevelBoundaries(globalPos) && pathFinder_.IsInitialized())
@@ -1793,26 +1802,33 @@ Level::GetGameObjectOnLocationAndLayer(const glm::vec2& screenPosition, int32_t 
       for (const auto objectID : node.objectsOnThisNode_)
       {
          const auto& object = GetGameObjectRef(objectID);
-         if (renderLayer != -1 && object.GetSprite().GetRenderInfo().layer != renderLayer)
+         const auto renderInfo = object.GetSprite().GetRenderInfo();
+         if (renderLayer != -1 && renderInfo.layer != renderLayer)
          {
             continue;
          }
 
+         const PickCandidate candidate{
+            .id = objectID,
+            .layer = renderInfo.layer,
+            .layerIdx = renderInfo.layerIdx,
+         };
+
          const auto shape = object.GetSprite().GetCollisionShape();
          if (shape.IsPointOpaque(globalPos))
          {
-            return objectID;
+            opaqueHits.push_back(candidate);
          }
-         if (fallbackHit == Object::INVALID_ID
-             && (shape.ContainsPoint(globalPos)
-                 || object.CheckIfCollidedScreenPosion(screenPosition)))
+         else if (shape.ContainsPoint(globalPos)
+                  || object.CheckIfCollidedScreenPosion(screenPosition))
          {
-            fallbackHit = objectID;
+            fallbackHits.push_back(candidate);
          }
       }
    }
 
-   return fallbackHit;
+   return SortPickCandidates(!opaqueHits.empty() ? std::move(opaqueHits)
+                                                 : std::move(fallbackHits));
 }
 
 void

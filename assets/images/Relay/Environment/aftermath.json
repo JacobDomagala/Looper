@@ -1,0 +1,1332 @@
+{
+  "name": "Relay Aftermath",
+  "cell": [
+    512,
+    512
+  ],
+  "columns": 4,
+  "rows": 4,
+  "origin": "top-left",
+  "atlases": {
+    "albedo": "Aftermath_Albedo.png",
+    "height": "Aftermath_Height.png",
+    "normal": "Aftermath_Normal.png"
+  },
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y"
+  },
+  "tiles": [
+    {
+      "id": 0,
+      "name": "RunnerFallen",
+      "group": "Fallen",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        115,
+        18,
+        282,
+        476
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.44256,
+        0.28407
+      ],
+      "blocking": false,
+      "render_layer": 5,
+      "albedo": "Tiles/Aftermath_RunnerFallen_Albedo.png",
+      "height": "Tiles/Aftermath_RunnerFallen_Height.png",
+      "normal": "Tiles/Aftermath_RunnerFallen_Normal.png",
+      "sizeMultiplier": 2.6,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "RunnerFallen",
+        "clip": "Fallen",
+        "sheet": "Relay/Animation/Aftermath/sequences.json",
+        "playing": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 1,
+      "name": "HackerFallen",
+      "group": "Fallen",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        155,
+        43,
+        202,
+        426
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.49498,
+        0.28973
+      ],
+      "blocking": false,
+      "render_layer": 5,
+      "albedo": "Tiles/Aftermath_HackerFallen_Albedo.png",
+      "height": "Tiles/Aftermath_HackerFallen_Height.png",
+      "normal": "Tiles/Aftermath_HackerFallen_Normal.png",
+      "sizeMultiplier": 2.52,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "HackerFallen",
+        "clip": "Fallen",
+        "sheet": "Relay/Animation/Aftermath/sequences.json",
+        "playing": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 2,
+      "name": "CourierFallen",
+      "group": "Fallen",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        89,
+        22,
+        335,
+        468
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.46093,
+        0.29446
+      ],
+      "blocking": false,
+      "render_layer": 5,
+      "albedo": "Tiles/Aftermath_CourierFallen_Albedo.png",
+      "height": "Tiles/Aftermath_CourierFallen_Height.png",
+      "normal": "Tiles/Aftermath_CourierFallen_Normal.png",
+      "sizeMultiplier": 2.54,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "CourierFallen",
+        "clip": "Fallen",
+        "sheet": "Relay/Animation/Aftermath/sequences.json",
+        "playing": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 3,
+      "name": "MechanicFallen",
+      "group": "Fallen",
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "bounds": [
+        146,
+        18,
+        220,
+        476
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.55403,
+        0.28978
+      ],
+      "blocking": false,
+      "render_layer": 5,
+      "albedo": "Tiles/Aftermath_MechanicFallen_Albedo.png",
+      "height": "Tiles/Aftermath_MechanicFallen_Height.png",
+      "normal": "Tiles/Aftermath_MechanicFallen_Normal.png",
+      "sizeMultiplier": 2.64,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "MechanicFallen",
+        "clip": "Fallen",
+        "sheet": "Relay/Animation/Aftermath/sequences.json",
+        "playing": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 4,
+      "name": "ChefFallen",
+      "group": "Fallen",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        147,
+        27,
+        218,
+        459
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.50487,
+        0.26072
+      ],
+      "blocking": false,
+      "render_layer": 5,
+      "albedo": "Tiles/Aftermath_ChefFallen_Albedo.png",
+      "height": "Tiles/Aftermath_ChefFallen_Height.png",
+      "normal": "Tiles/Aftermath_ChefFallen_Normal.png",
+      "sizeMultiplier": 2.51,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "ChefFallen",
+        "clip": "Fallen",
+        "sheet": "Relay/Animation/Aftermath/sequences.json",
+        "playing": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 5,
+      "name": "CommuterFallen",
+      "group": "Fallen",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        154,
+        43,
+        204,
+        426
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.526,
+        0.30551
+      ],
+      "blocking": false,
+      "render_layer": 5,
+      "albedo": "Tiles/Aftermath_CommuterFallen_Albedo.png",
+      "height": "Tiles/Aftermath_CommuterFallen_Height.png",
+      "normal": "Tiles/Aftermath_CommuterFallen_Normal.png",
+      "sizeMultiplier": 2.47,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "CommuterFallen",
+        "clip": "Fallen",
+        "sheet": "Relay/Animation/Aftermath/sequences.json",
+        "playing": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 6,
+      "name": "MedicFallen",
+      "group": "Fallen",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        132,
+        27,
+        248,
+        458
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.48652,
+        0.32221
+      ],
+      "blocking": false,
+      "render_layer": 5,
+      "albedo": "Tiles/Aftermath_MedicFallen_Albedo.png",
+      "height": "Tiles/Aftermath_MedicFallen_Height.png",
+      "normal": "Tiles/Aftermath_MedicFallen_Normal.png",
+      "sizeMultiplier": 2.53,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "MedicFallen",
+        "clip": "Fallen",
+        "sheet": "Relay/Animation/Aftermath/sequences.json",
+        "playing": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 7,
+      "name": "RobotHoundWreck",
+      "group": "Wreck",
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "bounds": [
+        51,
+        22,
+        410,
+        469
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.54391,
+        0.42329
+      ],
+      "blocking": false,
+      "render_layer": 5,
+      "albedo": "Tiles/Aftermath_RobotHoundWreck_Albedo.png",
+      "height": "Tiles/Aftermath_RobotHoundWreck_Height.png",
+      "normal": "Tiles/Aftermath_RobotHoundWreck_Normal.png",
+      "sizeMultiplier": 1.08,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "RobotHoundWreck",
+        "clip": "Destroyed",
+        "sheet": "Relay/Animation/Aftermath/sequences.json",
+        "playing": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 8,
+      "name": "DeliveryDroneWreck",
+      "group": "Wreck",
+      "rect": [
+        0,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        20,
+        41,
+        472,
+        430
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.47136,
+        0.45324
+      ],
+      "blocking": false,
+      "render_layer": 5,
+      "albedo": "Tiles/Aftermath_DeliveryDroneWreck_Albedo.png",
+      "height": "Tiles/Aftermath_DeliveryDroneWreck_Height.png",
+      "normal": "Tiles/Aftermath_DeliveryDroneWreck_Normal.png",
+      "sizeMultiplier": 1.15,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "DeliveryDroneWreck",
+        "clip": "Destroyed",
+        "sheet": "Relay/Animation/Aftermath/sequences.json",
+        "playing": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 9,
+      "name": "BloodFan",
+      "group": "Splatter",
+      "rect": [
+        512,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        19,
+        44,
+        474,
+        419
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.24734,
+        0.47736
+      ],
+      "blocking": false,
+      "render_layer": 6,
+      "albedo": "Tiles/Aftermath_BloodFan_Albedo.png",
+      "height": "Tiles/Aftermath_BloodFan_Height.png",
+      "normal": "Tiles/Aftermath_BloodFan_Normal.png",
+      "fps": 48,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "BloodFan",
+        "clip": "Impact",
+        "sheet": "Relay/Animation/Blood/sequences.json",
+        "playing": true,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 10,
+      "name": "BloodBurst",
+      "group": "Splatter",
+      "rect": [
+        1024,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        21,
+        26,
+        469,
+        459
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.50216,
+        0.47262
+      ],
+      "blocking": false,
+      "render_layer": 6,
+      "albedo": "Tiles/Aftermath_BloodBurst_Albedo.png",
+      "height": "Tiles/Aftermath_BloodBurst_Height.png",
+      "normal": "Tiles/Aftermath_BloodBurst_Normal.png",
+      "fps": 48,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "BloodBurst",
+        "clip": "Impact",
+        "sheet": "Relay/Animation/Blood/sequences.json",
+        "playing": true,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 11,
+      "name": "BloodSpray",
+      "group": "Splatter",
+      "rect": [
+        1536,
+        1024,
+        512,
+        512
+      ],
+      "bounds": [
+        20,
+        35,
+        474,
+        440
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.1049,
+        0.86385
+      ],
+      "blocking": false,
+      "render_layer": 6,
+      "albedo": "Tiles/Aftermath_BloodSpray_Albedo.png",
+      "height": "Tiles/Aftermath_BloodSpray_Height.png",
+      "normal": "Tiles/Aftermath_BloodSpray_Normal.png",
+      "fps": 48,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "BloodSpray",
+        "clip": "Impact",
+        "sheet": "Relay/Animation/Blood/sequences.json",
+        "playing": true,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 12,
+      "name": "BloodTrail",
+      "group": "Splatter",
+      "rect": [
+        0,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        27,
+        41,
+        458,
+        430
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.10387,
+        0.86275
+      ],
+      "blocking": false,
+      "render_layer": 6,
+      "albedo": "Tiles/Aftermath_BloodTrail_Albedo.png",
+      "height": "Tiles/Aftermath_BloodTrail_Height.png",
+      "normal": "Tiles/Aftermath_BloodTrail_Normal.png",
+      "fps": 16,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "BloodTrail",
+        "clip": "Drip",
+        "sheet": "Relay/Animation/Blood/sequences.json",
+        "playing": true,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 13,
+      "name": "BloodPool",
+      "group": "Pool",
+      "rect": [
+        512,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        21,
+        31,
+        470,
+        450
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.50257,
+        0.48542
+      ],
+      "blocking": false,
+      "render_layer": 6,
+      "albedo": "Tiles/Aftermath_BloodPool_Albedo.png",
+      "height": "Tiles/Aftermath_BloodPool_Height.png",
+      "normal": "Tiles/Aftermath_BloodPool_Normal.png",
+      "fps": 8,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "BloodPool",
+        "clip": "Spread",
+        "sheet": "Relay/Animation/Blood/sequences.json",
+        "playing": true,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 14,
+      "name": "BloodDrag",
+      "group": "Pool",
+      "rect": [
+        1024,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        21,
+        166,
+        471,
+        180
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.31616,
+        0.51718
+      ],
+      "blocking": false,
+      "render_layer": 6,
+      "albedo": "Tiles/Aftermath_BloodDrag_Albedo.png",
+      "height": "Tiles/Aftermath_BloodDrag_Height.png",
+      "normal": "Tiles/Aftermath_BloodDrag_Normal.png",
+      "fps": 12,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "BloodDrag",
+        "clip": "Spread",
+        "sheet": "Relay/Animation/Blood/sequences.json",
+        "playing": true,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": 15,
+      "name": "BloodRunoff",
+      "group": "Pool",
+      "rect": [
+        1536,
+        1536,
+        512,
+        512
+      ],
+      "bounds": [
+        21,
+        61,
+        471,
+        389
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "contact": [
+        0.27295,
+        0.64252
+      ],
+      "blocking": false,
+      "render_layer": 6,
+      "albedo": "Tiles/Aftermath_BloodRunoff_Albedo.png",
+      "height": "Tiles/Aftermath_BloodRunoff_Height.png",
+      "normal": "Tiles/Aftermath_BloodRunoff_Normal.png",
+      "fps": 6,
+      "sprite_animation": {
+        "enabled": true,
+        "character": "BloodRunoff",
+        "clip": "Spread",
+        "sheet": "Relay/Animation/Blood/sequences.json",
+        "playing": true,
+        "speed": 1.0
+      }
+    }
+  ],
+  "actorStates": {
+    "Runner": {
+      "tile": 0,
+      "character": "RunnerFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "RunnerDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "RunnerFallen",
+        "adjustRotationRadians": -1.57079632679,
+        "impactFrame": 14,
+        "restFrame": 23
+      }
+    },
+    "RunnerKestrel": {
+      "tile": 0,
+      "character": "RunnerFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "RunnerKestrelDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "RunnerFallen",
+        "adjustRotationRadians": -1.57079632679,
+        "impactFrame": 14,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Kestrel",
+          "texture": "Relay/Albedo/Kestrel_Albedo.png",
+          "sizeRelativeToActor": 0.48333,
+          "startUV": [
+            0.56,
+            0.22
+          ],
+          "endUV": [
+            0.87,
+            0.29
+          ],
+          "rotationRadians": 2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "RunnerMastiff": {
+      "tile": 0,
+      "character": "RunnerFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "RunnerMastiffDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "RunnerFallen",
+        "adjustRotationRadians": -1.57079632679,
+        "impactFrame": 14,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Mastiff",
+          "texture": "Relay/Albedo/Mastiff_Albedo.png",
+          "sizeRelativeToActor": 1.26667,
+          "startUV": [
+            0.56,
+            0.19
+          ],
+          "endUV": [
+            0.87,
+            0.38
+          ],
+          "rotationRadians": 2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "Hacker": {
+      "tile": 1,
+      "character": "HackerFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "HackerDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "HackerFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 15,
+        "restFrame": 23
+      }
+    },
+    "HackerKestrel": {
+      "tile": 1,
+      "character": "HackerFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "HackerKestrelDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "HackerFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 15,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Kestrel",
+          "texture": "Relay/Albedo/Kestrel_Albedo.png",
+          "sizeRelativeToActor": 0.48333,
+          "startUV": [
+            0.44,
+            0.22
+          ],
+          "endUV": [
+            0.13,
+            0.29
+          ],
+          "rotationRadians": -2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "HackerMastiff": {
+      "tile": 1,
+      "character": "HackerFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "HackerMastiffDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "HackerFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 15,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Mastiff",
+          "texture": "Relay/Albedo/Mastiff_Albedo.png",
+          "sizeRelativeToActor": 1.26667,
+          "startUV": [
+            0.44,
+            0.19
+          ],
+          "endUV": [
+            0.13,
+            0.38
+          ],
+          "rotationRadians": -2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "Courier": {
+      "tile": 2,
+      "character": "CourierFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "CourierDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "CourierFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 13,
+        "restFrame": 23
+      }
+    },
+    "CourierKestrel": {
+      "tile": 2,
+      "character": "CourierFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "CourierKestrelDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "CourierFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 13,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Kestrel",
+          "texture": "Relay/Albedo/Kestrel_Albedo.png",
+          "sizeRelativeToActor": 0.48333,
+          "startUV": [
+            0.56,
+            0.22
+          ],
+          "endUV": [
+            0.87,
+            0.29
+          ],
+          "rotationRadians": 2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "CourierMastiff": {
+      "tile": 2,
+      "character": "CourierFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "CourierMastiffDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "CourierFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 13,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Mastiff",
+          "texture": "Relay/Albedo/Mastiff_Albedo.png",
+          "sizeRelativeToActor": 1.26667,
+          "startUV": [
+            0.56,
+            0.19
+          ],
+          "endUV": [
+            0.87,
+            0.38
+          ],
+          "rotationRadians": 2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "Mechanic": {
+      "tile": 3,
+      "character": "MechanicFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "MechanicDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "MechanicFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 14,
+        "restFrame": 23
+      }
+    },
+    "MechanicKestrel": {
+      "tile": 3,
+      "character": "MechanicFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "MechanicKestrelDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "MechanicFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 14,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Kestrel",
+          "texture": "Relay/Albedo/Kestrel_Albedo.png",
+          "sizeRelativeToActor": 0.48333,
+          "startUV": [
+            0.44,
+            0.22
+          ],
+          "endUV": [
+            0.13,
+            0.29
+          ],
+          "rotationRadians": -2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "MechanicMastiff": {
+      "tile": 3,
+      "character": "MechanicFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "MechanicMastiffDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "MechanicFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 14,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Mastiff",
+          "texture": "Relay/Albedo/Mastiff_Albedo.png",
+          "sizeRelativeToActor": 1.26667,
+          "startUV": [
+            0.44,
+            0.19
+          ],
+          "endUV": [
+            0.13,
+            0.38
+          ],
+          "rotationRadians": -2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "Chef": {
+      "tile": 4,
+      "character": "ChefFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "ChefDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "ChefFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 15,
+        "restFrame": 23
+      }
+    },
+    "ChefKestrel": {
+      "tile": 4,
+      "character": "ChefFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "ChefKestrelDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "ChefFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 15,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Kestrel",
+          "texture": "Relay/Albedo/Kestrel_Albedo.png",
+          "sizeRelativeToActor": 0.48333,
+          "startUV": [
+            0.56,
+            0.22
+          ],
+          "endUV": [
+            0.87,
+            0.29
+          ],
+          "rotationRadians": 2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "ChefMastiff": {
+      "tile": 4,
+      "character": "ChefFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "ChefMastiffDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "ChefFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 15,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Mastiff",
+          "texture": "Relay/Albedo/Mastiff_Albedo.png",
+          "sizeRelativeToActor": 1.26667,
+          "startUV": [
+            0.56,
+            0.19
+          ],
+          "endUV": [
+            0.87,
+            0.38
+          ],
+          "rotationRadians": 2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "Commuter": {
+      "tile": 5,
+      "character": "CommuterFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "CommuterDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "CommuterFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 14,
+        "restFrame": 23
+      }
+    },
+    "CommuterKestrel": {
+      "tile": 5,
+      "character": "CommuterFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "CommuterKestrelDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "CommuterFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 14,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Kestrel",
+          "texture": "Relay/Albedo/Kestrel_Albedo.png",
+          "sizeRelativeToActor": 0.48333,
+          "startUV": [
+            0.44,
+            0.22
+          ],
+          "endUV": [
+            0.13,
+            0.29
+          ],
+          "rotationRadians": -2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "CommuterMastiff": {
+      "tile": 5,
+      "character": "CommuterFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "CommuterMastiffDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "CommuterFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 14,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Mastiff",
+          "texture": "Relay/Albedo/Mastiff_Albedo.png",
+          "sizeRelativeToActor": 1.26667,
+          "startUV": [
+            0.44,
+            0.19
+          ],
+          "endUV": [
+            0.13,
+            0.38
+          ],
+          "rotationRadians": -2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "Medic": {
+      "tile": 6,
+      "character": "MedicFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "MedicDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "MedicFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 13,
+        "restFrame": 23
+      }
+    },
+    "MedicKestrel": {
+      "tile": 6,
+      "character": "MedicFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "MedicKestrelDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "MedicFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 13,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Kestrel",
+          "texture": "Relay/Albedo/Kestrel_Albedo.png",
+          "sizeRelativeToActor": 0.48333,
+          "startUV": [
+            0.56,
+            0.22
+          ],
+          "endUV": [
+            0.87,
+            0.29
+          ],
+          "rotationRadians": 2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "MedicMastiff": {
+      "tile": 6,
+      "character": "MedicFallen",
+      "clip": "Fallen",
+      "blood": true,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "MedicMastiffDeath",
+          "clip": "Death",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "MedicFallen",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 13,
+        "restFrame": 23,
+        "release": {
+          "frame": 5,
+          "weapon": "Mastiff",
+          "texture": "Relay/Albedo/Mastiff_Albedo.png",
+          "sizeRelativeToActor": 1.26667,
+          "startUV": [
+            0.56,
+            0.19
+          ],
+          "endUV": [
+            0.87,
+            0.38
+          ],
+          "rotationRadians": 2.7,
+          "landFrame": 15
+        }
+      }
+    },
+    "RobotHound": {
+      "tile": 7,
+      "character": "RobotHoundWreck",
+      "clip": "Destroyed",
+      "blood": false,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "RobotHoundDestruction",
+          "clip": "Destruction",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "RobotHoundWreck",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 6,
+        "restFrame": 23
+      }
+    },
+    "DeliveryDrone": {
+      "tile": 8,
+      "character": "DeliveryDroneWreck",
+      "clip": "Destroyed",
+      "blood": false,
+      "transition": {
+        "sprite_animation": {
+          "enabled": true,
+          "character": "DeliveryDroneDestruction",
+          "clip": "Destruction",
+          "sheet": "Relay/Animation/Collapse/sequences.json",
+          "playing": true,
+          "speed": 1.0
+        },
+        "rest": "DeliveryDroneWreck",
+        "adjustRotationRadians": 0.0,
+        "impactFrame": 8,
+        "restFrame": 23
+      }
+    }
+  }
+}

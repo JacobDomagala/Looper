@@ -54,3 +54,10 @@ add_executable(config_tests config_tests.cpp)
 target_compile_features(config_tests PRIVATE cxx_std_20)
 target_link_libraries(config_tests PRIVATE Engine)
 add_test(NAME config_and_4k_display COMMAND config_tests)
+
+add_executable(selection_picker_tests selection_picker_tests.cpp)
+target_compile_features(selection_picker_tests PRIVATE cxx_std_20)
+target_link_libraries(selection_picker_tests PRIVATE Engine)
+add_test(NAME selection_picker_layer_cycling COMMAND selection_picker_tests)
+
+add_test(NAME relay_asset_install COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/relay_assets.cmake")

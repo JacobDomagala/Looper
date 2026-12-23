@@ -1,0 +1,1609 @@
+{
+  "name": "Relay Furniture",
+  "columns": 8,
+  "rows": 8,
+  "cell": [
+    512,
+    512
+  ],
+  "origin": "top-left",
+  "atlases": {
+    "albedo": "Furniture_Albedo.png",
+    "height": "Furniture_Height.png",
+    "normal": "Furniture_Normal.png"
+  },
+  "normalConvention": "tangent-space +Y up",
+  "heightFormat": "16-bit unsigned normalized grayscale",
+  "tiles": [
+    {
+      "id": 0,
+      "name": "DispatchDesk",
+      "group": "Office",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        140,
+        489,
+        231
+      ],
+      "albedo": "Tiles/Furniture_DispatchDesk_Albedo.png",
+      "height": "Tiles/Furniture_DispatchDesk_Height.png",
+      "normal": "Tiles/Furniture_DispatchDesk_Normal.png"
+    },
+    {
+      "id": 1,
+      "name": "SecurityConsole",
+      "group": "Office",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        143,
+        489,
+        226
+      ],
+      "albedo": "Tiles/Furniture_SecurityConsole_Albedo.png",
+      "height": "Tiles/Furniture_SecurityConsole_Height.png",
+      "normal": "Tiles/Furniture_SecurityConsole_Normal.png"
+    },
+    {
+      "id": 2,
+      "name": "ManagerDesk",
+      "group": "Office",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        149,
+        490,
+        215
+      ],
+      "albedo": "Tiles/Furniture_ManagerDesk_Albedo.png",
+      "height": "Tiles/Furniture_ManagerDesk_Height.png",
+      "normal": "Tiles/Furniture_ManagerDesk_Normal.png"
+    },
+    {
+      "id": 3,
+      "name": "CheckInDesk",
+      "group": "Office",
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        143,
+        490,
+        226
+      ],
+      "albedo": "Tiles/Furniture_CheckInDesk_Albedo.png",
+      "height": "Tiles/Furniture_CheckInDesk_Height.png",
+      "normal": "Tiles/Furniture_CheckInDesk_Normal.png"
+    },
+    {
+      "id": 4,
+      "name": "FilingCabinet",
+      "group": "Office",
+      "rect": [
+        2048,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        142,
+        489,
+        227
+      ],
+      "albedo": "Tiles/Furniture_FilingCabinet_Albedo.png",
+      "height": "Tiles/Furniture_FilingCabinet_Height.png",
+      "normal": "Tiles/Furniture_FilingCabinet_Normal.png"
+    },
+    {
+      "id": 5,
+      "name": "BinderShelf",
+      "group": "Office",
+      "rect": [
+        2560,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        168,
+        490,
+        177
+      ],
+      "albedo": "Tiles/Furniture_BinderShelf_Albedo.png",
+      "height": "Tiles/Furniture_BinderShelf_Height.png",
+      "normal": "Tiles/Furniture_BinderShelf_Normal.png"
+    },
+    {
+      "id": 6,
+      "name": "RadioConsole",
+      "group": "Office",
+      "rect": [
+        3072,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        154,
+        488,
+        204
+      ],
+      "albedo": "Tiles/Furniture_RadioConsole_Albedo.png",
+      "height": "Tiles/Furniture_RadioConsole_Height.png",
+      "normal": "Tiles/Furniture_RadioConsole_Normal.png"
+    },
+    {
+      "id": 7,
+      "name": "DraftingDesk",
+      "group": "Office",
+      "rect": [
+        3584,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        140,
+        489,
+        231
+      ],
+      "albedo": "Tiles/Furniture_DraftingDesk_Albedo.png",
+      "height": "Tiles/Furniture_DraftingDesk_Height.png",
+      "normal": "Tiles/Furniture_DraftingDesk_Normal.png"
+    },
+    {
+      "id": 8,
+      "name": "RamenTable",
+      "group": "Staff",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        114,
+        488,
+        284
+      ],
+      "albedo": "Tiles/Furniture_RamenTable_Albedo.png",
+      "height": "Tiles/Furniture_RamenTable_Height.png",
+      "normal": "Tiles/Furniture_RamenTable_Normal.png"
+    },
+    {
+      "id": 9,
+      "name": "TrayTable",
+      "group": "Staff",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        115,
+        489,
+        282
+      ],
+      "albedo": "Tiles/Furniture_TrayTable_Albedo.png",
+      "height": "Tiles/Furniture_TrayTable_Height.png",
+      "normal": "Tiles/Furniture_TrayTable_Normal.png"
+    },
+    {
+      "id": 10,
+      "name": "DinerBooth",
+      "group": "Staff",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        150,
+        489,
+        211
+      ],
+      "albedo": "Tiles/Furniture_DinerBooth_Albedo.png",
+      "height": "Tiles/Furniture_DinerBooth_Height.png",
+      "normal": "Tiles/Furniture_DinerBooth_Normal.png"
+    },
+    {
+      "id": 11,
+      "name": "ChangingBench",
+      "group": "Staff",
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        154,
+        489,
+        203
+      ],
+      "albedo": "Tiles/Furniture_ChangingBench_Albedo.png",
+      "height": "Tiles/Furniture_ChangingBench_Height.png",
+      "normal": "Tiles/Furniture_ChangingBench_Normal.png"
+    },
+    {
+      "id": 12,
+      "name": "KitchenRange",
+      "group": "Staff",
+      "rect": [
+        2048,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        147,
+        490,
+        217
+      ],
+      "albedo": "Tiles/Furniture_KitchenRange_Albedo.png",
+      "height": "Tiles/Furniture_KitchenRange_Height.png",
+      "normal": "Tiles/Furniture_KitchenRange_Normal.png"
+    },
+    {
+      "id": 13,
+      "name": "DoubleSink",
+      "group": "Staff",
+      "rect": [
+        2560,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        147,
+        489,
+        218
+      ],
+      "albedo": "Tiles/Furniture_DoubleSink_Albedo.png",
+      "height": "Tiles/Furniture_DoubleSink_Height.png",
+      "normal": "Tiles/Furniture_DoubleSink_Normal.png"
+    },
+    {
+      "id": 14,
+      "name": "StaffLockers",
+      "group": "Staff",
+      "rect": [
+        3072,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        137,
+        490,
+        239
+      ],
+      "albedo": "Tiles/Furniture_StaffLockers_Albedo.png",
+      "height": "Tiles/Furniture_StaffLockers_Height.png",
+      "normal": "Tiles/Furniture_StaffLockers_Normal.png"
+    },
+    {
+      "id": 15,
+      "name": "LoungeSofa",
+      "group": "Staff",
+      "rect": [
+        3584,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        141,
+        489,
+        230
+      ],
+      "albedo": "Tiles/Furniture_LoungeSofa_Albedo.png",
+      "height": "Tiles/Furniture_LoungeSofa_Height.png",
+      "normal": "Tiles/Furniture_LoungeSofa_Normal.png"
+    },
+    {
+      "id": 16,
+      "name": "MicroscopeBench",
+      "group": "Clinical",
+      "rect": [
+        0,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        143,
+        490,
+        226
+      ],
+      "albedo": "Tiles/Furniture_MicroscopeBench_Albedo.png",
+      "height": "Tiles/Furniture_MicroscopeBench_Height.png",
+      "normal": "Tiles/Furniture_MicroscopeBench_Normal.png"
+    },
+    {
+      "id": 17,
+      "name": "Analyzer",
+      "group": "Clinical",
+      "rect": [
+        512,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        152,
+        490,
+        207
+      ],
+      "albedo": "Tiles/Furniture_Analyzer_Albedo.png",
+      "height": "Tiles/Furniture_Analyzer_Height.png",
+      "normal": "Tiles/Furniture_Analyzer_Normal.png"
+    },
+    {
+      "id": 18,
+      "name": "Stretcher",
+      "group": "Clinical",
+      "rect": [
+        1024,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        143,
+        490,
+        225
+      ],
+      "albedo": "Tiles/Furniture_Stretcher_Albedo.png",
+      "height": "Tiles/Furniture_Stretcher_Height.png",
+      "normal": "Tiles/Furniture_Stretcher_Normal.png"
+    },
+    {
+      "id": 19,
+      "name": "CryoChest",
+      "group": "Clinical",
+      "rect": [
+        1536,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        139,
+        489,
+        234
+      ],
+      "albedo": "Tiles/Furniture_CryoChest_Albedo.png",
+      "height": "Tiles/Furniture_CryoChest_Height.png",
+      "normal": "Tiles/Furniture_CryoChest_Normal.png"
+    },
+    {
+      "id": 20,
+      "name": "VaccineChest",
+      "group": "Clinical",
+      "rect": [
+        2048,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        141,
+        489,
+        230
+      ],
+      "albedo": "Tiles/Furniture_VaccineChest_Albedo.png",
+      "height": "Tiles/Furniture_VaccineChest_Height.png",
+      "normal": "Tiles/Furniture_VaccineChest_Normal.png"
+    },
+    {
+      "id": 21,
+      "name": "InstrumentTray",
+      "group": "Clinical",
+      "rect": [
+        2560,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        153,
+        490,
+        206
+      ],
+      "albedo": "Tiles/Furniture_InstrumentTray_Albedo.png",
+      "height": "Tiles/Furniture_InstrumentTray_Height.png",
+      "normal": "Tiles/Furniture_InstrumentTray_Normal.png"
+    },
+    {
+      "id": 22,
+      "name": "DeconSink",
+      "group": "Clinical",
+      "rect": [
+        3072,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        146,
+        490,
+        220
+      ],
+      "albedo": "Tiles/Furniture_DeconSink_Albedo.png",
+      "height": "Tiles/Furniture_DeconSink_Height.png",
+      "normal": "Tiles/Furniture_DeconSink_Normal.png"
+    },
+    {
+      "id": 23,
+      "name": "PathologyBench",
+      "group": "Clinical",
+      "rect": [
+        3584,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        151,
+        490,
+        211
+      ],
+      "albedo": "Tiles/Furniture_PathologyBench_Albedo.png",
+      "height": "Tiles/Furniture_PathologyBench_Height.png",
+      "normal": "Tiles/Furniture_PathologyBench_Normal.png"
+    },
+    {
+      "id": 24,
+      "name": "RollerBed",
+      "group": "Freight",
+      "rect": [
+        0,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        175,
+        490,
+        162
+      ],
+      "albedo": "Tiles/Furniture_RollerBed_Albedo.png",
+      "height": "Tiles/Furniture_RollerBed_Height.png",
+      "normal": "Tiles/Furniture_RollerBed_Normal.png"
+    },
+    {
+      "id": 25,
+      "name": "FreightScale",
+      "group": "Freight",
+      "rect": [
+        512,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        173,
+        490,
+        166
+      ],
+      "albedo": "Tiles/Furniture_FreightScale_Albedo.png",
+      "height": "Tiles/Furniture_FreightScale_Height.png",
+      "normal": "Tiles/Furniture_FreightScale_Normal.png"
+    },
+    {
+      "id": 26,
+      "name": "PackingDesk",
+      "group": "Freight",
+      "rect": [
+        1024,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        179,
+        489,
+        154
+      ],
+      "albedo": "Tiles/Furniture_PackingDesk_Albedo.png",
+      "height": "Tiles/Furniture_PackingDesk_Height.png",
+      "normal": "Tiles/Furniture_PackingDesk_Normal.png"
+    },
+    {
+      "id": 27,
+      "name": "Workbench",
+      "group": "Freight",
+      "rect": [
+        1536,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        175,
+        488,
+        162
+      ],
+      "albedo": "Tiles/Furniture_Workbench_Albedo.png",
+      "height": "Tiles/Furniture_Workbench_Height.png",
+      "normal": "Tiles/Furniture_Workbench_Normal.png"
+    },
+    {
+      "id": 28,
+      "name": "ParcelRack",
+      "group": "Freight",
+      "rect": [
+        2048,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        174,
+        489,
+        163
+      ],
+      "albedo": "Tiles/Furniture_ParcelRack_Albedo.png",
+      "height": "Tiles/Furniture_ParcelRack_Height.png",
+      "normal": "Tiles/Furniture_ParcelRack_Normal.png"
+    },
+    {
+      "id": 29,
+      "name": "PartsBins",
+      "group": "Freight",
+      "rect": [
+        2560,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        173,
+        489,
+        166
+      ],
+      "albedo": "Tiles/Furniture_PartsBins_Albedo.png",
+      "height": "Tiles/Furniture_PartsBins_Height.png",
+      "normal": "Tiles/Furniture_PartsBins_Normal.png"
+    },
+    {
+      "id": 30,
+      "name": "InsulatedCase",
+      "group": "Freight",
+      "rect": [
+        3072,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        175,
+        490,
+        161
+      ],
+      "albedo": "Tiles/Furniture_InsulatedCase_Albedo.png",
+      "height": "Tiles/Furniture_InsulatedCase_Height.png",
+      "normal": "Tiles/Furniture_InsulatedCase_Normal.png"
+    },
+    {
+      "id": 31,
+      "name": "CylinderRack",
+      "group": "Freight",
+      "rect": [
+        3584,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        175,
+        489,
+        162
+      ],
+      "albedo": "Tiles/Furniture_CylinderRack_Albedo.png",
+      "height": "Tiles/Furniture_CylinderRack_Height.png",
+      "normal": "Tiles/Furniture_CylinderRack_Normal.png"
+    },
+    {
+      "id": 32,
+      "name": "ServerRack",
+      "group": "Systems",
+      "rect": [
+        0,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        148,
+        490,
+        216
+      ],
+      "albedo": "Tiles/Furniture_ServerRack_Albedo.png",
+      "height": "Tiles/Furniture_ServerRack_Height.png",
+      "normal": "Tiles/Furniture_ServerRack_Normal.png"
+    },
+    {
+      "id": 33,
+      "name": "PatchPanel",
+      "group": "Systems",
+      "rect": [
+        512,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        154,
+        490,
+        204
+      ],
+      "albedo": "Tiles/Furniture_PatchPanel_Albedo.png",
+      "height": "Tiles/Furniture_PatchPanel_Height.png",
+      "normal": "Tiles/Furniture_PatchPanel_Normal.png"
+    },
+    {
+      "id": 34,
+      "name": "BatteryBank",
+      "group": "Systems",
+      "rect": [
+        1024,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        141,
+        489,
+        230
+      ],
+      "albedo": "Tiles/Furniture_BatteryBank_Albedo.png",
+      "height": "Tiles/Furniture_BatteryBank_Height.png",
+      "normal": "Tiles/Furniture_BatteryBank_Normal.png"
+    },
+    {
+      "id": 35,
+      "name": "CoolantPump",
+      "group": "Systems",
+      "rect": [
+        1536,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        145,
+        489,
+        222
+      ],
+      "albedo": "Tiles/Furniture_CoolantPump_Albedo.png",
+      "height": "Tiles/Furniture_CoolantPump_Height.png",
+      "normal": "Tiles/Furniture_CoolantPump_Normal.png"
+    },
+    {
+      "id": 36,
+      "name": "Radiator",
+      "group": "Systems",
+      "rect": [
+        2048,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        145,
+        489,
+        222
+      ],
+      "albedo": "Tiles/Furniture_Radiator_Albedo.png",
+      "height": "Tiles/Furniture_Radiator_Height.png",
+      "normal": "Tiles/Furniture_Radiator_Normal.png"
+    },
+    {
+      "id": 37,
+      "name": "BreakerPanel",
+      "group": "Systems",
+      "rect": [
+        2560,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        146,
+        490,
+        220
+      ],
+      "albedo": "Tiles/Furniture_BreakerPanel_Albedo.png",
+      "height": "Tiles/Furniture_BreakerPanel_Height.png",
+      "normal": "Tiles/Furniture_BreakerPanel_Normal.png"
+    },
+    {
+      "id": 38,
+      "name": "DieselGenerator",
+      "group": "Systems",
+      "rect": [
+        3072,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        142,
+        489,
+        228
+      ],
+      "albedo": "Tiles/Furniture_DieselGenerator_Albedo.png",
+      "height": "Tiles/Furniture_DieselGenerator_Height.png",
+      "normal": "Tiles/Furniture_DieselGenerator_Normal.png"
+    },
+    {
+      "id": 39,
+      "name": "Compressor",
+      "group": "Systems",
+      "rect": [
+        3584,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        143,
+        490,
+        226
+      ],
+      "albedo": "Tiles/Furniture_Compressor_Albedo.png",
+      "height": "Tiles/Furniture_Compressor_Height.png",
+      "normal": "Tiles/Furniture_Compressor_Normal.png"
+    },
+    {
+      "id": 40,
+      "name": "TaskChair",
+      "group": "Furnishings",
+      "rect": [
+        0,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        57,
+        72,
+        397,
+        368
+      ],
+      "albedo": "Tiles/Furniture_TaskChair_Albedo.png",
+      "height": "Tiles/Furniture_TaskChair_Height.png",
+      "normal": "Tiles/Furniture_TaskChair_Normal.png",
+      "placementBounds": [
+        57,
+        11,
+        397,
+        491
+      ]
+    },
+    {
+      "id": 41,
+      "name": "RedChair",
+      "group": "Furnishings",
+      "rect": [
+        512,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        56,
+        73,
+        401,
+        365
+      ],
+      "albedo": "Tiles/Furniture_RedChair_Albedo.png",
+      "height": "Tiles/Furniture_RedChair_Height.png",
+      "normal": "Tiles/Furniture_RedChair_Normal.png",
+      "placementBounds": [
+        56,
+        10,
+        401,
+        491
+      ]
+    },
+    {
+      "id": 42,
+      "name": "CafeChair",
+      "group": "Furnishings",
+      "rect": [
+        1024,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        80,
+        10,
+        351,
+        491
+      ],
+      "albedo": "Tiles/Furniture_CafeChair_Albedo.png",
+      "height": "Tiles/Furniture_CafeChair_Height.png",
+      "normal": "Tiles/Furniture_CafeChair_Normal.png"
+    },
+    {
+      "id": 43,
+      "name": "Stool",
+      "group": "Furnishings",
+      "rect": [
+        1536,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        50,
+        50,
+        411,
+        411
+      ],
+      "albedo": "Tiles/Furniture_Stool_Albedo.png",
+      "height": "Tiles/Furniture_Stool_Height.png",
+      "normal": "Tiles/Furniture_Stool_Normal.png",
+      "placementBounds": [
+        50,
+        10,
+        411,
+        491
+      ]
+    },
+    {
+      "id": 44,
+      "name": "Copier",
+      "group": "Furnishings",
+      "rect": [
+        2048,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        17,
+        10,
+        478,
+        491
+      ],
+      "albedo": "Tiles/Furniture_Copier_Albedo.png",
+      "height": "Tiles/Furniture_Copier_Height.png",
+      "normal": "Tiles/Furniture_Copier_Normal.png"
+    },
+    {
+      "id": 45,
+      "name": "Shredder",
+      "group": "Furnishings",
+      "rect": [
+        2560,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        37,
+        118,
+        438,
+        276
+      ],
+      "albedo": "Tiles/Furniture_Shredder_Albedo.png",
+      "height": "Tiles/Furniture_Shredder_Height.png",
+      "normal": "Tiles/Furniture_Shredder_Normal.png",
+      "placementBounds": [
+        37,
+        10,
+        438,
+        492
+      ]
+    },
+    {
+      "id": 46,
+      "name": "Monstera",
+      "group": "Furnishings",
+      "rect": [
+        3072,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        24,
+        10,
+        463,
+        492
+      ],
+      "albedo": "Tiles/Furniture_Monstera_Albedo.png",
+      "height": "Tiles/Furniture_Monstera_Height.png",
+      "normal": "Tiles/Furniture_Monstera_Normal.png"
+    },
+    {
+      "id": 47,
+      "name": "SnakePlant",
+      "group": "Furnishings",
+      "rect": [
+        3584,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        46,
+        11,
+        420,
+        490
+      ],
+      "albedo": "Tiles/Furniture_SnakePlant_Albedo.png",
+      "height": "Tiles/Furniture_SnakePlant_Height.png",
+      "normal": "Tiles/Furniture_SnakePlant_Normal.png"
+    },
+    {
+      "id": 48,
+      "name": "PaperBin",
+      "group": "Furnishings",
+      "rect": [
+        0,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        31,
+        10,
+        449,
+        492
+      ],
+      "albedo": "Tiles/Furniture_PaperBin_Albedo.png",
+      "height": "Tiles/Furniture_PaperBin_Height.png",
+      "normal": "Tiles/Furniture_PaperBin_Normal.png"
+    },
+    {
+      "id": 49,
+      "name": "Fan",
+      "group": "Furnishings",
+      "rect": [
+        512,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        21,
+        20,
+        471,
+        471
+      ],
+      "albedo": "Tiles/Furniture_Fan_Albedo.png",
+      "height": "Tiles/Furniture_Fan_Height.png",
+      "normal": "Tiles/Furniture_Fan_Normal.png",
+      "placementBounds": [
+        21,
+        11,
+        471,
+        490
+      ]
+    },
+    {
+      "id": 50,
+      "name": "CoffeeCart",
+      "group": "Furnishings",
+      "rect": [
+        1024,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        87,
+        491,
+        338
+      ],
+      "albedo": "Tiles/Furniture_CoffeeCart_Albedo.png",
+      "height": "Tiles/Furniture_CoffeeCart_Height.png",
+      "normal": "Tiles/Furniture_CoffeeCart_Normal.png",
+      "placementBounds": [
+        11,
+        15,
+        491,
+        481
+      ]
+    },
+    {
+      "id": 51,
+      "name": "DrinksDispenser",
+      "group": "Furnishings",
+      "rect": [
+        1536,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        81,
+        490,
+        349
+      ],
+      "albedo": "Tiles/Furniture_DrinksDispenser_Albedo.png",
+      "height": "Tiles/Furniture_DrinksDispenser_Height.png",
+      "normal": "Tiles/Furniture_DrinksDispenser_Normal.png",
+      "placementBounds": [
+        11,
+        14,
+        490,
+        483
+      ]
+    },
+    {
+      "id": 52,
+      "name": "ToolTrolley",
+      "group": "Equipment",
+      "rect": [
+        2048,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        13,
+        10,
+        485,
+        491
+      ],
+      "albedo": "Tiles/Furniture_ToolTrolley_Albedo.png",
+      "height": "Tiles/Furniture_ToolTrolley_Height.png",
+      "normal": "Tiles/Furniture_ToolTrolley_Normal.png"
+    },
+    {
+      "id": 53,
+      "name": "MedicalCart",
+      "group": "Equipment",
+      "rect": [
+        2560,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        17,
+        492,
+        476
+      ],
+      "albedo": "Tiles/Furniture_MedicalCart_Albedo.png",
+      "height": "Tiles/Furniture_MedicalCart_Height.png",
+      "normal": "Tiles/Furniture_MedicalCart_Normal.png"
+    },
+    {
+      "id": 54,
+      "name": "MopBucket",
+      "group": "Equipment",
+      "rect": [
+        3072,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        72,
+        492,
+        368
+      ],
+      "albedo": "Tiles/Furniture_MopBucket_Albedo.png",
+      "height": "Tiles/Furniture_MopBucket_Height.png",
+      "normal": "Tiles/Furniture_MopBucket_Normal.png",
+      "placementBounds": [
+        10,
+        16,
+        492,
+        480
+      ]
+    },
+    {
+      "id": 55,
+      "name": "ChemicalDrum",
+      "group": "Equipment",
+      "rect": [
+        3584,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        28,
+        11,
+        458,
+        491
+      ],
+      "albedo": "Tiles/Furniture_ChemicalDrum_Albedo.png",
+      "height": "Tiles/Furniture_ChemicalDrum_Height.png",
+      "normal": "Tiles/Furniture_ChemicalDrum_Normal.png"
+    },
+    {
+      "id": 56,
+      "name": "SampleCase",
+      "group": "Equipment",
+      "rect": [
+        0,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        49,
+        492,
+        416
+      ],
+      "albedo": "Tiles/Furniture_SampleCase_Albedo.png",
+      "height": "Tiles/Furniture_SampleCase_Height.png",
+      "normal": "Tiles/Furniture_SampleCase_Normal.png"
+    },
+    {
+      "id": 57,
+      "name": "BiohazardBin",
+      "group": "Equipment",
+      "rect": [
+        512,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        10,
+        491,
+        491
+      ],
+      "albedo": "Tiles/Furniture_BiohazardBin_Albedo.png",
+      "height": "Tiles/Furniture_BiohazardBin_Height.png",
+      "normal": "Tiles/Furniture_BiohazardBin_Normal.png"
+    },
+    {
+      "id": 58,
+      "name": "Microscope",
+      "group": "Equipment",
+      "rect": [
+        1024,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        39,
+        11,
+        435,
+        491
+      ],
+      "albedo": "Tiles/Furniture_Microscope_Albedo.png",
+      "height": "Tiles/Furniture_Microscope_Height.png",
+      "normal": "Tiles/Furniture_Microscope_Normal.png"
+    },
+    {
+      "id": 59,
+      "name": "Centrifuge",
+      "group": "Equipment",
+      "rect": [
+        1536,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        36,
+        11,
+        441,
+        490
+      ],
+      "albedo": "Tiles/Furniture_Centrifuge_Albedo.png",
+      "height": "Tiles/Furniture_Centrifuge_Height.png",
+      "normal": "Tiles/Furniture_Centrifuge_Normal.png"
+    },
+    {
+      "id": 60,
+      "name": "DiagnosticUnit",
+      "group": "Equipment",
+      "rect": [
+        2048,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        41,
+        491,
+        429
+      ],
+      "albedo": "Tiles/Furniture_DiagnosticUnit_Albedo.png",
+      "height": "Tiles/Furniture_DiagnosticUnit_Height.png",
+      "normal": "Tiles/Furniture_DiagnosticUnit_Normal.png",
+      "placementBounds": [
+        10,
+        14,
+        491,
+        484
+      ]
+    },
+    {
+      "id": 61,
+      "name": "Duffel",
+      "group": "Equipment",
+      "rect": [
+        2560,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        53,
+        491,
+        405
+      ],
+      "albedo": "Tiles/Furniture_Duffel_Albedo.png",
+      "height": "Tiles/Furniture_Duffel_Height.png",
+      "normal": "Tiles/Furniture_Duffel_Normal.png"
+    },
+    {
+      "id": 62,
+      "name": "Parcels",
+      "group": "Equipment",
+      "rect": [
+        3072,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        18,
+        10,
+        477,
+        491
+      ],
+      "albedo": "Tiles/Furniture_Parcels_Albedo.png",
+      "height": "Tiles/Furniture_Parcels_Height.png",
+      "normal": "Tiles/Furniture_Parcels_Normal.png"
+    },
+    {
+      "id": 63,
+      "name": "FireKit",
+      "group": "Equipment",
+      "rect": [
+        3584,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        14,
+        491,
+        483
+      ],
+      "albedo": "Tiles/Furniture_FireKit_Albedo.png",
+      "height": "Tiles/Furniture_FireKit_Height.png",
+      "normal": "Tiles/Furniture_FireKit_Normal.png"
+    }
+  ]
+}

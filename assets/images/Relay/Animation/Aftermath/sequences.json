@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "columns": 1,
+  "rows": 1,
+  "cell": [
+    512,
+    512
+  ],
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "origin": "top-left",
+  "order": "row-major",
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y"
+  },
+  "characters": {
+    "RunnerFallen": {
+      "forward": "north",
+      "sizeMultiplier": 2.6,
+      "atlases": {
+        "Albedo": "RunnerFallen_Albedo.png",
+        "Height": "RunnerFallen_Height.png",
+        "Normal": "RunnerFallen_Normal.png"
+      },
+      "clips": {
+        "Fallen": {
+          "start": 0,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "HackerFallen": {
+      "forward": "north",
+      "sizeMultiplier": 2.52,
+      "atlases": {
+        "Albedo": "HackerFallen_Albedo.png",
+        "Height": "HackerFallen_Height.png",
+        "Normal": "HackerFallen_Normal.png"
+      },
+      "clips": {
+        "Fallen": {
+          "start": 0,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "CourierFallen": {
+      "forward": "north",
+      "sizeMultiplier": 2.54,
+      "atlases": {
+        "Albedo": "CourierFallen_Albedo.png",
+        "Height": "CourierFallen_Height.png",
+        "Normal": "CourierFallen_Normal.png"
+      },
+      "clips": {
+        "Fallen": {
+          "start": 0,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "MechanicFallen": {
+      "forward": "north",
+      "sizeMultiplier": 2.64,
+      "atlases": {
+        "Albedo": "MechanicFallen_Albedo.png",
+        "Height": "MechanicFallen_Height.png",
+        "Normal": "MechanicFallen_Normal.png"
+      },
+      "clips": {
+        "Fallen": {
+          "start": 0,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "ChefFallen": {
+      "forward": "north",
+      "sizeMultiplier": 2.51,
+      "atlases": {
+        "Albedo": "ChefFallen_Albedo.png",
+        "Height": "ChefFallen_Height.png",
+        "Normal": "ChefFallen_Normal.png"
+      },
+      "clips": {
+        "Fallen": {
+          "start": 0,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "CommuterFallen": {
+      "forward": "north",
+      "sizeMultiplier": 2.47,
+      "atlases": {
+        "Albedo": "CommuterFallen_Albedo.png",
+        "Height": "CommuterFallen_Height.png",
+        "Normal": "CommuterFallen_Normal.png"
+      },
+      "clips": {
+        "Fallen": {
+          "start": 0,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "MedicFallen": {
+      "forward": "north",
+      "sizeMultiplier": 2.53,
+      "atlases": {
+        "Albedo": "MedicFallen_Albedo.png",
+        "Height": "MedicFallen_Height.png",
+        "Normal": "MedicFallen_Normal.png"
+      },
+      "clips": {
+        "Fallen": {
+          "start": 0,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "RobotHoundWreck": {
+      "forward": "north",
+      "sizeMultiplier": 1.08,
+      "atlases": {
+        "Albedo": "RobotHoundWreck_Albedo.png",
+        "Height": "RobotHoundWreck_Height.png",
+        "Normal": "RobotHoundWreck_Normal.png"
+      },
+      "clips": {
+        "Destroyed": {
+          "start": 0,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "DeliveryDroneWreck": {
+      "forward": "north",
+      "sizeMultiplier": 1.15,
+      "atlases": {
+        "Albedo": "DeliveryDroneWreck_Albedo.png",
+        "Height": "DeliveryDroneWreck_Height.png",
+        "Normal": "DeliveryDroneWreck_Normal.png"
+      },
+      "clips": {
+        "Destroyed": {
+          "start": 0,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    }
+  }
+}

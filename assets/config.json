@@ -21,7 +21,7 @@
     "MaxResolution": 2560
   },
   "Simulation": {
-    "TargetFPS": 144,
+    "TargetFPS": 240,
     "RewindFrames": 500
   }
 }

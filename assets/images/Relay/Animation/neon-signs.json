@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "columns": 12,
+  "rows": 16,
+  "cell": [
+    320,
+    160
+  ],
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "origin": "top-left",
+  "order": "row-major",
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y up"
+  },
+  "characters": {
+    "NeonSigns": {
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "NeonSigns_Albedo.png",
+        "Height": "NeonSigns_Height.png",
+        "Normal": "NeonSigns_Normal.png"
+      },
+      "clips": {
+        "NightMarket": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Ramen": {
+          "start": 12,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "FishMarket": {
+          "start": 24,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "AllHours": {
+          "start": 36,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Repairs": {
+          "start": 48,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "MotorCourt": {
+          "start": 60,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "TeaHouse": {
+          "start": 72,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Arcade": {
+          "start": 84,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Bay03": {
+          "start": 96,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "ColdStorage": {
+          "start": 108,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "FoxCourier": {
+          "start": 120,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Freight": {
+          "start": 132,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "AirCargo": {
+          "start": 144,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "HighVoltage": {
+          "start": 156,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Parking": {
+          "start": 168,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "FountainPlaza": {
+          "start": 180,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,764 @@
+{
+  "version": 1,
+  "columns": 8,
+  "rows": 10,
+  "cell": [
+    384,
+    384
+  ],
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "origin": "top-left",
+  "order": "row-major",
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y"
+  },
+  "characters": {
+    "RunnerKestrel": {
+      "forward": "east",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "RunnerKestrel_Albedo.png",
+        "Height": "RunnerKestrel_Height.png",
+        "Normal": "RunnerKestrel_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 15,
+          "loop": false
+        }
+      }
+    },
+    "RunnerMastiff": {
+      "forward": "east",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "RunnerMastiff_Albedo.png",
+        "Height": "RunnerMastiff_Height.png",
+        "Normal": "RunnerMastiff_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "MedicKestrel": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "MedicKestrel_Albedo.png",
+        "Height": "MedicKestrel_Height.png",
+        "Normal": "MedicKestrel_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 15,
+          "loop": false
+        }
+      }
+    },
+    "MedicMastiff": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "MedicMastiff_Albedo.png",
+        "Height": "MedicMastiff_Height.png",
+        "Normal": "MedicMastiff_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "MechanicKestrel": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "MechanicKestrel_Albedo.png",
+        "Height": "MechanicKestrel_Height.png",
+        "Normal": "MechanicKestrel_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 15,
+          "loop": false
+        }
+      }
+    },
+    "MechanicMastiff": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "MechanicMastiff_Albedo.png",
+        "Height": "MechanicMastiff_Height.png",
+        "Normal": "MechanicMastiff_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "HackerKestrel": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "HackerKestrel_Albedo.png",
+        "Height": "HackerKestrel_Height.png",
+        "Normal": "HackerKestrel_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 15,
+          "loop": false
+        }
+      }
+    },
+    "HackerMastiff": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "HackerMastiff_Albedo.png",
+        "Height": "HackerMastiff_Height.png",
+        "Normal": "HackerMastiff_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "ChefKestrel": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "ChefKestrel_Albedo.png",
+        "Height": "ChefKestrel_Height.png",
+        "Normal": "ChefKestrel_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 15,
+          "loop": false
+        }
+      }
+    },
+    "ChefMastiff": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "ChefMastiff_Albedo.png",
+        "Height": "ChefMastiff_Height.png",
+        "Normal": "ChefMastiff_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "CommuterKestrel": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "CommuterKestrel_Albedo.png",
+        "Height": "CommuterKestrel_Height.png",
+        "Normal": "CommuterKestrel_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 15,
+          "loop": false
+        }
+      }
+    },
+    "CommuterMastiff": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "CommuterMastiff_Albedo.png",
+        "Height": "CommuterMastiff_Height.png",
+        "Normal": "CommuterMastiff_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "CourierKestrel": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "CourierKestrel_Albedo.png",
+        "Height": "CourierKestrel_Height.png",
+        "Normal": "CourierKestrel_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 15,
+          "loop": false
+        }
+      }
+    },
+    "CourierMastiff": {
+      "forward": "north",
+      "sizeMultiplier": 2.925,
+      "atlases": {
+        "Albedo": "CourierMastiff_Albedo.png",
+        "Height": "CourierMastiff_Height.png",
+        "Normal": "CourierMastiff_Normal.png"
+      },
+      "clips": {
+        "Idle": {
+          "start": 0,
+          "count": 12,
+          "fps": 6,
+          "loop": true
+        },
+        "Walk": {
+          "start": 12,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        },
+        "Run": {
+          "start": 24,
+          "count": 12,
+          "fps": 18,
+          "loop": true
+        },
+        "Interact": {
+          "start": 36,
+          "count": 12,
+          "fps": 12,
+          "loop": false
+        },
+        "Hit": {
+          "start": 48,
+          "count": 8,
+          "fps": 16,
+          "loop": false
+        },
+        "Shoot": {
+          "start": 56,
+          "count": 6,
+          "fps": 24,
+          "loop": false
+        },
+        "Reload": {
+          "start": 62,
+          "count": 18,
+          "fps": 12,
+          "loop": false
+        }
+      }
+    }
+  }
+}

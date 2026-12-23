@@ -256,10 +256,6 @@ void
 Window::OnWindowResize(const glm::ivec2& newSize)
 {
    size_ = newSize;
-   if (window_ != nullptr)
-   {
-      glfwGetWindowContentScale(window_, &contentScale_.x, &contentScale_.y);
-   }
 }
 
 void
@@ -280,7 +276,6 @@ Window::SyncSize()
    glm::ivec2 currentFbSize = {};
    glfwGetWindowSize(window_, &currentSize.x, &currentSize.y);
    glfwGetFramebufferSize(window_, &currentFbSize.x, &currentFbSize.y);
-   glfwGetWindowContentScale(window_, &contentScale_.x, &contentScale_.y);
 
    const bool windowChanged = currentSize != size_;
    size_ = currentSize;

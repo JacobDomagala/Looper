@@ -1,0 +1,3662 @@
+{
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "type": "tileset",
+  "name": "Relay Indoor 2",
+  "columns": 8,
+  "tilewidth": 512,
+  "tileheight": 512,
+  "tilecount": 64,
+  "image": "Indoor1_Albedo.png",
+  "imagewidth": 4096,
+  "imageheight": 4096,
+  "margin": 0,
+  "spacing": 0,
+  "objectalignment": "bottomleft",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_Solo",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 64,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 1,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_N",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 65,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 1,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 2,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_E",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 66,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 2,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 3,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_NE",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 67,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 3,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 4,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_S",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 68,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 4,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 5,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 69,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 512,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 6,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_ES",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 70,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 6,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 7,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_NES",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 71,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 7,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 8,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_W",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 72,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 8,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 9,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_NW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 73,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 9,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 10,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 74,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 512,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 11,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_NEW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 75,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 11,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 12,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_SW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 76,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 12,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 13,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_NSW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 77,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 13,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 14,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_ESW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 78,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 14,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 15,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Walnut_NESW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 79,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 15,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 16,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_Solo",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 80,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 17,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_N",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 81,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 1,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 18,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_E",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 82,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 2,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 19,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_NE",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 83,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 3,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 20,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_S",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 84,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 4,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 21,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 85,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 512,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 22,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_ES",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 86,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 6,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 23,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_NES",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 87,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 7,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 24,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_W",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 88,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 8,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 25,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_NW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 89,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 9,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 26,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 90,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 512,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 27,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_NEW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 91,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 11,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 28,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_SW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 92,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 12,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 29,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_NSW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 93,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 13,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 30,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_ESW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 94,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 14,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 31,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Bulkhead_NESW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 95,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 15,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 32,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_Solo",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 96,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 33,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_N",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 97,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 1,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 34,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_E",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 98,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 2,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 35,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_NE",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 99,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 3,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 36,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_S",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 100,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 4,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 37,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 101,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 512,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 38,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_ES",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 102,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 6,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 39,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_NES",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 103,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 7,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 40,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_W",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 104,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 8,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 41,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_NW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 105,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 9,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 42,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 106,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 512,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 43,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_NEW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 107,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 11,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 44,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_SW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 108,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 12,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 45,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_NSW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 109,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 13,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 46,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_ESW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 110,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 14,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 47,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Glass_NESW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 111,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 15,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 178,
+            "y": 178,
+            "width": 156,
+            "height": 156,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 178,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 334,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 334,
+            "width": 144,
+            "height": 178,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 0,
+            "y": 184,
+            "width": 178,
+            "height": 144,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 48,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_Solo",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 112,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 0,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_N",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 113,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 1,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_E",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 114,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 2,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_NE",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 115,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 3,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_S",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 116,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 4,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 117,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_ES",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 118,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 6,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_NES",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 119,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 7,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_W",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 120,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 8,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_NW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 121,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 9,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 122,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_NEW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 123,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 11,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_SW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 124,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 12,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_NSW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 125,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 13,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_ESW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 126,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 14,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "type": "Service",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "CableTray_NESW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 127,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 15,
+          "type": "int"
+        }
+      ]
+    }
+  ]
+}

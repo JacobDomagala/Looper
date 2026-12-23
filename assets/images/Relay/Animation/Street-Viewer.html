@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · Street motion</title>
+<style>
+*{box-sizing:border-box}body{background:#101518;color:#e3e7e5;font:15px system-ui,sans-serif;margin:0 auto;width:min(94%,1340px);padding:38px 0}
+header,nav,figcaption{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+small,span,select,button{font:12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}small{color:#60d9c3}
+h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;margin:4px 0 20px}
+select,button{padding:10px 15px;border:1px solid #54636b;border-radius:4px;background:#192127;color:inherit;cursor:pointer}button{color:#121718;background:#80e0cf;border-color:#80e0cf;min-width:88px}span{color:#9baeb6}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:22px 14px;margin:12px 0}
+figure{margin:0}canvas{width:100%;display:block;background:linear-gradient(#17243566,#10172366),url(../Albedo/GroundAsphalt_Albedo.png) center/cover;border-radius:4px}
+figcaption{padding:12px 1px 5px}input{accent-color:#80e0cf;width:100%;margin:16px 0}a{color:#80e0cf}p{color:#b4c0c8}
+</style>
+<header><div><small>Relay &nbsp;/&nbsp; Last Mile</small><h1>Street motion</h1></div>
+<nav><select id="channel" aria-label="Material"><option>Albedo</option><option>Height</option><option>Normal</option></select>
+<select id="rate" aria-label="Speed"><option value=".25">¼ speed</option><option value=".5">½ speed</option><option value="1" selected>1× speed</option></select>
+<button id="play">Pause</button></nav></header>
+<input type="range" min="0" max="47" step="1" id="time" value="0" aria-label="Scrub two seconds">
+<main></main><p>Drag the timeline to inspect a frame. The two masks below the street props drive the light cast by the vehicles. <a href="Street-README.md">Placement notes</a></p>
+<script>
+const $=s=>document.querySelector(s), slider=$('#time'),toggle=$('#play'),channel=$('#channel');
+let t=0,last=performance.now(),playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const items=[['PortInterceptor','Port interceptor'],['MaintenanceVan','Maintenance van'],['AmberBeacon','Barrier beacon'],['RedAlarm','Power yard alarm'],['VentFan','Exhaust fan'],['RainMarket','Market rain'],['RainPlaza','Plaza rain'],['RainYard','Freight yard rain'],['PatrolLightbar','Patrol light mask'],['ServiceBeacon','Service light mask']].map(([key,title],i)=>{
+ const fig=document.createElement('figure'),car=i<2, fps=i===4?24:12;
+ fig.innerHTML='<canvas width="512" height="512"></canvas><figcaption>'+title+'<span>'+fps+' fps</span></figcaption>';
+ $('main').append(fig);
+ return {key,car,fps,n:car||i>=8?12:24,ctx:fig.querySelector('canvas').getContext('2d'),img:new Image()};
+});
+function load(){for(const o of items){o.prev=-1;o.img.src=(o.car?'Vehicles/':'Street/')+o.key+'_'+channel.value+'.png'}}
+function pause(v){playing=!v;toggle.textContent=playing?'Pause':'Play'}
+toggle.onclick=()=>pause(playing);channel.onchange=load;slider.oninput=()=>{pause(true);t=slider.value/24};
+function draw(now){
+ if(playing)t=(t+(now-last)*.001*$('#rate').value)%2;
+ last=now;slider.value=Math.floor(t*24);
+ for(const o of items){
+  const f=Math.floor(t*o.fps)%o.n;
+  if(f===o.prev||!o.img.complete||!o.img.naturalWidth)continue;
+  const {ctx,img,car}=o,cols=car?4:6,w=car?512:256,h=car?1024:256;
+  ctx.clearRect(0,0,512,512);ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,f%cols*w,Math.floor(f/cols)*h,w,h,car?132:16,car?8:16,car?248:480,car?496:480);o.prev=f;
+ }
+ requestAnimationFrame(draw)
+}
+pause(!playing);load();requestAnimationFrame(draw);
+</script></html>

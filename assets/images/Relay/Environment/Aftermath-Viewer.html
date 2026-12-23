@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · Aftermath</title>
+<style>
+*{box-sizing:border-box}body{background:#111619;color:#e3e7e5;font:15px system-ui,sans-serif;margin:0 auto;width:min(94%,1340px);padding:38px 0}
+header,nav,figcaption{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+small,span,select,button,label{font:12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.07em}small,a{color:#70d9bf}
+h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;margin:4px 0 16px}
+select,button{padding:10px 15px;border:1px solid #54636b;border-radius:4px;background:#192127;color:inherit;cursor:pointer}button{color:#121718;background:#80e0cf;border-color:#80e0cf;min-width:88px}span{color:#b6c4ce}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr));gap:22px 14px;margin:12px 0 38px}
+#bodies{grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{margin:0}canvas{width:100%;display:block;background:linear-gradient(#12182055,#17223133),url(../Albedo/GroundConcrete_Albedo.png) center/cover;border-radius:4px}
+figcaption{padding:12px 1px 5px}input{accent-color:#80e0cf;vertical-align:middle}#scrub{width:100%;margin:16px 0}p{color:#b9c5cb;line-height:1.55}
+@media(max-width:700px){#bodies{grid-template-columns:repeat(2,minmax(0,1fr))}span{font-size:10px}}
+</style>
+<header><div><small>Relay &nbsp;/&nbsp; Combat assets</small><h1>Aftermath</h1></div>
+<nav><label><input id="wet" type="checkbox" checked> Blood layers</label>
+<select id="channel" aria-label="Material"><option>Albedo</option><option>Height</option><option>Normal</option></select>
+<select id="rate" aria-label="Speed"><option value=".2">⅕ speed</option><option value=".5">½ speed</option><option value="1" selected>1× speed</option></select>
+<button id="play">Replay</button></nav></header>
+<input type="range" min="0" max="3000" step="1" id="scrub" value="0" aria-label="Scrub three seconds">
+<section id="bodies"></section>
+<small>Floor decals &nbsp;/&nbsp; One-shot playback</small>
+<p>Replay or drag the timeline to inspect the impact and spread. Each effect holds its last frame. Choose a material to inspect the individual maps.</p>
+<section id="decals"></section>
+<a href="aftermath.json">Placement data</a> &nbsp;·&nbsp; <a href="Aftermath-README.md">Integration notes</a>
+<script>
+const data=[{"id":0,"name":"RunnerFallen","group":"Fallen","rect":[0,0,512,512],"bounds":[115,18,282,476],"pivot":[0.5,0.5],"contact":[0.44256,0.28407],"blocking":false,"render_layer":5,"albedo":"Tiles/Aftermath_RunnerFallen_Albedo.png","height":"Tiles/Aftermath_RunnerFallen_Height.png","normal":"Tiles/Aftermath_RunnerFallen_Normal.png","sizeMultiplier":2.6,"sprite_animation":{"enabled":true,"character":"RunnerFallen","clip":"Fallen","sheet":"Relay/Animation/Aftermath/sequences.json","playing":false,"speed":1.0}},{"id":1,"name":"HackerFallen","group":"Fallen","rect":[512,0,512,512],"bounds":[155,43,202,426],"pivot":[0.5,0.5],"contact":[0.49498,0.28973],"blocking":false,"render_layer":5,"albedo":"Tiles/Aftermath_HackerFallen_Albedo.png","height":"Tiles/Aftermath_HackerFallen_Height.png","normal":"Tiles/Aftermath_HackerFallen_Normal.png","sizeMultiplier":2.52,"sprite_animation":{"enabled":true,"character":"HackerFallen","clip":"Fallen","sheet":"Relay/Animation/Aftermath/sequences.json","playing":false,"speed":1.0}},{"id":2,"name":"CourierFallen","group":"Fallen","rect":[1024,0,512,512],"bounds":[89,22,335,468],"pivot":[0.5,0.5],"contact":[0.46093,0.29446],"blocking":false,"render_layer":5,"albedo":"Tiles/Aftermath_CourierFallen_Albedo.png","height":"Tiles/Aftermath_CourierFallen_Height.png","normal":"Tiles/Aftermath_CourierFallen_Normal.png","sizeMultiplier":2.54,"sprite_animation":{"enabled":true,"character":"CourierFallen","clip":"Fallen","sheet":"Relay/Animation/Aftermath/sequences.json","playing":false,"speed":1.0}},{"id":3,"name":"MechanicFallen","group":"Fallen","rect":[1536,0,512,512],"bounds":[146,18,220,476],"pivot":[0.5,0.5],"contact":[0.55403,0.28978],"blocking":false,"render_layer":5,"albedo":"Tiles/Aftermath_MechanicFallen_Albedo.png","height":"Tiles/Aftermath_MechanicFallen_Height.png","normal":"Tiles/Aftermath_MechanicFallen_Normal.png","sizeMultiplier":2.64,"sprite_animation":{"enabled":true,"character":"MechanicFallen","clip":"Fallen","sheet":"Relay/Animation/Aftermath/sequences.json","playing":false,"speed":1.0}},{"id":4,"name":"ChefFallen","group":"Fallen","rect":[0,512,512,512],"bounds":[147,27,218,459],"pivot":[0.5,0.5],"contact":[0.50487,0.26072],"blocking":false,"render_layer":5,"albedo":"Tiles/Aftermath_ChefFallen_Albedo.png","height":"Tiles/Aftermath_ChefFallen_Height.png","normal":"Tiles/Aftermath_ChefFallen_Normal.png","sizeMultiplier":2.51,"sprite_animation":{"enabled":true,"character":"ChefFallen","clip":"Fallen","sheet":"Relay/Animation/Aftermath/sequences.json","playing":false,"speed":1.0}},{"id":5,"name":"CommuterFallen","group":"Fallen","rect":[512,512,512,512],"bounds":[154,43,204,426],"pivot":[0.5,0.5],"contact":[0.526,0.30551],"blocking":false,"render_layer":5,"albedo":"Tiles/Aftermath_CommuterFallen_Albedo.png","height":"Tiles/Aftermath_CommuterFallen_Height.png","normal":"Tiles/Aftermath_CommuterFallen_Normal.png","sizeMultiplier":2.47,"sprite_animation":{"enabled":true,"character":"CommuterFallen","clip":"Fallen","sheet":"Relay/Animation/Aftermath/sequences.json","playing":false,"speed":1.0}},{"id":6,"name":"MedicFallen","group":"Fallen","rect":[1024,512,512,512],"bounds":[132,27,248,458],"pivot":[0.5,0.5],"contact":[0.48652,0.32221],"blocking":false,"render_layer":5,"albedo":"Tiles/Aftermath_MedicFallen_Albedo.png","height":"Tiles/Aftermath_MedicFallen_Height.png","normal":"Tiles/Aftermath_MedicFallen_Normal.png","sizeMultiplier":2.53,"sprite_animation":{"enabled":true,"character":"MedicFallen","clip":"Fallen","sheet":"Relay/Animation/Aftermath/sequences.json","playing":false,"speed":1.0}},{"id":7,"name":"RobotHoundWreck","group":"Wreck","rect":[1536,512,512,512],"bounds":[51,22,410,469],"pivot":[0.5,0.5],"contact":[0.54391,0.42329],"blocking":false,"render_layer":5,"albedo":"Tiles/Aftermath_RobotHoundWreck_Albedo.png","height":"Tiles/Aftermath_RobotHoundWreck_Height.png","normal":"Tiles/Aftermath_RobotHoundWreck_Normal.png","sizeMultiplier":1.08,"sprite_animation":{"enabled":true,"character":"RobotHoundWreck","clip":"Destroyed","sheet":"Relay/Animation/Aftermath/sequences.json","playing":false,"speed":1.0}},{"id":8,"name":"DeliveryDroneWreck","group":"Wreck","rect":[0,1024,512,512],"bounds":[20,41,472,430],"pivot":[0.5,0.5],"contact":[0.47136,0.45324],"blocking":false,"render_layer":5,"albedo":"Tiles/Aftermath_DeliveryDroneWreck_Albedo.png","height":"Tiles/Aftermath_DeliveryDroneWreck_Height.png","normal":"Tiles/Aftermath_DeliveryDroneWreck_Normal.png","sizeMultiplier":1.15,"sprite_animation":{"enabled":true,"character":"DeliveryDroneWreck","clip":"Destroyed","sheet":"Relay/Animation/Aftermath/sequences.json","playing":false,"speed":1.0}},{"id":9,"name":"BloodFan","group":"Splatter","rect":[512,1024,512,512],"bounds":[19,44,474,419],"pivot":[0.5,0.5],"contact":[0.24734,0.47736],"blocking":false,"render_layer":6,"albedo":"Tiles/Aftermath_BloodFan_Albedo.png","height":"Tiles/Aftermath_BloodFan_Height.png","normal":"Tiles/Aftermath_BloodFan_Normal.png","fps":48,"sprite_animation":{"enabled":true,"character":"BloodFan","clip":"Impact","sheet":"Relay/Animation/Blood/sequences.json","playing":true,"speed":1.0}},{"id":10,"name":"BloodBurst","group":"Splatter","rect":[1024,1024,512,512],"bounds":[21,26,469,459],"pivot":[0.5,0.5],"contact":[0.50216,0.47262],"blocking":false,"render_layer":6,"albedo":"Tiles/Aftermath_BloodBurst_Albedo.png","height":"Tiles/Aftermath_BloodBurst_Height.png","normal":"Tiles/Aftermath_BloodBurst_Normal.png","fps":48,"sprite_animation":{"enabled":true,"character":"BloodBurst","clip":"Impact","sheet":"Relay/Animation/Blood/sequences.json","playing":true,"speed":1.0}},{"id":11,"name":"BloodSpray","group":"Splatter","rect":[1536,1024,512,512],"bounds":[20,35,474,440],"pivot":[0.5,0.5],"contact":[0.1049,0.86385],"blocking":false,"render_layer":6,"albedo":"Tiles/Aftermath_BloodSpray_Albedo.png","height":"Tiles/Aftermath_BloodSpray_Height.png","normal":"Tiles/Aftermath_BloodSpray_Normal.png","fps":48,"sprite_animation":{"enabled":true,"character":"BloodSpray","clip":"Impact","sheet":"Relay/Animation/Blood/sequences.json","playing":true,"speed":1.0}},{"id":12,"name":"BloodTrail","group":"Splatter","rect":[0,1536,512,512],"bounds":[27,41,458,430],"pivot":[0.5,0.5],"contact":[0.10387,0.86275],"blocking":false,"render_layer":6,"albedo":"Tiles/Aftermath_BloodTrail_Albedo.png","height":"Tiles/Aftermath_BloodTrail_Height.png","normal":"Tiles/Aftermath_BloodTrail_Normal.png","fps":16,"sprite_animation":{"enabled":true,"character":"BloodTrail","clip":"Drip","sheet":"Relay/Animation/Blood/sequences.json","playing":true,"speed":1.0}},{"id":13,"name":"BloodPool","group":"Pool","rect":[512,1536,512,512],"bounds":[21,31,470,450],"pivot":[0.5,0.5],"contact":[0.50257,0.48542],"blocking":false,"render_layer":6,"albedo":"Tiles/Aftermath_BloodPool_Albedo.png","height":"Tiles/Aftermath_BloodPool_Height.png","normal":"Tiles/Aftermath_BloodPool_Normal.png","fps":8,"sprite_animation":{"enabled":true,"character":"BloodPool","clip":"Spread","sheet":"Relay/Animation/Blood/sequences.json","playing":true,"speed":1.0}},{"id":14,"name":"BloodDrag","group":"Pool","rect":[1024,1536,512,512],"bounds":[21,166,471,180],"pivot":[0.5,0.5],"contact":[0.31616,0.51718],"blocking":false,"render_layer":6,"albedo":"Tiles/Aftermath_BloodDrag_Albedo.png","height":"Tiles/Aftermath_BloodDrag_Height.png","normal":"Tiles/Aftermath_BloodDrag_Normal.png","fps":12,"sprite_animation":{"enabled":true,"character":"BloodDrag","clip":"Spread","sheet":"Relay/Animation/Blood/sequences.json","playing":true,"speed":1.0}},{"id":15,"name":"BloodRunoff","group":"Pool","rect":[1536,1536,512,512],"bounds":[21,61,471,389],"pivot":[0.5,0.5],"contact":[0.27295,0.64252],"blocking":false,"render_layer":6,"albedo":"Tiles/Aftermath_BloodRunoff_Albedo.png","height":"Tiles/Aftermath_BloodRunoff_Height.png","normal":"Tiles/Aftermath_BloodRunoff_Normal.png","fps":6,"sprite_animation":{"enabled":true,"character":"BloodRunoff","clip":"Spread","sheet":"Relay/Animation/Blood/sequences.json","playing":true,"speed":1.0}}];
+const $=s=>document.querySelector(s), slider=$('#scrub'),toggle=$('#play'),channel=$('#channel'),wet=$('#wet');
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,t=playing?0:3,last=performance.now(),dirty=true;
+const cache=new Map();
+function source(path){
+ if(!cache.has(path)){let im=new Image();im.onload=()=>dirty=true;im.src=path;cache.set(path,im)}
+ return cache.get(path)
+}
+const items=data.map((o,i)=>{
+ let name=o.name.replace(/(Fallen|Wreck)$/,'').replace(/([a-z])([A-Z])/g,'$1 $2');
+ const fig=document.createElement('figure');
+ fig.innerHTML='<canvas width="512" height="512"></canvas><figcaption>'+name+'<span>'+(i<9?o.group:o.fps+' fps')+'</span></figcaption>';
+ $(i<9?'#bodies':'#decals').append(fig);
+ return {...o,ctx:fig.querySelector('canvas').getContext('2d')};
+});
+function paint(ctx,o,x,y,d,a=0,contact=false){
+ const kind=channel.value,fx=o.id>=9,frame=fx?Math.min(15,Math.floor(t*o.fps)):0;
+ const image=source(fx?'../Animation/Blood/'+o.name+'_'+kind+'.png':o[kind.toLowerCase()]);
+ if(!image.complete||!image.naturalWidth)return;
+ const s=fx?256:512,uv=contact?o.contact:o.pivot;
+ ctx.save();ctx.translate(x,y);ctx.rotate(a);
+ ctx.drawImage(image,frame%4*s,Math.floor(frame/4)*s,s,s,-uv[0]*d,-uv[1]*d,d,d);
+ ctx.restore()
+}
+function draw(now){
+ if(playing){t=Math.min(3,t+(now-last)*.001*$('#rate').value);dirty=true;if(t>=3)playing=false}
+ last=now;slider.value=Math.round(t*1000);toggle.textContent=playing?'Pause':t>=3?'Replay':'Play';
+ if(dirty)for(const o of items){
+  const c=o.ctx,i=o.id;c.clearRect(0,0,512,512);c.imageSmoothingQuality='high';
+  if(i<7&&wet.checked&&channel.value==='Albedo'){
+   const x=o.contact[0]*468+22,y=o.contact[1]*468+22;
+   paint(c,items[13+i%3],x,y,279,[0,1,2.1,1.3,1.8,1.1,2.8][i],true);
+   paint(c,items[9+i%4],x,y,226,[.3,1,2.1,3.54,2.85,1.3,1.25][i],true);
+  }
+  paint(c,o,256,256,i<9?468:492);
+ }
+ dirty=false;requestAnimationFrame(draw)
+}
+toggle.onclick=()=>{if(t>=3)t=0;playing=!playing;dirty=true};
+slider.oninput=()=>{playing=false;t=slider.value/1000;dirty=true};
+channel.onchange=wet.onchange=()=>{dirty=true;wet.disabled=channel.value!=='Albedo'};
+requestAnimationFrame(draw)
+</script></html>

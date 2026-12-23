@@ -1,0 +1,1600 @@
+{
+  "columns": 8,
+  "rows": 9,
+  "cell": [
+    512,
+    512
+  ],
+  "origin": "top-left",
+  "atlases": [
+    "DistrictHD_Albedo.png",
+    "DistrictHD_Height.png",
+    "DistrictHD_Normal.png"
+  ],
+  "tiles": [
+    {
+      "id": 0,
+      "name": "TimberCrate",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        14,
+        11,
+        484,
+        491
+      ],
+      "districtId": 0,
+      "group": "Yard"
+    },
+    {
+      "id": 1,
+      "name": "ToolCase",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        22,
+        489,
+        468
+      ],
+      "districtId": 1,
+      "group": "Yard"
+    },
+    {
+      "id": 2,
+      "name": "CargoPallet",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        20,
+        491,
+        472
+      ],
+      "districtId": 2,
+      "group": "Yard"
+    },
+    {
+      "id": 3,
+      "name": "FreightRoof",
+      "rect": [
+        1536,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        17,
+        11,
+        478,
+        489
+      ],
+      "districtId": 3,
+      "group": "Yard"
+    },
+    {
+      "id": 4,
+      "name": "OilDrum",
+      "rect": [
+        2048,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        14,
+        13,
+        484,
+        486
+      ],
+      "districtId": 4,
+      "group": "Yard"
+    },
+    {
+      "id": 5,
+      "name": "DrumPallet",
+      "rect": [
+        2560,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        12,
+        489,
+        488
+      ],
+      "districtId": 5,
+      "group": "Yard"
+    },
+    {
+      "id": 6,
+      "name": "VentFan",
+      "rect": [
+        3072,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        13,
+        490,
+        486
+      ],
+      "districtId": 6,
+      "group": "Yard"
+    },
+    {
+      "id": 7,
+      "name": "Generator",
+      "rect": [
+        3584,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        11,
+        490,
+        489
+      ],
+      "districtId": 7,
+      "group": "Yard"
+    },
+    {
+      "id": 8,
+      "name": "Dumpster",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        26,
+        491,
+        460
+      ],
+      "districtId": 8,
+      "group": "Yard"
+    },
+    {
+      "id": 9,
+      "name": "SackPallet",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        17,
+        11,
+        477,
+        490
+      ],
+      "districtId": 9,
+      "group": "Yard"
+    },
+    {
+      "id": 10,
+      "name": "CableReel",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        13,
+        14,
+        486,
+        485
+      ],
+      "districtId": 10,
+      "group": "Yard"
+    },
+    {
+      "id": 11,
+      "name": "Manhole",
+      "rect": [
+        1536,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        13,
+        13,
+        486,
+        486
+      ],
+      "districtId": 11,
+      "group": "Yard"
+    },
+    {
+      "id": 12,
+      "name": "Barrier",
+      "rect": [
+        2048,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        150,
+        488,
+        212
+      ],
+      "districtId": 12,
+      "group": "Yard"
+    },
+    {
+      "id": 13,
+      "name": "Tires",
+      "rect": [
+        2560,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        17,
+        11,
+        477,
+        489
+      ],
+      "districtId": 13,
+      "group": "Yard"
+    },
+    {
+      "id": 14,
+      "name": "Toolbox",
+      "rect": [
+        3072,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        17,
+        490,
+        476
+      ],
+      "districtId": 14,
+      "group": "Yard"
+    },
+    {
+      "id": 15,
+      "name": "Grate",
+      "rect": [
+        3584,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        18,
+        11,
+        475,
+        491
+      ],
+      "districtId": 15,
+      "group": "Yard"
+    },
+    {
+      "id": 16,
+      "name": "Linden",
+      "rect": [
+        0,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        14,
+        11,
+        484,
+        489
+      ],
+      "districtId": 16,
+      "group": "Street"
+    },
+    {
+      "id": 17,
+      "name": "Eucalyptus",
+      "rect": [
+        512,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        15,
+        490,
+        482
+      ],
+      "districtId": 17,
+      "group": "Street"
+    },
+    {
+      "id": 18,
+      "name": "Maple",
+      "rect": [
+        1024,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        10,
+        15,
+        490,
+        483
+      ],
+      "districtId": 18,
+      "group": "Street"
+    },
+    {
+      "id": 19,
+      "name": "Cherry",
+      "rect": [
+        1536,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        11,
+        490,
+        490
+      ],
+      "districtId": 19,
+      "group": "Street"
+    },
+    {
+      "id": 20,
+      "name": "GrassPlanter",
+      "rect": [
+        2048,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        23,
+        10,
+        466,
+        491
+      ],
+      "districtId": 20,
+      "group": "Street"
+    },
+    {
+      "id": 21,
+      "name": "FlowerBed",
+      "rect": [
+        2560,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        32,
+        11,
+        448,
+        489
+      ],
+      "districtId": 21,
+      "group": "Street"
+    },
+    {
+      "id": 22,
+      "name": "Hedge",
+      "rect": [
+        3072,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        17,
+        10,
+        478,
+        491
+      ],
+      "districtId": 22,
+      "group": "Street"
+    },
+    {
+      "id": 23,
+      "name": "Bench",
+      "rect": [
+        3584,
+        1024,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        150,
+        489,
+        213
+      ],
+      "districtId": 23,
+      "group": "Street"
+    },
+    {
+      "id": 24,
+      "name": "Parasol",
+      "rect": [
+        0,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        13,
+        12,
+        485,
+        486
+      ],
+      "districtId": 24,
+      "group": "Street"
+    },
+    {
+      "id": 25,
+      "name": "MarketTent",
+      "rect": [
+        512,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        10,
+        489,
+        492
+      ],
+      "districtId": 25,
+      "group": "Street"
+    },
+    {
+      "id": 26,
+      "name": "Produce",
+      "rect": [
+        1024,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        23,
+        11,
+        465,
+        491
+      ],
+      "districtId": 26,
+      "group": "Street"
+    },
+    {
+      "id": 27,
+      "name": "CafeTable",
+      "rect": [
+        1536,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        14,
+        10,
+        483,
+        491
+      ],
+      "districtId": 27,
+      "group": "Street"
+    },
+    {
+      "id": 28,
+      "name": "TrashBags",
+      "rect": [
+        2048,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        17,
+        488,
+        478
+      ],
+      "districtId": 28,
+      "group": "Street"
+    },
+    {
+      "id": 29,
+      "name": "Cardboard",
+      "rect": [
+        2560,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        22,
+        489,
+        467
+      ],
+      "districtId": 29,
+      "group": "Street"
+    },
+    {
+      "id": 30,
+      "name": "PowerBox",
+      "rect": [
+        3072,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        20,
+        11,
+        472,
+        490
+      ],
+      "districtId": 30,
+      "group": "Street"
+    },
+    {
+      "id": 31,
+      "name": "Fountain",
+      "rect": [
+        3584,
+        1536,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        12,
+        488,
+        488
+      ],
+      "districtId": 31,
+      "group": "Street"
+    },
+    {
+      "id": 32,
+      "name": "FoxContainer",
+      "rect": [
+        0,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        158,
+        489,
+        196
+      ],
+      "districtId": null,
+      "group": "Freight"
+    },
+    {
+      "id": 33,
+      "name": "BlueContainer",
+      "rect": [
+        512,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        159,
+        488,
+        194
+      ],
+      "districtId": null,
+      "group": "Freight"
+    },
+    {
+      "id": 34,
+      "name": "ColdContainer",
+      "rect": [
+        1024,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        159,
+        489,
+        194
+      ],
+      "districtId": null,
+      "group": "Freight"
+    },
+    {
+      "id": 35,
+      "name": "PortContainer",
+      "rect": [
+        1536,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        161,
+        488,
+        190
+      ],
+      "districtId": null,
+      "group": "Freight"
+    },
+    {
+      "id": 36,
+      "name": "FishAwning",
+      "rect": [
+        2048,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        159,
+        489,
+        194
+      ],
+      "districtId": null,
+      "group": "Street"
+    },
+    {
+      "id": 37,
+      "name": "WaveAwning",
+      "rect": [
+        2560,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        160,
+        489,
+        193
+      ],
+      "districtId": null,
+      "group": "Street"
+    },
+    {
+      "id": 38,
+      "name": "BeaconBarrier",
+      "rect": [
+        3072,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        11,
+        196,
+        489,
+        120
+      ],
+      "districtId": null,
+      "group": "Street"
+    },
+    {
+      "id": 39,
+      "name": "ParkBench",
+      "rect": [
+        3584,
+        2048,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        12,
+        164,
+        488,
+        184
+      ],
+      "districtId": null,
+      "group": "Street"
+    },
+    {
+      "id": 40,
+      "name": "Wall_Solo",
+      "rect": [
+        0,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        157,
+        157,
+        198,
+        198
+      ],
+      "districtId": 80,
+      "group": "Wall"
+    },
+    {
+      "id": 41,
+      "name": "Wall_N",
+      "rect": [
+        512,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        157,
+        0,
+        198,
+        355
+      ],
+      "districtId": 81,
+      "group": "Wall"
+    },
+    {
+      "id": 42,
+      "name": "Wall_E",
+      "rect": [
+        1024,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        157,
+        157,
+        355,
+        198
+      ],
+      "districtId": 82,
+      "group": "Wall"
+    },
+    {
+      "id": 43,
+      "name": "Wall_NE",
+      "rect": [
+        1536,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        157,
+        0,
+        355,
+        355
+      ],
+      "districtId": 83,
+      "group": "Wall"
+    },
+    {
+      "id": 44,
+      "name": "Wall_S",
+      "rect": [
+        2048,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        157,
+        157,
+        198,
+        355
+      ],
+      "districtId": 84,
+      "group": "Wall"
+    },
+    {
+      "id": 45,
+      "name": "Wall_NS",
+      "rect": [
+        2560,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        157,
+        0,
+        198,
+        512
+      ],
+      "districtId": 85,
+      "group": "Wall"
+    },
+    {
+      "id": 46,
+      "name": "Wall_ES",
+      "rect": [
+        3072,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        157,
+        157,
+        355,
+        355
+      ],
+      "districtId": 86,
+      "group": "Wall"
+    },
+    {
+      "id": 47,
+      "name": "Wall_NES",
+      "rect": [
+        3584,
+        2560,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        157,
+        0,
+        355,
+        512
+      ],
+      "districtId": 87,
+      "group": "Wall"
+    },
+    {
+      "id": 48,
+      "name": "Wall_W",
+      "rect": [
+        0,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        157,
+        355,
+        198
+      ],
+      "districtId": 88,
+      "group": "Wall"
+    },
+    {
+      "id": 49,
+      "name": "Wall_NW",
+      "rect": [
+        512,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        0,
+        355,
+        355
+      ],
+      "districtId": 89,
+      "group": "Wall"
+    },
+    {
+      "id": 50,
+      "name": "Wall_EW",
+      "rect": [
+        1024,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        157,
+        512,
+        198
+      ],
+      "districtId": 90,
+      "group": "Wall"
+    },
+    {
+      "id": 51,
+      "name": "Wall_NEW",
+      "rect": [
+        1536,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        0,
+        512,
+        355
+      ],
+      "districtId": 91,
+      "group": "Wall"
+    },
+    {
+      "id": 52,
+      "name": "Wall_SW",
+      "rect": [
+        2048,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        157,
+        355,
+        355
+      ],
+      "districtId": 92,
+      "group": "Wall"
+    },
+    {
+      "id": 53,
+      "name": "Wall_NSW",
+      "rect": [
+        2560,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        0,
+        355,
+        512
+      ],
+      "districtId": 93,
+      "group": "Wall"
+    },
+    {
+      "id": 54,
+      "name": "Wall_ESW",
+      "rect": [
+        3072,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        157,
+        512,
+        355
+      ],
+      "districtId": 94,
+      "group": "Wall"
+    },
+    {
+      "id": 55,
+      "name": "Wall_NESW",
+      "rect": [
+        3584,
+        3072,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "districtId": 95,
+      "group": "Wall"
+    },
+    {
+      "id": 56,
+      "name": "Pipe_Solo",
+      "rect": [
+        0,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        177,
+        177,
+        158,
+        158
+      ],
+      "districtId": 96,
+      "group": "Pipe"
+    },
+    {
+      "id": 57,
+      "name": "Pipe_N",
+      "rect": [
+        512,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        177,
+        0,
+        158,
+        335
+      ],
+      "districtId": 97,
+      "group": "Pipe"
+    },
+    {
+      "id": 58,
+      "name": "Pipe_E",
+      "rect": [
+        1024,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        177,
+        177,
+        335,
+        158
+      ],
+      "districtId": 98,
+      "group": "Pipe"
+    },
+    {
+      "id": 59,
+      "name": "Pipe_NE",
+      "rect": [
+        1536,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        177,
+        0,
+        335,
+        335
+      ],
+      "districtId": 99,
+      "group": "Pipe"
+    },
+    {
+      "id": 60,
+      "name": "Pipe_S",
+      "rect": [
+        2048,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        177,
+        177,
+        158,
+        335
+      ],
+      "districtId": 100,
+      "group": "Pipe"
+    },
+    {
+      "id": 61,
+      "name": "Pipe_NS",
+      "rect": [
+        2560,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        177,
+        0,
+        158,
+        512
+      ],
+      "districtId": 101,
+      "group": "Pipe"
+    },
+    {
+      "id": 62,
+      "name": "Pipe_ES",
+      "rect": [
+        3072,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        177,
+        177,
+        335,
+        335
+      ],
+      "districtId": 102,
+      "group": "Pipe"
+    },
+    {
+      "id": 63,
+      "name": "Pipe_NES",
+      "rect": [
+        3584,
+        3584,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        177,
+        0,
+        335,
+        512
+      ],
+      "districtId": 103,
+      "group": "Pipe"
+    },
+    {
+      "id": 64,
+      "name": "Pipe_W",
+      "rect": [
+        0,
+        4096,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        177,
+        335,
+        158
+      ],
+      "districtId": 104,
+      "group": "Pipe"
+    },
+    {
+      "id": 65,
+      "name": "Pipe_NW",
+      "rect": [
+        512,
+        4096,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        0,
+        335,
+        335
+      ],
+      "districtId": 105,
+      "group": "Pipe"
+    },
+    {
+      "id": 66,
+      "name": "Pipe_EW",
+      "rect": [
+        1024,
+        4096,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        177,
+        512,
+        158
+      ],
+      "districtId": 106,
+      "group": "Pipe"
+    },
+    {
+      "id": 67,
+      "name": "Pipe_NEW",
+      "rect": [
+        1536,
+        4096,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        0,
+        512,
+        335
+      ],
+      "districtId": 107,
+      "group": "Pipe"
+    },
+    {
+      "id": 68,
+      "name": "Pipe_SW",
+      "rect": [
+        2048,
+        4096,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        177,
+        335,
+        335
+      ],
+      "districtId": 108,
+      "group": "Pipe"
+    },
+    {
+      "id": 69,
+      "name": "Pipe_NSW",
+      "rect": [
+        2560,
+        4096,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        0,
+        335,
+        512
+      ],
+      "districtId": 109,
+      "group": "Pipe"
+    },
+    {
+      "id": 70,
+      "name": "Pipe_ESW",
+      "rect": [
+        3072,
+        4096,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        177,
+        512,
+        335
+      ],
+      "districtId": 110,
+      "group": "Pipe"
+    },
+    {
+      "id": 71,
+      "name": "Pipe_NESW",
+      "rect": [
+        3584,
+        4096,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bounds": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "districtId": 111,
+      "group": "Pipe"
+    }
+  ]
+}

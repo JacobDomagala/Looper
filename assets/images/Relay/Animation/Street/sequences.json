@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "columns": 6,
+  "rows": 4,
+  "cell": [
+    256,
+    256
+  ],
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "origin": "top-left",
+  "order": "row-major",
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y"
+  },
+  "characters": {
+    "PatrolLightbar": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "PatrolLightbar_Albedo.png",
+        "Height": "PatrolLightbar_Height.png",
+        "Normal": "PatrolLightbar_Normal.png"
+      },
+      "clips": {
+        "Patrol": {
+          "start": 0,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    },
+    "ServiceBeacon": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "ServiceBeacon_Albedo.png",
+        "Height": "ServiceBeacon_Height.png",
+        "Normal": "ServiceBeacon_Normal.png"
+      },
+      "clips": {
+        "Service": {
+          "start": 0,
+          "count": 12,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    },
+    "RedAlarm": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "RedAlarm_Albedo.png",
+        "Height": "RedAlarm_Height.png",
+        "Normal": "RedAlarm_Normal.png"
+      },
+      "clips": {
+        "Pulse": {
+          "start": 0,
+          "count": 24,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    },
+    "AmberBeacon": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "AmberBeacon_Albedo.png",
+        "Height": "AmberBeacon_Height.png",
+        "Normal": "AmberBeacon_Normal.png"
+      },
+      "clips": {
+        "Sweep": {
+          "start": 0,
+          "count": 24,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    },
+    "VentFan": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "VentFan_Albedo.png",
+        "Height": "VentFan_Height.png",
+        "Normal": "VentFan_Normal.png"
+      },
+      "clips": {
+        "Spin": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": true
+        }
+      }
+    },
+    "RainMarket": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "RainMarket_Albedo.png",
+        "Height": "RainMarket_Height.png",
+        "Normal": "RainMarket_Normal.png"
+      },
+      "clips": {
+        "Rain": {
+          "start": 0,
+          "count": 24,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    },
+    "RainPlaza": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "RainPlaza_Albedo.png",
+        "Height": "RainPlaza_Height.png",
+        "Normal": "RainPlaza_Normal.png"
+      },
+      "clips": {
+        "Rain": {
+          "start": 0,
+          "count": 24,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    },
+    "RainYard": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "RainYard_Albedo.png",
+        "Height": "RainYard_Height.png",
+        "Normal": "RainYard_Normal.png"
+      },
+      "clips": {
+        "Rain": {
+          "start": 0,
+          "count": 24,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    }
+  }
+}

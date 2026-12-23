@@ -1,0 +1,2748 @@
+{
+  "type": "tileset",
+  "name": "DistrictHD",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "columns": 8,
+  "tilecount": 72,
+  "tilewidth": 512,
+  "tileheight": 512,
+  "image": "DistrictHD_Albedo.png",
+  "imagewidth": 4096,
+  "imageheight": 4608,
+  "margin": 0,
+  "spacing": 0,
+  "objectalignment": "bottomleft",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "TimberCrate"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 1,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ToolCase"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 2,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CargoPallet"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 3,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FreightRoof"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 4,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "OilDrum"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 40,
+            "y": 40,
+            "width": 432,
+            "height": 432,
+            "ellipse": true,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 5,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "DrumPallet"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 6,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "VentFan"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 7,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Generator"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 8,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Dumpster"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 9,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "SackPallet"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 10,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CableReel"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 40,
+            "y": 40,
+            "width": 432,
+            "height": 432,
+            "ellipse": true,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 11,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Manhole"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Barrier"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 28,
+            "y": 158,
+            "width": 456,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 13,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Tires"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 14,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Toolbox"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 15,
+      "type": "Yard",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Grate"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Linden"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 210,
+            "y": 210,
+            "width": 92,
+            "height": 92,
+            "ellipse": true,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 17,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Eucalyptus"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 210,
+            "y": 210,
+            "width": 92,
+            "height": 92,
+            "ellipse": true,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 18,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Maple"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 210,
+            "y": 210,
+            "width": 92,
+            "height": 92,
+            "ellipse": true,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 19,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Cherry"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 210,
+            "y": 210,
+            "width": 92,
+            "height": 92,
+            "ellipse": true,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 20,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "GrassPlanter"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 21,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FlowerBed"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 22,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Hedge"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 23,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Bench"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 28,
+            "y": 158,
+            "width": 456,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 24,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Parasol"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 210,
+            "y": 210,
+            "width": 92,
+            "height": 92,
+            "ellipse": true,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 25,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "MarketTent"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 26,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Produce"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 27,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "CafeTable"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 40,
+            "y": 40,
+            "width": 432,
+            "height": 432,
+            "ellipse": true,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 28,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "TrashBags"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 29,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Cardboard"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 30,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "PowerBox"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 48,
+            "y": 48,
+            "width": 416,
+            "height": 416,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 31,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Fountain"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 40,
+            "y": 40,
+            "width": 432,
+            "height": 432,
+            "ellipse": true,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 32,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FoxContainer"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "x": 11,
+            "y": 158,
+            "width": 489,
+            "height": 196,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 33,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BlueContainer"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "x": 12,
+            "y": 159,
+            "width": 488,
+            "height": 194,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 34,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ColdContainer"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "x": 12,
+            "y": 159,
+            "width": 489,
+            "height": 194,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 35,
+      "type": "Freight",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "PortContainer"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "x": 12,
+            "y": 161,
+            "width": 488,
+            "height": 190,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 36,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "FishAwning"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "x": 12,
+            "y": 159,
+            "width": 489,
+            "height": 194,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 37,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "WaveAwning"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "x": 11,
+            "y": 160,
+            "width": 489,
+            "height": 193,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 38,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "BeaconBarrier"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "x": 11,
+            "y": 196,
+            "width": 489,
+            "height": 120,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 39,
+      "type": "Street",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "ParkBench"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "draworder": "index",
+        "objects": [
+          {
+            "id": 1,
+            "x": 12,
+            "y": 164,
+            "width": 488,
+            "height": 184,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": 40,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_Solo"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 41,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_N"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 0,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 42,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_E"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 354,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 43,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_NE"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 0,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 354,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 44,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_S"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 354,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 45,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_NS"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 0,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 164,
+            "y": 354,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 46,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_ES"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 354,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 164,
+            "y": 354,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 47,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_NES"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 0,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 354,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          },
+          {
+            "x": 164,
+            "y": 354,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 4
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 48,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_W"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 0,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 49,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_NW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 0,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 0,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 50,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_EW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 354,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 0,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 51,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_NEW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 0,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 354,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          },
+          {
+            "x": 0,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 4
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 52,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_SW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 354,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 0,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 53,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_NSW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 0,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 164,
+            "y": 354,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          },
+          {
+            "x": 0,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 4
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 54,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_ESW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 354,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 164,
+            "y": 354,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          },
+          {
+            "x": 0,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 4
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 55,
+      "type": "Wall",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Wall_NESW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 158,
+            "y": 158,
+            "width": 196,
+            "height": 196,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 1
+          },
+          {
+            "x": 164,
+            "y": 0,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 2
+          },
+          {
+            "x": 354,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 3
+          },
+          {
+            "x": 164,
+            "y": 354,
+            "width": 184,
+            "height": 158,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 4
+          },
+          {
+            "x": 0,
+            "y": 164,
+            "width": 158,
+            "height": 184,
+            "ellipse": false,
+            "visible": true,
+            "rotation": 0,
+            "type": "",
+            "name": "",
+            "id": 5
+          }
+        ],
+        "draworder": "index",
+        "x": 0,
+        "y": 0,
+        "opacity": 1,
+        "visible": true
+      }
+    },
+    {
+      "id": 56,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_Solo"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_N"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_E"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_NE"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_S"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_NS"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_ES"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_NES"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_W"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 65,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_NW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 66,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_EW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 67,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_NEW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_SW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 69,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_NSW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_ESW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": 71,
+      "type": "Pipe",
+      "properties": [
+        {
+          "name": "sprite",
+          "type": "string",
+          "value": "Pipe_NESW"
+        },
+        {
+          "name": "blocking",
+          "type": "bool",
+          "value": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "columns": 4,
+  "rows": 4,
+  "cell": [
+    256,
+    256
+  ],
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "origin": "top-left",
+  "order": "row-major",
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y"
+  },
+  "characters": {
+    "BloodFan": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "BloodFan_Albedo.png",
+        "Height": "BloodFan_Height.png",
+        "Normal": "BloodFan_Normal.png"
+      },
+      "clips": {
+        "Impact": {
+          "start": 0,
+          "count": 16,
+          "fps": 48,
+          "loop": false
+        }
+      }
+    },
+    "BloodBurst": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "BloodBurst_Albedo.png",
+        "Height": "BloodBurst_Height.png",
+        "Normal": "BloodBurst_Normal.png"
+      },
+      "clips": {
+        "Impact": {
+          "start": 0,
+          "count": 16,
+          "fps": 48,
+          "loop": false
+        }
+      }
+    },
+    "BloodSpray": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "BloodSpray_Albedo.png",
+        "Height": "BloodSpray_Height.png",
+        "Normal": "BloodSpray_Normal.png"
+      },
+      "clips": {
+        "Impact": {
+          "start": 0,
+          "count": 16,
+          "fps": 48,
+          "loop": false
+        }
+      }
+    },
+    "BloodTrail": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "BloodTrail_Albedo.png",
+        "Height": "BloodTrail_Height.png",
+        "Normal": "BloodTrail_Normal.png"
+      },
+      "clips": {
+        "Drip": {
+          "start": 0,
+          "count": 16,
+          "fps": 16,
+          "loop": false
+        }
+      }
+    },
+    "BloodPool": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "BloodPool_Albedo.png",
+        "Height": "BloodPool_Height.png",
+        "Normal": "BloodPool_Normal.png"
+      },
+      "clips": {
+        "Spread": {
+          "start": 0,
+          "count": 16,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "BloodDrag": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "BloodDrag_Albedo.png",
+        "Height": "BloodDrag_Height.png",
+        "Normal": "BloodDrag_Normal.png"
+      },
+      "clips": {
+        "Spread": {
+          "start": 0,
+          "count": 16,
+          "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "BloodRunoff": {
+      "forward": "east",
+      "sizeMultiplier": 1.0,
+      "atlases": {
+        "Albedo": "BloodRunoff_Albedo.png",
+        "Height": "BloodRunoff_Height.png",
+        "Normal": "BloodRunoff_Normal.png"
+      },
+      "clips": {
+        "Spread": {
+          "start": 0,
+          "count": 16,
+          "fps": 6,
+          "loop": false
+        }
+      }
+    }
+  }
+}

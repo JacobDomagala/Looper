@@ -37,7 +37,7 @@ jobs:
     - name: Run static analysis
       uses: JacobDomagala/StaticAnalysis@master
       with:
-        cmake_args: -DCMAKE_TOOLCHAIN_FILE=conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
+        cmake_args: -DCMAKE_TOOLCHAIN_FILE=conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release -DLOOPER_DOWNLOAD_ASSETS=OFF
         exclude_dir: vulkan
         init_script: init_script.sh
         apt_pckgs: xorg-dev python3-pip wget xz-utils

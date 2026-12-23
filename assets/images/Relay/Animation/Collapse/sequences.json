@@ -1,0 +1,413 @@
+{
+  "version": 1,
+  "columns": 6,
+  "rows": 4,
+  "cell": [
+    512,
+    512
+  ],
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "origin": "top-left",
+  "order": "row-major",
+  "maps": {
+    "Albedo": "sRGB RGBA8 straight alpha",
+    "Height": "linear R16 white high",
+    "Normal": "linear RGB8 tangent +Y"
+  },
+  "characters": {
+    "RunnerDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.6,
+      "atlases": {
+        "Albedo": "RunnerDeath_Albedo.png",
+        "Height": "RunnerDeath_Height.png",
+        "Normal": "RunnerDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "RunnerKestrelDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.6,
+      "atlases": {
+        "Albedo": "RunnerKestrelDeath_Albedo.png",
+        "Height": "RunnerKestrelDeath_Height.png",
+        "Normal": "RunnerKestrelDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "RunnerMastiffDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.6,
+      "atlases": {
+        "Albedo": "RunnerMastiffDeath_Albedo.png",
+        "Height": "RunnerMastiffDeath_Height.png",
+        "Normal": "RunnerMastiffDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "HackerDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.52,
+      "atlases": {
+        "Albedo": "HackerDeath_Albedo.png",
+        "Height": "HackerDeath_Height.png",
+        "Normal": "HackerDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "HackerKestrelDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.52,
+      "atlases": {
+        "Albedo": "HackerKestrelDeath_Albedo.png",
+        "Height": "HackerKestrelDeath_Height.png",
+        "Normal": "HackerKestrelDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "HackerMastiffDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.52,
+      "atlases": {
+        "Albedo": "HackerMastiffDeath_Albedo.png",
+        "Height": "HackerMastiffDeath_Height.png",
+        "Normal": "HackerMastiffDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "CourierDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.54,
+      "atlases": {
+        "Albedo": "CourierDeath_Albedo.png",
+        "Height": "CourierDeath_Height.png",
+        "Normal": "CourierDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "CourierKestrelDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.54,
+      "atlases": {
+        "Albedo": "CourierKestrelDeath_Albedo.png",
+        "Height": "CourierKestrelDeath_Height.png",
+        "Normal": "CourierKestrelDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "CourierMastiffDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.54,
+      "atlases": {
+        "Albedo": "CourierMastiffDeath_Albedo.png",
+        "Height": "CourierMastiffDeath_Height.png",
+        "Normal": "CourierMastiffDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "MechanicDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.64,
+      "atlases": {
+        "Albedo": "MechanicDeath_Albedo.png",
+        "Height": "MechanicDeath_Height.png",
+        "Normal": "MechanicDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "MechanicKestrelDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.64,
+      "atlases": {
+        "Albedo": "MechanicKestrelDeath_Albedo.png",
+        "Height": "MechanicKestrelDeath_Height.png",
+        "Normal": "MechanicKestrelDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "MechanicMastiffDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.64,
+      "atlases": {
+        "Albedo": "MechanicMastiffDeath_Albedo.png",
+        "Height": "MechanicMastiffDeath_Height.png",
+        "Normal": "MechanicMastiffDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "ChefDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.51,
+      "atlases": {
+        "Albedo": "ChefDeath_Albedo.png",
+        "Height": "ChefDeath_Height.png",
+        "Normal": "ChefDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "ChefKestrelDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.51,
+      "atlases": {
+        "Albedo": "ChefKestrelDeath_Albedo.png",
+        "Height": "ChefKestrelDeath_Height.png",
+        "Normal": "ChefKestrelDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "ChefMastiffDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.51,
+      "atlases": {
+        "Albedo": "ChefMastiffDeath_Albedo.png",
+        "Height": "ChefMastiffDeath_Height.png",
+        "Normal": "ChefMastiffDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "CommuterDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.47,
+      "atlases": {
+        "Albedo": "CommuterDeath_Albedo.png",
+        "Height": "CommuterDeath_Height.png",
+        "Normal": "CommuterDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "CommuterKestrelDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.47,
+      "atlases": {
+        "Albedo": "CommuterKestrelDeath_Albedo.png",
+        "Height": "CommuterKestrelDeath_Height.png",
+        "Normal": "CommuterKestrelDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "CommuterMastiffDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.47,
+      "atlases": {
+        "Albedo": "CommuterMastiffDeath_Albedo.png",
+        "Height": "CommuterMastiffDeath_Height.png",
+        "Normal": "CommuterMastiffDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "MedicDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.53,
+      "atlases": {
+        "Albedo": "MedicDeath_Albedo.png",
+        "Height": "MedicDeath_Height.png",
+        "Normal": "MedicDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "MedicKestrelDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.53,
+      "atlases": {
+        "Albedo": "MedicKestrelDeath_Albedo.png",
+        "Height": "MedicKestrelDeath_Height.png",
+        "Normal": "MedicKestrelDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "MedicMastiffDeath": {
+      "forward": "north",
+      "sizeMultiplier": 2.53,
+      "atlases": {
+        "Albedo": "MedicMastiffDeath_Albedo.png",
+        "Height": "MedicMastiffDeath_Height.png",
+        "Normal": "MedicMastiffDeath_Normal.png"
+      },
+      "clips": {
+        "Death": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "RobotHoundDestruction": {
+      "forward": "north",
+      "sizeMultiplier": 1.08,
+      "atlases": {
+        "Albedo": "RobotHoundDestruction_Albedo.png",
+        "Height": "RobotHoundDestruction_Height.png",
+        "Normal": "RobotHoundDestruction_Normal.png"
+      },
+      "clips": {
+        "Destruction": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    },
+    "DeliveryDroneDestruction": {
+      "forward": "north",
+      "sizeMultiplier": 1.15,
+      "atlases": {
+        "Albedo": "DeliveryDroneDestruction_Albedo.png",
+        "Height": "DeliveryDroneDestruction_Height.png",
+        "Normal": "DeliveryDroneDestruction_Normal.png"
+      },
+      "clips": {
+        "Destruction": {
+          "start": 0,
+          "count": 24,
+          "fps": 24,
+          "loop": false
+        }
+      }
+    }
+  }
+}

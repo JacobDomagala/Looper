@@ -1,0 +1,12 @@
+{
+  "version": 1, "columns": 6, "rows": 6, "cell": [512,512], "pivot":[0.5,0.5],
+  "origin": "top-left", "order": "row-major",
+  "maps":{"Albedo":"sRGB RGBA8 straight alpha","Height":"linear R16 white high","Normal":"linear RGB8 tangent +Y"},
+  "characters": {
+    "DistrictFountain": {
+      "sizeMultiplier": 1.0,
+      "atlases":{"Albedo":"DistrictFountain_Albedo.png","Height":"DistrictFountain_Height.png","Normal":"DistrictFountain_Normal.png"},
+      "clips":{"Flow":{"start":0,"count":36,"fps":18,"loop":true}}
+    }
+  }
+}

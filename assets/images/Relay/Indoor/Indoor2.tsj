@@ -1,0 +1,2634 @@
+{
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "type": "tileset",
+  "name": "Relay Indoor 3",
+  "columns": 8,
+  "tilewidth": 512,
+  "tileheight": 512,
+  "tilecount": 32,
+  "image": "Indoor2_Albedo.png",
+  "imagewidth": 4096,
+  "imageheight": 2048,
+  "margin": 0,
+  "spacing": 0,
+  "objectalignment": "bottomleft",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Freight_Closed_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 128,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Closed",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 64,
+            "y": 204,
+            "width": 384,
+            "height": 104,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 1,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Freight_Closed_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 129,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Closed",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 64,
+            "width": 104,
+            "height": 384,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 2,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Freight_Half_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 130,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Half",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 192,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 64,
+            "y": 204,
+            "width": 96,
+            "height": 104,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 352,
+            "y": 204,
+            "width": 96,
+            "height": 104,
+            "id": 6,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 3,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Freight_Half_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 131,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Half",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 192,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 64,
+            "width": 104,
+            "height": 96,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 352,
+            "width": 104,
+            "height": 96,
+            "id": 6,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 4,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Freight_Open_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 132,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Open",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 384,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 5,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Freight_Open_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 133,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Open",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 384,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 6,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Lift_Closed_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 134,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Closed",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 64,
+            "y": 204,
+            "width": 384,
+            "height": 104,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 7,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Lift_Closed_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 135,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Closed",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 64,
+            "width": 104,
+            "height": 384,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 8,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Lift_Half_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 136,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Half",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 192,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 64,
+            "y": 204,
+            "width": 96,
+            "height": 104,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 352,
+            "y": 204,
+            "width": 96,
+            "height": 104,
+            "id": 6,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 9,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Lift_Half_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 137,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Half",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 192,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 64,
+            "width": 104,
+            "height": 96,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 352,
+            "width": 104,
+            "height": 96,
+            "id": 6,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 10,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Lift_Open_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 138,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Open",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 384,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 11,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Lift_Open_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 139,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Open",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 384,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 12,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Security_Closed_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 140,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Closed",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 64,
+            "y": 204,
+            "width": 384,
+            "height": 104,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 13,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Security_Closed_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 141,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Closed",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 64,
+            "width": 104,
+            "height": 384,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 14,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Security_Half_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 142,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Half",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 192,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 64,
+            "y": 204,
+            "width": 96,
+            "height": 104,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 352,
+            "y": 204,
+            "width": 96,
+            "height": 104,
+            "id": 6,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 15,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Security_Half_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 143,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Half",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 192,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 64,
+            "width": 104,
+            "height": 96,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 352,
+            "width": 104,
+            "height": 96,
+            "id": 6,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 16,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Security_Open_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 144,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Open",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 384,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 17,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Security_Open_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 145,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Open",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 384,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 18,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Shutter_Closed_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 146,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Closed",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 64,
+            "y": 204,
+            "width": 384,
+            "height": 104,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 19,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Shutter_Closed_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 147,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Closed",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 0,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 64,
+            "width": 104,
+            "height": 384,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 20,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Shutter_Half_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 148,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Half",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 192,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 64,
+            "y": 204,
+            "width": 96,
+            "height": 104,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 352,
+            "y": 204,
+            "width": 96,
+            "height": 104,
+            "id": 6,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 21,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Shutter_Half_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 149,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Half",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 192,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 64,
+            "width": 104,
+            "height": 96,
+            "id": 5,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 204,
+            "y": 352,
+            "width": 104,
+            "height": 96,
+            "id": 6,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 22,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Shutter_Open_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 150,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 10,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Open",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 384,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 0,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 16,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 448,
+            "y": 176,
+            "width": 48,
+            "height": 160,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 496,
+            "y": 184,
+            "width": 16,
+            "height": 144,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 23,
+      "type": "Door",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Door_Shutter_Open_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 151,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": true,
+          "type": "bool"
+        },
+        {
+          "name": "mask",
+          "value": 5,
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "value": "Open",
+          "type": "string"
+        },
+        {
+          "name": "clearance",
+          "value": 384,
+          "type": "int"
+        }
+      ],
+      "objectgroup": {
+        "type": "objectgroup",
+        "name": "",
+        "objects": [
+          {
+            "x": 184,
+            "y": 0,
+            "width": 144,
+            "height": 16,
+            "id": 1,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 16,
+            "width": 160,
+            "height": 48,
+            "id": 2,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 176,
+            "y": 448,
+            "width": 160,
+            "height": 48,
+            "id": 3,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          },
+          {
+            "x": 184,
+            "y": 496,
+            "width": 144,
+            "height": 16,
+            "id": 4,
+            "visible": true,
+            "rotation": 0,
+            "name": "",
+            "type": "solid"
+          }
+        ],
+        "opacity": 1,
+        "visible": true,
+        "x": 0,
+        "y": 0,
+        "draworder": "index"
+      }
+    },
+    {
+      "id": 24,
+      "type": "Threshold",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Threshold_Hazard_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 152,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "Threshold",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Threshold_Hazard_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 153,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "Threshold",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Threshold_Brass_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 154,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "Threshold",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Threshold_Brass_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 155,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "Threshold",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Threshold_Rail_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 156,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "Threshold",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Threshold_Rail_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 157,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "Threshold",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Threshold_Sill_EW",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 158,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "Threshold",
+      "properties": [
+        {
+          "name": "sprite",
+          "value": "Threshold_Sill_NS",
+          "type": "string"
+        },
+        {
+          "name": "relayId",
+          "value": 159,
+          "type": "int"
+        },
+        {
+          "name": "blocking",
+          "value": false,
+          "type": "bool"
+        }
+      ]
+    }
+  ]
+}
