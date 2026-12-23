@@ -26,6 +26,7 @@ constexpr WeaponSpec UNARMED_SPEC = {
    .muzzleLightColor = {1.0f, 0.72f, 0.28f},
    .muzzleLightStrength = 0.0f,
    .muzzleLightRadius = 0.0f,
+   .pickupDrawSize = 0.0f,
 };
 
 // Kestrel: semi-auto sidearm matching Relay/Animation/Armed/*Kestrel* (Shoot 24fps/6f = 0.25s,
@@ -48,6 +49,7 @@ constexpr WeaponSpec KESTREL_SPEC = {
    .muzzleLightColor = {1.0f, 0.74f, 0.30f},
    .muzzleLightStrength = 4.5f,
    .muzzleLightRadius = 280.0f,
+   .pickupDrawSize = 58.0f,
 };
 
 // Mastiff: automatic rifle matching Relay/Animation/Armed/*Mastiff* (Shoot 24fps/6f = 0.25s,
@@ -70,6 +72,7 @@ constexpr WeaponSpec MASTIFF_SPEC = {
    .muzzleLightColor = {1.0f, 0.65f, 0.22f},
    .muzzleLightStrength = 6.0f,
    .muzzleLightRadius = 380.0f,
+   .pickupDrawSize = 152.0f,
 };
 
 std::string
@@ -97,6 +100,18 @@ GetWeaponSpec(WeaponType type)
       default:
          return UNARMED_SPEC;
    }
+}
+
+float
+ComputePickupDrawSize(WeaponType type, float characterBaseSize)
+{
+   const float baseSize = GetWeaponSpec(type).pickupDrawSize;
+   if (baseSize <= 0.0f)
+   {
+      return 0.0f;
+   }
+   const float safeCharSize = std::max(characterBaseSize, 16.0f);
+   return baseSize * (safeCharSize / 120.0f);
 }
 
 std::string

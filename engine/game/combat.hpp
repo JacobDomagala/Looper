@@ -49,7 +49,9 @@ enum class CombatEventType : uint8_t
    WEAPON_SWITCHED,
    HIT_ACTOR,
    HIT_WALL,
-   ACTOR_DIED
+   ACTOR_DIED,
+   WEAPON_DROPPED,
+   WEAPON_PICKED_UP
 };
 
 struct CombatEvent
@@ -85,6 +87,7 @@ class CombatSystem
    static constexpr size_t MAX_MUZZLE_LIGHTS = 16U;
    static constexpr size_t MAX_IMPACT_EFFECTS = 32U;
    static constexpr size_t MAX_BLOOD_POOLS = 24U;
+   static constexpr size_t MAX_DROPPED_WEAPONS = 24U;
 
    void
    Initialize(bool createSprites);
@@ -127,6 +130,17 @@ class CombatSystem
    SpawnBloodPool(const glm::vec2& position, bool mechanical = false);
 
    void
+   SpawnDroppedWeapon(const Level& level, const glm::vec2& origin,
+                      const glm::vec2& impulseDirection, WeaponType weaponType,
+                      float characterBaseSize = 120.0f);
+
+   [[nodiscard]] WeaponType
+   FindNearbyDroppedWeapon(const glm::vec2& position, float pickupRadius) const;
+
+   bool
+   TryPickupDroppedWeapon(const glm::vec2& position, float pickupRadius, WeaponType& outWeaponType);
+
+   void
    Update(Level& level, time::milliseconds deltaTime, bool isReverse);
 
    void
@@ -143,6 +157,9 @@ class CombatSystem
 
    [[nodiscard]] size_t
    GetActiveBloodPoolCount() const;
+
+   [[nodiscard]] size_t
+   GetActiveDroppedWeaponCount() const;
 
  private:
    enum class ImpactKind : uint8_t
@@ -233,6 +250,27 @@ class CombatSystem
       bool spriteVisible = false;
    };
 
+   struct DroppedWeaponState
+   {
+      bool active = false;
+      WeaponType weaponType = WeaponType::NONE;
+      glm::vec2 startPosition = {};
+      glm::vec2 targetPosition = {};
+      glm::vec2 position = {};
+      float elapsed = 0.0f;
+      float tossDuration = 0.26f;
+      float drawSize = 58.0f;
+   };
+
+   struct DroppedWeaponSlot
+   {
+      DroppedWeaponState current = {};
+      StateList< DroppedWeaponState > history = {};
+      renderer::Sprite sprite = {};
+      WeaponType loadedWeaponType = WeaponType::NONE;
+      bool spriteVisible = false;
+   };
+
    struct SegmentHitResult
    {
       bool hitWall = false;
@@ -264,23 +302,30 @@ class CombatSystem
    void
    SyncBloodPoolVisual(BloodPoolSlot& slot) const;
 
+   void
+   SyncDroppedWeaponVisual(DroppedWeaponSlot& slot) const;
+
    bool initialized_ = false;
    bool hasSprites_ = false;
    uint32_t nextProjectileCursor_ = 0U;
    uint32_t nextMuzzleLightCursor_ = 0U;
    uint32_t nextImpactCursor_ = 0U;
    uint32_t nextBloodPoolCursor_ = 0U;
+   uint32_t nextDroppedWeaponCursor_ = 0U;
    uint32_t bloodVariantCounter_ = 0U;
 
    const SpriteAnimationSet* bloodBurstSet_ = nullptr;
    const SpriteAnimationSet* bloodFanSet_ = nullptr;
    const SpriteAnimationSet* bloodSpraySet_ = nullptr;
    const SpriteAnimationSet* bloodPoolSet_ = nullptr;
+   const SpriteAnimationSet* kestrelPickupSet_ = nullptr;
+   const SpriteAnimationSet* mastiffPickupSet_ = nullptr;
 
    std::vector< ProjectileSlot > projectiles_;
    std::vector< MuzzleLightSlot > muzzleLights_;
    std::vector< ImpactEffectSlot > impactEffects_;
    std::vector< BloodPoolSlot > bloodPools_;
+   std::vector< DroppedWeaponSlot > droppedWeapons_;
 
    std::vector< EventListener > listeners_;
    std::vector< CombatEvent > frameEvents_;

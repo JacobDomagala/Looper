@@ -265,6 +265,18 @@ Player::TriggerInteract()
       return;
    }
 
+   if (appHandle_ != nullptr && appHandle_->IsGame() && appHandle_->HasLevel())
+   {
+      WeaponType picked = WeaponType::NONE;
+      if (appHandle_->GetLevel().GetCombatSystem().TryPickupDroppedWeapon(sprite_.GetPosition(),
+                                                                          72.0f, picked))
+      {
+         (void)RefillWeaponAmmo(picked);
+         const int32_t slotIdx = (picked == WeaponType::MASTIFF) ? 1 : 0;
+         ChangeWeapon(slotIdx);
+      }
+   }
+
    if (currentWeapon_ != nullptr && currentWeapon_->IsReloading())
    {
       return;
@@ -274,6 +286,24 @@ Player::TriggerInteract()
    {
       currentState_.actionClipActive_ = true;
    }
+}
+
+bool
+Player::RefillWeaponAmmo(WeaponType weaponType)
+{
+   for (auto& weapon : weapons_)
+   {
+      if (weapon && weapon->GetType() == weaponType)
+      {
+         if (weapon->GetAmmoInMag() >= weapon->GetMagazineSize() && !weapon->IsReloading())
+         {
+            return false;
+         }
+         weapon->Reset();
+         return true;
+      }
+   }
+   return false;
 }
 
 SpriteCollisionShape
@@ -345,6 +375,25 @@ Player::UpdateInternal(bool isReverse)
 
       if (IsAlive())
       {
+         // Auto-collect nearby dropped weapon if the matching weapon magazine needs ammo.
+         auto& combat = gameHandle->GetLevel().GetCombatSystem();
+         const auto nearbyWeapon = combat.FindNearbyDroppedWeapon(sprite_.GetPosition(), 52.0f);
+         if (nearbyWeapon != WeaponType::NONE)
+         {
+            const bool needsAmmo = std::ranges::any_of(weapons_, [nearbyWeapon](const auto& w) {
+               return w && w->GetType() == nearbyWeapon
+                      && (w->GetAmmoInMag() < w->GetMagazineSize() || w->IsReloading());
+            });
+            if (needsAmmo)
+            {
+               WeaponType picked = WeaponType::NONE;
+               if (combat.TryPickupDroppedWeapon(sprite_.GetPosition(), 52.0f, picked))
+               {
+                  (void)RefillWeaponAmmo(picked);
+               }
+            }
+         }
+
          if (currentWeapon_ != nullptr && currentWeapon_->Update(dtSeconds))
          {
             gameHandle->GetLevel().GetCombatSystem().EmitEvent({

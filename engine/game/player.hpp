@@ -85,6 +85,9 @@ class Player : public GameObject
    bool
    Reload();
 
+   bool
+   RefillWeaponAmmo(WeaponType weaponType);
+
    void
    Hit(int32_t dmg) override;
 

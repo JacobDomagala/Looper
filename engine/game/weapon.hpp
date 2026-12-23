@@ -58,6 +58,7 @@ struct WeaponSpec
    glm::vec3 muzzleLightColor = {1.0f, 0.72f, 0.28f};
    float muzzleLightStrength = 4.0f;
    float muzzleLightRadius = 280.0f;
+   float pickupDrawSize = 58.0f;
 };
 
 struct WeaponState
@@ -71,6 +72,9 @@ struct WeaponState
 
 [[nodiscard]] const WeaponSpec&
 GetWeaponSpec(WeaponType type);
+
+[[nodiscard]] float
+ComputePickupDrawSize(WeaponType type, float characterBaseSize = 120.0f);
 
 [[nodiscard]] std::string
 WeaponTypeToName(WeaponType type);

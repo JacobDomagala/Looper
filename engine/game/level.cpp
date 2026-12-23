@@ -206,6 +206,19 @@ PreloadLevelTextures(const nlohmann::json& json, bool preloadCombatAssets)
          CollectAnimationSetTextures(
             SpriteAnimationLibrary::GetAnimationSet(BLOOD_ANIMATION_SHEET, bloodName), requests);
       }
+      for (const auto* pickupName : {"Kestrel", "Mastiff"})
+      {
+         CollectAnimationSetTextures(
+            SpriteAnimationLibrary::GetAnimationSet(PICKUP_ANIMATION_SHEET, pickupName), requests);
+      }
+      for (const auto* iconTex :
+           {"Relay/Albedo/Kestrel_Albedo.png", "Relay/Albedo/Mastiff_Albedo.png"})
+      {
+         if (std::filesystem::exists(IMAGES_DIR / iconTex))
+         {
+            requests.push_back({.type = renderer::TextureType::DIFFUSE_MAP, .name = iconTex});
+         }
+      }
    }
 
    renderer::TextureLibrary::PreloadTextures(requests);

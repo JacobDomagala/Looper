@@ -245,6 +245,9 @@ Enemy::DealWithPlayer(float dtSeconds)
                if (wasAlive && !player.IsAlive())
                {
                   combat.SpawnBloodPool(playerPosition, mechanical);
+                  combat.SpawnDroppedWeapon(gameHandle->GetLevel(), playerPosition, dir,
+                                            player.GetCurrentWeaponType(),
+                                            static_cast< float >(player.GetSize().x));
                   combat.EmitEvent({
                      .type = CombatEventType::ACTOR_DIED,
                      .position = playerPosition,

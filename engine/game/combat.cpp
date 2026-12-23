@@ -22,6 +22,10 @@ constexpr float MUZZLE_FLASH_DURATION_S = 0.065f;
 constexpr float WALL_SPARK_DURATION_S = 0.085f;
 constexpr float DEFAULT_BLOOD_IMPACT_FPS = 48.0f;
 constexpr float DEFAULT_BLOOD_POOL_FPS = 8.0f;
+constexpr float DEFAULT_PICKUP_SPIN_FPS = 24.0f;
+constexpr float DROPPED_WEAPON_TOSS_DURATION_S = 0.26f;
+constexpr float DROPPED_WEAPON_TOSS_DISTANCE = 56.0f;
+constexpr float DROPPED_WEAPON_WALL_MARGIN = 18.0f;
 
 float
 ComputeActorHitRadius(const glm::ivec2& size)
@@ -147,17 +151,21 @@ CombatSystem::Initialize(bool createSprites)
    nextMuzzleLightCursor_ = 0U;
    nextImpactCursor_ = 0U;
    nextBloodPoolCursor_ = 0U;
+   nextDroppedWeaponCursor_ = 0U;
    bloodVariantCounter_ = 0U;
 
    bloodBurstSet_ = SpriteAnimationLibrary::GetAnimationSet(BLOOD_ANIMATION_SHEET, "BloodBurst");
    bloodFanSet_ = SpriteAnimationLibrary::GetAnimationSet(BLOOD_ANIMATION_SHEET, "BloodFan");
    bloodSpraySet_ = SpriteAnimationLibrary::GetAnimationSet(BLOOD_ANIMATION_SHEET, "BloodSpray");
    bloodPoolSet_ = SpriteAnimationLibrary::GetAnimationSet(BLOOD_ANIMATION_SHEET, "BloodPool");
+   kestrelPickupSet_ = SpriteAnimationLibrary::GetAnimationSet(PICKUP_ANIMATION_SHEET, "Kestrel");
+   mastiffPickupSet_ = SpriteAnimationLibrary::GetAnimationSet(PICKUP_ANIMATION_SHEET, "Mastiff");
 
    projectiles_.resize(MAX_PROJECTILES);
    muzzleLights_.resize(MAX_MUZZLE_LIGHTS);
    impactEffects_.resize(MAX_IMPACT_EFFECTS);
    bloodPools_.resize(MAX_BLOOD_POOLS);
+   droppedWeapons_.resize(MAX_DROPPED_WEAPONS);
 
    if (!hasSprites_)
    {
@@ -239,6 +247,31 @@ CombatSystem::Initialize(bool createSprites)
       HideAndExtinguishSprite(slot.sprite);
       slot.spriteVisible = false;
    }
+
+   for (auto& slot : droppedWeapons_)
+   {
+      slot.sprite.SetLightingMaterial({
+         .emissionColor = glm::vec3(1.0f),
+         .emissionStrength = 0.0f,
+         .opacity = 0.0f,
+         .receivesLight = true,
+      });
+      const std::string textureName =
+         (kestrelPickupSet_ != nullptr && !kestrelPickupSet_->albedoTexture.empty())
+            ? kestrelPickupSet_->albedoTexture
+            : std::string("white.png");
+      slot.sprite.SetSpriteTextured(glm::vec2(0.0f, 0.0f),
+                                    glm::vec2(POOL_BASE_SPRITE_SIZE, POOL_BASE_SPRITE_SIZE),
+                                    textureName,
+                                    static_cast< uint32_t >(FALLEN_ACTOR_RENDER_LAYER));
+      if (kestrelPickupSet_ != nullptr)
+      {
+         ApplyOptionalMapsToSprite(slot.sprite, *kestrelPickupSet_);
+         slot.loadedWeaponType = WeaponType::KESTREL;
+      }
+      HideAndExtinguishSprite(slot.sprite);
+      slot.spriteVisible = false;
+   }
 }
 
 void
@@ -248,6 +281,7 @@ CombatSystem::Shutdown()
    muzzleLights_.clear();
    impactEffects_.clear();
    bloodPools_.clear();
+   droppedWeapons_.clear();
    frameEvents_.clear();
    initialized_ = false;
    hasSprites_ = false;
@@ -448,6 +482,152 @@ CombatSystem::SpawnBloodPool(const glm::vec2& position, bool mechanical)
    SyncBloodPoolVisual(*chosen);
 }
 
+void
+CombatSystem::SpawnDroppedWeapon(const Level& level, const glm::vec2& origin,
+                                 const glm::vec2& impulseDirection, WeaponType weaponType,
+                                 float characterBaseSize)
+{
+   if (!initialized_ || droppedWeapons_.empty() || weaponType == WeaponType::NONE)
+   {
+      return;
+   }
+
+   auto* chosen = &droppedWeapons_.at(nextDroppedWeaponCursor_ % droppedWeapons_.size());
+   for (size_t i = 0; i < droppedWeapons_.size(); ++i)
+   {
+      auto& candidate =
+         droppedWeapons_.at((nextDroppedWeaponCursor_ + i) % droppedWeapons_.size());
+      if (!candidate.current.active)
+      {
+         chosen = &candidate;
+         nextDroppedWeaponCursor_ =
+            static_cast< uint32_t >((nextDroppedWeaponCursor_ + i + 1U) % droppedWeapons_.size());
+         break;
+      }
+   }
+
+   // Toss the dropped weapon slightly to the side of the falling body so it lands visibly nearby.
+   const float sideSign = (bloodVariantCounter_++ % 2U == 0U) ? 1.0f : -1.0f;
+   const glm::vec2 baseDir = glm::length(impulseDirection) > 1e-4f
+                                ? glm::normalize(impulseDirection)
+                                : glm::vec2{1.0f, 0.0f};
+   const glm::vec2 tossDir = ApplySpreadToDirection(baseDir, sideSign * 0.45f);
+   glm::vec2 targetPos = origin + (tossDir * DROPPED_WEAPON_TOSS_DISTANCE);
+
+   glm::vec2 wallHitPos = {};
+   float wallT = 1.0f;
+   if (level.RaycastSolid(origin, targetPos, wallHitPos, wallT))
+   {
+      const float clearDist =
+         std::max(0.0f, glm::length(wallHitPos - origin) - DROPPED_WEAPON_WALL_MARGIN);
+      targetPos = origin + (tossDir * clearDist);
+   }
+
+   chosen->current = {
+      .active = true,
+      .weaponType = weaponType,
+      .startPosition = origin,
+      .targetPosition = targetPos,
+      .position = origin,
+      .elapsed = 0.0f,
+      .tossDuration = DROPPED_WEAPON_TOSS_DURATION_S,
+      .drawSize = ComputePickupDrawSize(weaponType, characterBaseSize),
+   };
+   SyncDroppedWeaponVisual(*chosen);
+
+   EmitEvent({
+      .type = CombatEventType::WEAPON_DROPPED,
+      .position = origin,
+      .direction = tossDir,
+      .weaponType = weaponType,
+      .sourceId = Object::INVALID_ID,
+      .targetId = Object::INVALID_ID,
+      .damage = 0,
+   });
+}
+
+WeaponType
+CombatSystem::FindNearbyDroppedWeapon(const glm::vec2& position, float pickupRadius) const
+{
+   if (!initialized_ || pickupRadius <= 0.0f)
+   {
+      return WeaponType::NONE;
+   }
+
+   const float radiusSq = pickupRadius * pickupRadius;
+   float bestDistSq = radiusSq;
+   WeaponType bestWeapon = WeaponType::NONE;
+
+   for (const auto& slot : droppedWeapons_)
+   {
+      if (!slot.current.active || slot.current.elapsed < (slot.current.tossDuration * 0.5f))
+      {
+         continue;
+      }
+
+      const glm::vec2 delta = slot.current.position - position;
+      const float distSq = glm::dot(delta, delta);
+      if (distSq <= bestDistSq)
+      {
+         bestDistSq = distSq;
+         bestWeapon = slot.current.weaponType;
+      }
+   }
+
+   return bestWeapon;
+}
+
+bool
+CombatSystem::TryPickupDroppedWeapon(const glm::vec2& position, float pickupRadius,
+                                     WeaponType& outWeaponType)
+{
+   if (!initialized_ || pickupRadius <= 0.0f)
+   {
+      return false;
+   }
+
+   const float radiusSq = pickupRadius * pickupRadius;
+   float bestDistSq = radiusSq;
+   DroppedWeaponSlot* bestSlot = nullptr;
+
+   for (auto& slot : droppedWeapons_)
+   {
+      if (!slot.current.active || slot.current.elapsed < (slot.current.tossDuration * 0.5f))
+      {
+         continue;
+      }
+
+      const glm::vec2 delta = slot.current.position - position;
+      const float distSq = glm::dot(delta, delta);
+      if (distSq <= bestDistSq)
+      {
+         bestDistSq = distSq;
+         bestSlot = &slot;
+      }
+   }
+
+   if (bestSlot == nullptr)
+   {
+      return false;
+   }
+
+   outWeaponType = bestSlot->current.weaponType;
+   const glm::vec2 pickupPos = bestSlot->current.position;
+   bestSlot->current.active = false;
+   SyncDroppedWeaponVisual(*bestSlot);
+
+   EmitEvent({
+      .type = CombatEventType::WEAPON_PICKED_UP,
+      .position = pickupPos,
+      .direction = {1.0f, 0.0f},
+      .weaponType = outWeaponType,
+      .sourceId = Object::INVALID_ID,
+      .targetId = Object::INVALID_ID,
+      .damage = 0,
+   });
+   return true;
+}
+
 CombatSystem::SegmentHitResult
 CombatSystem::SweepProjectileSegment(const Level& level, const glm::vec2& start,
                                      const glm::vec2& end, ObjectType ownerType) const
@@ -536,6 +716,9 @@ CombatSystem::ResolveSegmentHit(Level& level, const SegmentHitResult& hit, const
          if (wasAlive && !player.IsAlive())
          {
             SpawnBloodPool(player.GetCenteredPosition(), mechanical);
+            SpawnDroppedWeapon(level, player.GetCenteredPosition(), direction,
+                               player.GetCurrentWeaponType(),
+                               static_cast< float >(player.GetSize().x));
             EmitEvent({
                .type = CombatEventType::ACTOR_DIED,
                .position = player.GetCenteredPosition(),
@@ -572,6 +755,8 @@ CombatSystem::ResolveSegmentHit(Level& level, const SegmentHitResult& hit, const
          if (wasAlive && !enemy.IsAlive())
          {
             SpawnBloodPool(enemy.GetCenteredPosition(), mechanical);
+            SpawnDroppedWeapon(level, enemy.GetCenteredPosition(), direction,
+                               enemy.GetWeaponType(), static_cast< float >(enemy.GetSize().x));
             EmitEvent({
                .type = CombatEventType::ACTOR_DIED,
                .position = enemy.GetCenteredPosition(),
@@ -708,6 +893,14 @@ CombatSystem::Update(Level& level, time::milliseconds deltaTime, bool isReverse)
             SyncBloodPoolVisual(slot);
          }
       }
+      for (auto& slot : droppedWeapons_)
+      {
+         if (slot.history.GetNumFrames() > 0)
+         {
+            slot.current = slot.history.GetLastState();
+            SyncDroppedWeaponVisual(slot);
+         }
+      }
       return;
    }
 
@@ -797,6 +990,28 @@ CombatSystem::Update(Level& level, time::milliseconds deltaTime, bool isReverse)
       slot.current.elapsed += dtSeconds;
       SyncBloodPoolVisual(slot);
    }
+
+   for (auto& slot : droppedWeapons_)
+   {
+      slot.history.PushState(slot.current);
+      if (!slot.current.active)
+      {
+         continue;
+      }
+
+      slot.current.elapsed += dtSeconds;
+      if (slot.current.tossDuration > 1e-4f && slot.current.elapsed < slot.current.tossDuration)
+      {
+         const float rawT = std::clamp(slot.current.elapsed / slot.current.tossDuration, 0.0f, 1.0f);
+         const float easedT = 1.0f - ((1.0f - rawT) * (1.0f - rawT));
+         slot.current.position = glm::mix(slot.current.startPosition, slot.current.targetPosition, easedT);
+      }
+      else
+      {
+         slot.current.position = slot.current.targetPosition;
+      }
+      SyncDroppedWeaponVisual(slot);
+   }
 }
 
 void
@@ -808,6 +1023,10 @@ CombatSystem::Render()
    }
 
    for (auto& slot : bloodPools_)
+   {
+      slot.sprite.Render();
+   }
+   for (auto& slot : droppedWeapons_)
    {
       slot.sprite.Render();
    }
@@ -851,6 +1070,13 @@ CombatSystem::GetActiveBloodPoolCount() const
 {
    return static_cast< size_t >(std::ranges::count_if(
       bloodPools_, [](const BloodPoolSlot& slot) { return slot.current.active; }));
+}
+
+size_t
+CombatSystem::GetActiveDroppedWeaponCount() const
+{
+   return static_cast< size_t >(std::ranges::count_if(
+      droppedWeapons_, [](const DroppedWeaponSlot& slot) { return slot.current.active; }));
 }
 
 void
@@ -1070,6 +1296,69 @@ CombatSystem::SyncBloodPoolVisual(BloodPoolSlot& slot) const
    slot.sprite.SetSheetFrame({
       .columns = bloodPoolSet_->columns,
       .rows = bloodPoolSet_->rows,
+      .frameIndex = clip.startFrame + frameOffset,
+   });
+   slot.spriteVisible = true;
+}
+
+void
+CombatSystem::SyncDroppedWeaponVisual(DroppedWeaponSlot& slot) const
+{
+   if (!hasSprites_)
+   {
+      return;
+   }
+
+   if (!slot.current.active)
+   {
+      if (slot.spriteVisible)
+      {
+         HideAndExtinguishSprite(slot.sprite);
+         slot.spriteVisible = false;
+      }
+      return;
+   }
+
+   const SpriteAnimationSet* set = (slot.current.weaponType == WeaponType::MASTIFF)
+                                      ? mastiffPickupSet_
+                                      : kestrelPickupSet_;
+   if (set == nullptr || set->clips.empty())
+   {
+      return;
+   }
+
+   if (slot.loadedWeaponType != slot.current.weaponType)
+   {
+      ApplyOptionalMapsToSprite(slot.sprite, *set);
+      slot.loadedWeaponType = slot.current.weaponType;
+   }
+
+   const auto& clip = set->clips.front();
+   const float fps = clip.fps > 0.0f ? clip.fps : DEFAULT_PICKUP_SPIN_FPS;
+   const uint32_t frameCount = std::max(clip.frameCount, 1U);
+   const uint32_t frameOffset =
+      static_cast< uint32_t >(std::floor(std::max(0.0f, slot.current.elapsed) * fps)) % frameCount;
+
+   const float drawSize = std::max(slot.current.drawSize, 16.0f);
+   const glm::vec3 accentGlow = (slot.current.weaponType == WeaponType::MASTIFF)
+                                   ? glm::vec3(1.0f, 0.42f, 0.25f)
+                                   : glm::vec3(0.30f, 0.90f, 0.95f);
+
+   slot.sprite.SetInitialPosition(slot.current.position);
+   slot.sprite.Rotate(0.0f);
+   slot.sprite.SetModifiers({
+      .scale = {drawSize / POOL_BASE_SPRITE_SIZE, drawSize / POOL_BASE_SPRITE_SIZE},
+   });
+   slot.sprite.SetColor({1.0f, 1.0f, 1.0f, 1.0f});
+   slot.sprite.SetLightingMaterial({
+      .emissionColor = accentGlow,
+      .emissionStrength = 0.28f,
+      .opacity = 0.0f,
+      .receivesLight = true,
+   });
+   slot.sprite.SetSheetFrame({
+      .columns = set->columns,
+      .rows = set->rows,
       .frameIndex = clip.startFrame + frameOffset,
    });
    slot.spriteVisible = true;
