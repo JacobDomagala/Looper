@@ -75,6 +75,38 @@ ChooseHealthBarColor(float fraction)
    return {0.94f, 0.22f, 0.28f, 1.0f};
 }
 
+ImVec4
+ChooseRewindBarColor(bool rewinding, float rewindFraction)
+{
+   if (rewinding)
+   {
+      return {0.48f, 0.94f, 1.0f, 1.0f};
+   }
+   if (rewindFraction > 0.01f)
+   {
+      return {0.18f, 0.78f, 0.98f, 1.0f};
+   }
+   return {0.35f, 0.42f, 0.50f, 0.85f};
+}
+
+ImVec4
+ChooseAmmoColor(bool reloading, int32_t ammoInMag, float ammoFraction)
+{
+   if (reloading)
+   {
+      return {0.98f, 0.72f, 0.22f, 1.0f};
+   }
+   if (ammoInMag == 0)
+   {
+      return {0.95f, 0.28f, 0.30f, 1.0f};
+   }
+   if (ammoFraction <= 0.25f)
+   {
+      return {0.98f, 0.72f, 0.22f, 1.0f};
+   }
+   return {0.97f, 0.98f, 1.0f, 1.0f};
+}
+
 void
 DrawStyledBar(ImDrawList* drawList, const ImVec2& minPos, const ImVec2& maxPos, float fraction,
               const ImVec4& fillColor, const ImVec4& bgColor, const ImVec4& borderColor,
@@ -522,11 +554,7 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
       // Time Rewind resource bar.
       const float rewindFraction =
          ComputeRewindFraction(snapshot.rewindFrames, snapshot.maxRewindFrames);
-      const ImVec4 rewindColor =
-         snapshot.rewinding
-            ? ImVec4{0.48f, 0.94f, 1.0f, 1.0f}
-            : (rewindFraction > 0.01f ? ImVec4{0.18f, 0.78f, 0.98f, 1.0f}
-                                      : ImVec4{0.35f, 0.42f, 0.50f, 0.85f});
+      const ImVec4 rewindColor = ChooseRewindBarColor(snapshot.rewinding, rewindFraction);
 
       const float rewindLabelY = hpBarY + barHeight + (14.0f * scale);
       ImGui::SetCursorScreenPos({cardMin.x + pad, rewindLabelY});
@@ -598,12 +626,7 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
             ? static_cast< float >(snapshot.ammoInMag) / static_cast< float >(snapshot.magazineSize)
             : 0.0f;
       const ImVec4 ammoColor =
-         snapshot.reloading
-            ? ImVec4{0.98f, 0.72f, 0.22f, 1.0f}
-            : (snapshot.ammoInMag == 0
-                  ? ImVec4{0.95f, 0.28f, 0.30f, 1.0f}
-                  : (ammoFrac <= 0.25f ? ImVec4{0.98f, 0.72f, 0.22f, 1.0f}
-                                       : ImVec4{0.97f, 0.98f, 1.0f, 1.0f}));
+         ChooseAmmoColor(snapshot.reloading, snapshot.ammoInMag, ammoFrac);
 
       if (largeFont_ != nullptr)
       {
