@@ -13,6 +13,11 @@
 
 namespace looper {
 
+Game::~Game()
+{
+   hud_.Shutdown();
+}
+
 void
 Game::MainLoop()
 {
@@ -94,6 +99,7 @@ Game::MainLoop()
       }
    }
    InputManager::UnregisterFromInput(window_.GetWindowHandle(), this);
+   hud_.Shutdown();
 }
 
 
@@ -110,6 +116,11 @@ Game::Init(bool loadLevel)
    window_.MakeFocus();
 
    renderer::Initialize(window_.GetWindowHandle(), renderer::ApplicationType::GAME);
+
+   const auto fbScale = window_.GetFramebufferScale();
+   const float uiScale = ComputeUIScale(window_.GetSize(), window_.GetContentScale(), fbScale,
+                                        display.uiScale);
+   hud_.Init(uiScale, std::max(fbScale.x, fbScale.y));
 
    InputManager::Init(window_.GetWindowHandle());
    InputManager::RegisterForInput(window_.GetWindowHandle(), this);
@@ -371,6 +382,7 @@ Game::LoadLevel(const std::string& pathToLevel)
                   window_.GetSize(), renderer::Camera::originalLookAt,
                   renderer::Camera::originalUpVec, 5.0f, GetConfig().gameDisplay.viewHeight);
    camera_.SetLevelSize(currentLevel_->GetSize());
+   hud_.RefreshWeaponIcons();
 
    workQueue_.PushWorkUnit([this] { return windowInFocus_; },
                            [] { renderer::RecreateQuadPipeline(); });
@@ -549,11 +561,56 @@ Game::HandleReverseLogic()
    }
 }
 
+GameHudSnapshot
+Game::BuildHudSnapshot() const
+{
+   GameHudSnapshot snapshot;
+   const auto& sim = GetConfig().simulation;
+   const int32_t maxRewindFrames = std::max(sim.rewindFrames - 1, 1);
+   const float targetFps = std::max(sim.targetFps, 1.0f);
+
+   snapshot.rewindFrames = std::clamp(m_frameCount, 0, maxRewindFrames);
+   snapshot.maxRewindFrames = maxRewindFrames;
+   snapshot.rewindSeconds = static_cast< float >(snapshot.rewindFrames) / targetFps;
+   snapshot.maxRewindSeconds = static_cast< float >(maxRewindFrames) / targetFps;
+   snapshot.rewinding = m_reverse;
+
+   if (!currentLevel_)
+   {
+      return snapshot;
+   }
+
+   const auto& player = currentLevel_->GetPlayer();
+   snapshot.hp = player.GetHP();
+   snapshot.maxHp = player.GetMaxHP();
+   snapshot.alive = player.IsAlive();
+
+   if (const auto* weapon = player.GetCurrentWeapon(); weapon != nullptr)
+   {
+      snapshot.weaponType = weapon->GetType();
+      snapshot.weaponName = weapon->GetName();
+      snapshot.fireMode = weapon->GetFireMode();
+      snapshot.ammoInMag = weapon->GetAmmoInMag();
+      snapshot.magazineSize = weapon->GetMagazineSize();
+      snapshot.reloading = weapon->IsReloading();
+      snapshot.reloadRemaining = weapon->GetReloadRemaining();
+      snapshot.reloadDuration = weapon->GetReloadTime();
+   }
+
+   const auto& enemies = currentLevel_->GetEnemies();
+   snapshot.totalEnemies = static_cast< int32_t >(enemies.size());
+   snapshot.aliveEnemies = static_cast< int32_t >(
+      std::ranges::count_if(enemies, [](const Enemy& enemy) { return enemy.IsAlive(); }));
+
+   return snapshot;
+}
+
 void
 Game::PrepareRender()
 {
    RenderFirstPass();
    RenderSecondPass();
+   hud_.BuildFrame(window_.GetSize(), window_.GetFramebufferScale(), BuildHudSnapshot());
 }
 
 void
@@ -561,39 +618,43 @@ Game::Render(VkCommandBuffer cmdBuffer)
 {
    auto& renderData =
       renderer::Data::renderData_.at(renderer::GetCurrentlyBoundType());
-   const renderer::GpuProfiler::ScopedPass spritesPass(
-      &renderData.gpuProfiler, cmdBuffer, renderer::Data::currentFrame_, "Scene Sprites");
-
-   vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipeline);
-
-
-   auto offsets = std::to_array< const VkDeviceSize >({0});
-
-   vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipelineLayout, 0,
-                           1, &renderData.descriptorSets.at(renderer::Data::currentFrame_), 0,
-                           nullptr);
-
-   for (int32_t layer = renderer::NUM_LAYERS - 1; layer >= 0; --layer)
    {
-      const auto idx = static_cast< size_t >(layer);
+      const renderer::GpuProfiler::ScopedPass spritesPass(
+         &renderData.gpuProfiler, cmdBuffer, renderer::Data::currentFrame_, "Scene Sprites");
 
-      const auto& numObjects = renderData.numMeshes.at(idx);
-      if (numObjects == 0)
+      vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipeline);
+
+      auto offsets = std::to_array< const VkDeviceSize >({0});
+
+      vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipelineLayout,
+                              0, 1, &renderData.descriptorSets.at(renderer::Data::currentFrame_), 0,
+                              nullptr);
+
+      for (int32_t layer = renderer::NUM_LAYERS - 1; layer >= 0; --layer)
       {
-         continue;
+         const auto idx = static_cast< size_t >(layer);
+
+         const auto& numObjects = renderData.numMeshes.at(idx);
+         if (numObjects == 0)
+         {
+            continue;
+         }
+
+         vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &renderData.vertexBuffer.at(idx).buffer_,
+                                offsets.data());
+
+         vkCmdBindIndexBuffer(cmdBuffer, renderData.indexBuffer.at(idx).buffer_, 0,
+                              VK_INDEX_TYPE_UINT32);
+
+         vkCmdDrawIndexed(cmdBuffer, renderData.numMeshes.at(idx) * renderer::INDICES_PER_SPRITE, 1,
+                          0, 0, 0);
       }
+   }
 
-      vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &renderData.vertexBuffer.at(idx).buffer_,
-                             offsets.data());
-
-      vkCmdBindIndexBuffer(cmdBuffer, renderData.indexBuffer.at(idx).buffer_, 0,
-                           VK_INDEX_TYPE_UINT32);
-
-      // const auto numObjects =
-      // renderer::GetNumMeshes(renderer::ApplicationType::GAME); numObjects_ =
-      // numObjects.second - numObjects.first;
-      vkCmdDrawIndexed(cmdBuffer, renderData.numMeshes.at(idx) * renderer::INDICES_PER_SPRITE, 1, 0,
-                       0, 0);
+   {
+      const renderer::GpuProfiler::ScopedPass hudPass(&renderData.gpuProfiler, cmdBuffer,
+                                                      renderer::Data::currentFrame_, "Game HUD");
+      hud_.Render(cmdBuffer);
    }
 }
 

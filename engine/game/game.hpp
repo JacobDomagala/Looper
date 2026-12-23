@@ -1,6 +1,7 @@
 #pragma once
 
 #include "application.hpp"
+#include "game_hud.hpp"
 #include "input_manager.hpp"
 #include "level.hpp"
 #include "logger.hpp"
@@ -18,6 +19,8 @@ namespace looper {
 class Game : public Application
 {
  public:
+   ~Game() override;
+
    void
    MainLoop() override;
 
@@ -113,6 +116,9 @@ class Game : public Application
    void
    HandleReverseLogic();
 
+   [[nodiscard]] GameHudSnapshot
+   BuildHudSnapshot() const;
+
    void
    UpdateWindowTitle();
 
@@ -122,6 +128,7 @@ class Game : public Application
    bool m_initialized = false;
    bool leftMouseHeld_ = false;
    std::string lastWindowTitle_;
+   GameHUD hud_ = {};
 
    // all maps
    std::vector< std::string > m_levels = {};
