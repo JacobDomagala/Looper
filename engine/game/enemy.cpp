@@ -589,7 +589,8 @@ Enemy::UpdateInternal(bool isReverse)
    currentState_.movedThisFrame_ = false;
    DealWithPlayer(dtSeconds);
 
-   if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_ && HasAnimation())
+   if (!currentState_.combatStarted_ && currentState_.isAtInitialPos_ && HasAnimation()
+       && appHandle_ != nullptr)
    {
       const auto moveBy = Animate(appHandle_->GetDeltaTime());
       EnemyMove(moveBy);

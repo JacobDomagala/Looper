@@ -26,7 +26,7 @@ constexpr float DEFAULT_BLOOD_POOL_FPS = 8.0f;
 float
 ComputeActorHitRadius(const glm::ivec2& size)
 {
-   const float minDim = static_cast< float >(std::min(size.x, size.y));
+   const auto minDim = static_cast< float >(std::min(size.x, size.y));
    return std::max(minDim * ACTOR_HIT_RADIUS_FACTOR, MIN_ACTOR_HIT_RADIUS);
 }
 

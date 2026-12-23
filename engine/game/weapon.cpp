@@ -155,7 +155,8 @@ ResolveArmedAnimationCharacter(std::string_view baseCharacter, WeaponType weapon
       return {};
    }
 
-   const std::string candidate = cleanBase + std::string{spec.spriteSuffix};
+   std::string candidate = cleanBase;
+   candidate += spec.spriteSuffix;
    if (SpriteAnimationLibrary::GetAnimationSet(ARMED_ANIMATION_SHEET, candidate) != nullptr)
    {
       return candidate;
@@ -178,7 +179,9 @@ ResolveDeathAnimationCharacter(std::string_view baseCharacter, WeaponType weapon
       const auto& spec = GetWeaponSpec(weaponType);
       if (!spec.spriteSuffix.empty())
       {
-         const std::string armedDeath = cleanBase + std::string{spec.spriteSuffix} + "Death";
+         std::string armedDeath = cleanBase;
+         armedDeath += spec.spriteSuffix;
+         armedDeath += "Death";
          if (SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, armedDeath)
              != nullptr)
          {
@@ -187,13 +190,13 @@ ResolveDeathAnimationCharacter(std::string_view baseCharacter, WeaponType weapon
       }
    }
 
-   const std::string unarmedDeath = cleanBase + "Death";
+   std::string unarmedDeath = cleanBase + "Death";
    if (SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, unarmedDeath) != nullptr)
    {
       return unarmedDeath;
    }
 
-   const std::string destruction = cleanBase + "Destruction";
+   std::string destruction = cleanBase + "Destruction";
    if (SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, destruction) != nullptr)
    {
       return destruction;
@@ -211,13 +214,13 @@ ResolveFallenAnimationCharacter(std::string_view baseCharacter)
    }
 
    const auto cleanBase = StripWeaponOrStateSuffix(baseCharacter);
-   const std::string fallen = cleanBase + "Fallen";
+   std::string fallen = cleanBase + "Fallen";
    if (SpriteAnimationLibrary::GetAnimationSet(AFTERMATH_ANIMATION_SHEET, fallen) != nullptr)
    {
       return fallen;
    }
 
-   const std::string wreck = cleanBase + "Wreck";
+   std::string wreck = cleanBase + "Wreck";
    if (SpriteAnimationLibrary::GetAnimationSet(AFTERMATH_ANIMATION_SHEET, wreck) != nullptr)
    {
       return wreck;

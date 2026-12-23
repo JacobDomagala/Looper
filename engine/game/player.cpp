@@ -36,6 +36,8 @@ SamplePlayerSpread(float maxSpreadRadians)
 Player::Player(Application* game, const glm::vec3& position, const glm::ivec2& size,
                const std::string& sprite, const std::string& name)
    : GameObject(game, position, size, sprite, ObjectType::PLAYER),
+     weapons_{std::make_unique< Kestrel >(), std::make_unique< Mastiff >()},
+     currentWeapon_(weapons_.at(0).get()),
      spawnPosition_(position.x, position.y)
 {
    name_ = name;
@@ -44,11 +46,8 @@ Player::Player(Application* game, const glm::vec3& position, const glm::ivec2& s
    currentState_.currentHP_ = maxHP_;
    currentState_.currentWeaponIdx_ = 0;
 
-   weapons_.at(0) = std::make_unique< Kestrel >();
-   weapons_.at(1) = std::make_unique< Mastiff >();
    currentState_.weaponStates_.at(0) = weapons_.at(0)->GetState();
    currentState_.weaponStates_.at(1) = weapons_.at(1)->GetState();
-   currentWeapon_ = weapons_.at(0).get();
 }
 
 Player::Player(Application* game, const glm::vec2& position, const glm::ivec2& size,
