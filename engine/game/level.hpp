@@ -1,9 +1,10 @@
 #pragma once
 
 #include "collision.hpp"
+#include "combat.hpp"
+#include "enemy.hpp"
 #include "path_finder.hpp"
 #include "player.hpp"
-#include "enemy.hpp"
 
 #include <glm/glm.hpp>
 #include <optional>
@@ -187,6 +188,10 @@ class Level
    [[nodiscard]] bool
    CheckCollisionAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos) const;
 
+   [[nodiscard]] bool
+   RaycastSolid(const glm::vec2& fromPos, const glm::vec2& toPos, glm::vec2& hitPosition,
+                float& hitT) const;
+
    /**
     * \brief Get tiles along the line (fromPos - toPos)
     *
@@ -261,6 +266,12 @@ class Level
    void
    SetLightingSettings(const renderer::LightingSettings& settings);
 
+   [[nodiscard]] CombatSystem&
+   GetCombatSystem();
+
+   [[nodiscard]] const CombatSystem&
+   GetCombatSystem() const;
+
  private:
    renderer::LightingSettings lighting_;
    bool previewDynamicLights_ = true;
@@ -283,6 +294,7 @@ class Level
    std::vector< Enemy > enemies_ = {};
    std::unordered_map< Object::ID, size_t > objectToIdx_ = {};
    std::vector< GameObject > objects_ = {};
+   CombatSystem combatSystem_ = {};
 };
 
 } // namespace looper

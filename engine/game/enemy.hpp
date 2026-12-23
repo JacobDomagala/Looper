@@ -30,6 +30,15 @@ class Enemy : public GameObject
    [[nodiscard]] bool
    Visible() const override;
 
+   [[nodiscard]] bool
+   IsAlive() const
+   {
+      return currentState_.currentHP_ > 0;
+   }
+
+   void
+   AlertToPosition(const glm::vec2& position);
+
    void
    Hit(int32_t dmg) override;
 

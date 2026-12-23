@@ -120,6 +120,20 @@ Enemy::DealWithPlayer()
 }
 
 void
+Enemy::AlertToPosition(const glm::vec2& position)
+{
+   if (!IsAlive())
+   {
+      return;
+   }
+
+   currentState_.lastPlayersPos_ = position;
+   currentState_.combatStarted_ = true;
+   currentState_.timeSinceCombatEnded_ = time::milliseconds(0);
+   currentState_.action_ = ACTION::CHASING_PLAYER;
+}
+
+void
 Enemy::Hit([[maybe_unused]] int32_t dmg)
 {
    // currentHP -= dmg;

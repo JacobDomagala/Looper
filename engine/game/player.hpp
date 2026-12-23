@@ -68,6 +68,12 @@ class Player : public GameObject
    void
    TriggerInteract();
 
+   [[nodiscard]] bool
+   IsAlive() const
+   {
+      return currentState_.currentHP_ > 0;
+   }
+
    /*void
    CreateSprite(const glm::vec2& position, const glm::ivec2& size, const std::string& fileName);*/
 
