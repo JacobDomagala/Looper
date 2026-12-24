@@ -181,6 +181,9 @@ class EditorGUI : public InputListener
    RenderSpriteAnimationControls(GameObject& gameObject);
 
    void
+   RenderCombatControls(GameObject& gameObject);
+
+   void
    RenderProfilerWindow();
 
    void

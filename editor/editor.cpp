@@ -1819,6 +1819,11 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       {
          newObject.SetSpriteAnimation(spriteAnimation);
       }
+      if (Object::GetTypeFromID(objectToCopy) == ObjectType::ENEMY)
+      {
+         dynamic_cast< Enemy& >(newObject)
+            .EquipWeapon(dynamic_cast< const Enemy& >(object).GetWeaponType());
+      }
       newObject.Rotate(rotation);
 
       gui_.ObjectAdded(newObjectID);

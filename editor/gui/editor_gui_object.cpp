@@ -1,9 +1,11 @@
 #include "animatable.hpp"
 #include "editor.hpp"
 #include "editor_gui.hpp"
+#include "enemy.hpp"
 #include "game_object.hpp"
 #include "helpers.hpp"
 #include "icons.hpp"
+#include "player.hpp"
 #include "renderer/renderer.hpp"
 #include "renderer/shader.hpp"
 #include "renderer/texture.hpp"
@@ -18,7 +20,10 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 
 namespace looper {
@@ -48,6 +53,57 @@ GetDescriptor(renderer::TextureID id, VkDescriptorPool descriptorPool,
    }
 
    return descriptor;
+}
+
+struct PlayerLoadoutPreset
+{
+   const char* label = "";
+   std::vector< std::string > weapons;
+};
+
+const std::vector< PlayerLoadoutPreset >&
+GetPlayerLoadoutPresets()
+{
+   static const std::vector< PlayerLoadoutPreset > presets = {
+      {.label = "Unarmed", .weapons = {}},
+      {.label = "Kestrel", .weapons = {"Kestrel"}},
+      {.label = "Mastiff", .weapons = {"Mastiff"}},
+      {.label = "Kestrel + Mastiff", .weapons = {"Kestrel", "Mastiff"}},
+      {.label = "Mastiff + Kestrel", .weapons = {"Mastiff", "Kestrel"}},
+   };
+   return presets;
+}
+
+std::string
+FormatPlayerLoadoutLabel(const std::vector< std::string >& weapons)
+{
+   if (weapons.empty())
+   {
+      return "Unarmed";
+   }
+   std::string label;
+   for (size_t i = 0; i < weapons.size(); ++i)
+   {
+      if (i > 0U)
+      {
+         label += " + ";
+      }
+      label += weapons.at(i);
+   }
+   return label;
+}
+
+std::string
+FormatWeaponSummary(WeaponType weaponType)
+{
+   if (weaponType == WeaponType::NONE)
+   {
+      return "Melee only (no ranged attack)";
+   }
+   const auto& spec = GetWeaponSpec(weaponType);
+   return fmt::format("{} | {} | {} rd | {} dmg", AmmoTypeToName(spec.ammoType),
+                      (spec.fireMode == FireMode::AUTOMATIC) ? "Auto" : "Semi-Auto",
+                      spec.magazineSize, spec.damage);
 }
 } // namespace
 
@@ -242,6 +298,71 @@ EditorGUI::RenderGroupSelectModifications()
                ImGui::PopStyleColor(1);
             }
          });
+
+      const auto& selectedIDs = parent_.GetSelectedObjects();
+      const bool allEnemies =
+         !selectedIDs.empty() && std::ranges::all_of(selectedIDs, [](Object::ID id) {
+            return Object::GetTypeFromID(id) == ObjectType::ENEMY;
+         });
+      if (allEnemies)
+      {
+         const auto firstWeapon =
+            dynamic_cast< const Enemy& >(currentLevel_->GetGameObjectRef(selectedIDs.front()))
+               .GetWeaponType();
+         const bool commonWeapon = std::ranges::all_of(selectedIDs, [&](Object::ID id) {
+            return dynamic_cast< const Enemy& >(currentLevel_->GetGameObjectRef(id)).GetWeaponType()
+                   == firstWeapon;
+         });
+         const auto previewLabel = commonWeapon ? WeaponTypeToName(firstWeapon) : std::string{};
+
+         CreateActionRowLabel(
+            "Weapon",
+            [this, previewLabel] {
+               FillWidth();
+               if (ImGui::BeginCombo("##GroupEnemyWeapon", previewLabel.c_str()))
+               {
+                  static constexpr std::array< WeaponType, 3 > WEAPON_OPTIONS = {
+                     WeaponType::NONE,
+                     WeaponType::KESTREL,
+                     WeaponType::MASTIFF,
+                  };
+                  for (const auto option : WEAPON_OPTIONS)
+                  {
+                     const auto optionName = WeaponTypeToName(option);
+                     if (ImGui::Selectable(optionName.c_str()))
+                     {
+                        parent_.AddToWorkQueue([this, option] {
+                           const auto& gameObjects = parent_.GetSelectedObjects();
+                           auto before = CaptureObjects(gameObjects);
+                           for (const auto object : gameObjects)
+                           {
+                              if (Object::GetTypeFromID(object) == ObjectType::ENEMY)
+                              {
+                                 dynamic_cast< Enemy& >(
+                                    parent_.GetLevel().GetGameObjectRef(object))
+                                    .EquipWeapon(option);
+                              }
+                           }
+                           RecordObjectEdit(std::move(before), gameObjects, "Change Enemy Weapon");
+                        });
+                     }
+                  }
+                  ImGui::EndCombo();
+               }
+            },
+            [commonWeapon] {
+               if (!commonWeapon)
+               {
+                  ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.5f, 0.0f, 1.0f});
+                  ImGui::Button(ICON_FA_CIRCLE_EXCLAMATION "##WeaponNotCommon");
+                  if (ImGui::IsItemHovered())
+                  {
+                     ImGui::SetTooltip("Not all selected Enemies have the same weapon set!");
+                  }
+                  ImGui::PopStyleColor(1);
+               }
+            });
+      }
 
       ImGui::EndTable();
    }
@@ -754,6 +875,11 @@ EditorGUI::RenderGameObjectContent()
    {
       auto& gameObject = currentLevel_->GetGameObjectRef(currentlySelectedGameObject_);
       RenderSpriteAnimationControls(gameObject);
+      const auto objType = gameObject.GetType();
+      if (objType == ObjectType::ENEMY || objType == ObjectType::PLAYER)
+      {
+         RenderCombatControls(gameObject);
+      }
    }
 
    const auto selectedObjType = Object::GetTypeFromID(currentlySelectedGameObject_);
@@ -1339,6 +1465,128 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
                                        currentClip->loop ? "loop" : "one-shot",
                                        animSet->sizeMultiplier);
          ImGui::TextDisabled("%s", info.c_str());
+      }
+   }
+}
+
+void
+EditorGUI::RenderCombatControls(GameObject& gameObject)
+{
+   BlankLine();
+   ImGui::SetNextItemOpen(true);
+   if (!ImGui::CollapsingHeader("Combat"))
+   {
+      return;
+   }
+
+   const auto objID = gameObject.GetID();
+   if (gameObject.GetType() == ObjectType::ENEMY)
+   {
+      auto& enemy = dynamic_cast< Enemy& >(gameObject);
+      const auto currentWeapon = enemy.GetWeaponType();
+      const auto currentLabel = WeaponTypeToName(currentWeapon);
+
+      if (ImGui::BeginTable("EnemyCombatTable", 2))
+      {
+         const auto totalWidth = ImGui::GetContentRegionAvail().x;
+         ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 0.35f * totalWidth);
+         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.65f * totalWidth);
+
+         CreateActionRowLabel("Weapon", [&] {
+            FillWidth();
+            if (ImGui::BeginCombo("##EnemyWeapon", currentLabel.c_str()))
+            {
+               static constexpr std::array< WeaponType, 3 > WEAPON_OPTIONS = {
+                  WeaponType::NONE,
+                  WeaponType::KESTREL,
+                  WeaponType::MASTIFF,
+               };
+               for (const auto option : WEAPON_OPTIONS)
+               {
+                  const auto optionName = WeaponTypeToName(option);
+                  const bool isSelected = (option == currentWeapon);
+                  if (ImGui::Selectable(optionName.c_str(), isSelected))
+                  {
+                     const auto before = CaptureObjectSnapshot(objID);
+                     enemy.EquipWeapon(option);
+                     RecordObjectEdit({before}, {&objID, 1}, "Change Enemy Weapon");
+                  }
+                  if (isSelected)
+                  {
+                     ImGui::SetItemDefaultFocus();
+                  }
+               }
+               ImGui::EndCombo();
+            }
+         });
+
+         ImGui::EndTable();
+      }
+
+      const auto summary = FormatWeaponSummary(currentWeapon);
+      ImGui::TextDisabled("%s", summary.c_str());
+
+      if (currentWeapon != WeaponType::NONE)
+      {
+         const auto& animCfg = gameObject.GetSpriteAnimationConfig();
+         if (animCfg.enabled && !animCfg.character.empty()
+             && ResolveArmedAnimationCharacter(animCfg.character, currentWeapon).empty())
+         {
+            ImGui::TextColored({0.95f, 0.70f, 0.25f, 1.0f},
+                               "Note: '%s' has no armed sprite set for %s",
+                               animCfg.character.c_str(), currentLabel.c_str());
+         }
+      }
+      return;
+   }
+
+   if (gameObject.GetType() == ObjectType::PLAYER)
+   {
+      auto& player = dynamic_cast< Player& >(gameObject);
+      const auto currentWeapons = player.GetWeapons();
+      const auto currentLabel = FormatPlayerLoadoutLabel(currentWeapons);
+
+      if (ImGui::BeginTable("PlayerCombatTable", 2))
+      {
+         const auto totalWidth = ImGui::GetContentRegionAvail().x;
+         ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 0.35f * totalWidth);
+         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.65f * totalWidth);
+
+         CreateActionRowLabel("Starting Weapon", [&] {
+            FillWidth();
+            if (ImGui::BeginCombo("##PlayerStartingWeapon", currentLabel.c_str()))
+            {
+               for (const auto& preset : GetPlayerLoadoutPresets())
+               {
+                  const bool isSelected = (preset.weapons == currentWeapons);
+                  if (ImGui::Selectable(preset.label, isSelected))
+                  {
+                     const auto before = CaptureObjectSnapshot(objID);
+                     player.ConfigureWeapons(preset.weapons);
+                     RecordObjectEdit({before}, {&objID, 1}, "Change Player Starting Weapon");
+                  }
+                  if (isSelected)
+                  {
+                     ImGui::SetItemDefaultFocus();
+                  }
+               }
+               ImGui::EndCombo();
+            }
+         });
+
+         ImGui::EndTable();
+      }
+
+      const auto equippedType = player.GetCurrentWeaponType();
+      if (equippedType == WeaponType::NONE)
+      {
+         ImGui::TextDisabled("Starts unarmed (can loot dropped enemy weapons)");
+      }
+      else
+      {
+         const auto summary = FormatWeaponSummary(equippedType);
+         ImGui::TextDisabled("Starts with: %s", WeaponTypeToName(equippedType).c_str());
+         ImGui::TextDisabled("%s", summary.c_str());
       }
    }
 }
