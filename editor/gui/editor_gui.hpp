@@ -1,6 +1,7 @@
 #pragma once
 
 #include "editor_history.hpp"
+#include "utils/profiler_ui.hpp"
 #include "input/input_listener.hpp"
 #include "object.hpp"
 #include "renderer/buffer.hpp"
@@ -262,10 +263,8 @@ class EditorGUI : public InputListener
 
    bool createPushed_ = false;
    bool exitPushed_ = false;
-   bool profilerWindowOpen_ = false;
-   bool profilerHideSyncWaits_ = false;
+   ProfilerUiState profilerUi_ = {};
    bool startAnimationPointSelected_ = false;
-   std::string profilerExportStatus_;
 
    struct ObjectInfo
    {

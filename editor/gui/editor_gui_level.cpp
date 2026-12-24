@@ -702,8 +702,8 @@ EditorGUI::RenderLevelMenu() // NOLINT
                 fmt::format("{:.2f}ms", parent_.GetRenderTime().GetMilliseconds().count()));
       CreateRow("UI Render", fmt::format("{:.2f}ms", uiRenderTime.GetMilliseconds().count()));
       CreateActionRowLabel("Profiler", [this] {
-         if (ImGui::Button(profilerWindowOpen_ ? "Hide (F3)##ToggleProf"
-                                               : "Open (F3)##ToggleProf"))
+         if (ImGui::Button(IsProfilerWindowOpen() ? "Hide (F3)##ToggleProf"
+                                                  : "Open (F3)##ToggleProf"))
          {
             ToggleProfilerWindow();
          }
