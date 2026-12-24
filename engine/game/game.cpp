@@ -331,8 +331,8 @@ Game::UpdateWindowTitle()
          else
          {
             title = fmt::format("Looper | {} [{}/{}] | HP {}/{} | Enemies {}", weapon->GetName(),
-                                weapon->GetAmmoInMag(), weapon->GetMagazineSize(), player.GetHP(),
-                                player.GetMaxHP(), aliveEnemies);
+                                weapon->GetAmmoInMag(), player.GetCurrentReserveAmmo(),
+                                player.GetHP(), player.GetMaxHP(), aliveEnemies);
          }
       }
       else
@@ -612,13 +612,17 @@ Game::BuildHudSnapshot() const
    {
       snapshot.weaponType = weapon->GetType();
       snapshot.weaponName = weapon->GetName();
+      snapshot.ammoTypeName = std::string{AmmoTypeToName(weapon->GetAmmoType())};
       snapshot.fireMode = weapon->GetFireMode();
       snapshot.ammoInMag = weapon->GetAmmoInMag();
       snapshot.magazineSize = weapon->GetMagazineSize();
+      snapshot.reserveAmmo = player.GetCurrentReserveAmmo();
       snapshot.reloading = weapon->IsReloading();
       snapshot.reloadRemaining = weapon->GetReloadRemaining();
       snapshot.reloadDuration = weapon->GetReloadTime();
    }
+   snapshot.pistolReserveAmmo = player.GetReserveAmmo(AmmoType::PISTOL);
+   snapshot.rifleReserveAmmo = player.GetReserveAmmo(AmmoType::RIFLE);
 
    const auto& enemies = currentLevel_->GetEnemies();
    snapshot.totalEnemies = static_cast< int32_t >(enemies.size());

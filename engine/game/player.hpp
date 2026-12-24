@@ -85,8 +85,17 @@ class Player : public GameObject
    bool
    Reload();
 
-   bool
-   RefillWeaponAmmo(WeaponType weaponType);
+   int32_t
+   AwardLootAmmo(WeaponType weaponType);
+
+   [[nodiscard]] int32_t
+   GetReserveAmmo(AmmoType ammoType) const;
+
+   [[nodiscard]] int32_t
+   GetCurrentReserveAmmo() const;
+
+   [[nodiscard]] const AmmoPool&
+   GetAmmoPool() const;
 
    void
    Hit(int32_t dmg) override;
@@ -149,6 +158,7 @@ class Player : public GameObject
       float hitFlashTimer_ = 0.0f;
       int32_t currentWeaponIdx_ = 0;
       std::array< WeaponState, 2 > weaponStates_ = {};
+      AmmoPool ammoPool_ = {};
 
       bool moving_ = false;
       bool sprinting_ = false;

@@ -75,6 +75,7 @@ Player::Player(Application* game, const glm::vec3& position, const glm::ivec2& s
 
    currentState_.weaponStates_.at(0) = weapons_.at(0)->GetState();
    currentState_.weaponStates_.at(1) = weapons_.at(1)->GetState();
+   currentState_.ammoPool_.ResetToDefaults();
 }
 
 Player::Player(Application* game, const glm::vec2& position, const glm::ivec2& size,
@@ -101,6 +102,7 @@ Player::Setup(Application* game, const glm::vec2& position, const glm::ivec2& si
    weapons_.at(1) = std::make_unique< Mastiff >();
    currentState_.weaponStates_.at(0) = weapons_.at(0)->GetState();
    currentState_.weaponStates_.at(1) = weapons_.at(1)->GetState();
+   currentState_.ammoPool_.ResetToDefaults();
    currentWeapon_ = weapons_.at(0).get();
 }
 
@@ -166,6 +168,7 @@ Player::ConfigureWeapons(const std::vector< std::string >& weaponNames)
    currentState_.currentWeaponIdx_ = initialSlot;
    currentState_.weaponStates_.at(0) = weapons_.at(0)->GetState();
    currentState_.weaponStates_.at(1) = weapons_.at(1)->GetState();
+   currentState_.ammoPool_.ResetToDefaults();
    currentWeapon_ = weapons_.at(static_cast< size_t >(initialSlot)).get();
 }
 
@@ -304,6 +307,7 @@ Player::Respawn()
          currentState_.weaponStates_.at(i) = weapons_.at(i)->GetState();
       }
    }
+   currentState_.ammoPool_.ResetToDefaults();
 
    sprite_.SetInitialPosition(spawnPosition_);
    sprite_.SetColor({1.0f, 1.0f, 1.0f, 1.0f});
@@ -336,7 +340,7 @@ Player::TriggerInteract()
       if (appHandle_->GetLevel().GetCombatSystem().TryPickupDroppedWeapon(sprite_.GetPosition(),
                                                                           72.0f, picked))
       {
-         (void)RefillWeaponAmmo(picked);
+         (void)AwardLootAmmo(picked);
          const int32_t slotIdx = (picked == WeaponType::MASTIFF) ? 1 : 0;
          ChangeWeapon(slotIdx);
       }
@@ -353,22 +357,30 @@ Player::TriggerInteract()
    }
 }
 
-bool
-Player::RefillWeaponAmmo(WeaponType weaponType)
+int32_t
+Player::AwardLootAmmo(WeaponType weaponType)
 {
-   for (auto& weapon : weapons_)
-   {
-      if (weapon && weapon->GetType() == weaponType)
-      {
-         if (weapon->GetAmmoInMag() >= weapon->GetMagazineSize() && !weapon->IsReloading())
-         {
-            return false;
-         }
-         weapon->Reset();
-         return true;
-      }
-   }
-   return false;
+   const auto& spec = GetWeaponSpec(weaponType);
+   return currentState_.ammoPool_.Add(spec.ammoType, spec.lootAmmoAward);
+}
+
+int32_t
+Player::GetReserveAmmo(AmmoType ammoType) const
+{
+   return currentState_.ammoPool_.Get(ammoType);
+}
+
+int32_t
+Player::GetCurrentReserveAmmo() const
+{
+   return currentWeapon_ != nullptr ? currentState_.ammoPool_.Get(currentWeapon_->GetAmmoType())
+                                    : 0;
+}
+
+const AmmoPool&
+Player::GetAmmoPool() const
+{
+   return currentState_.ammoPool_;
 }
 
 SpriteCollisionShape
@@ -447,26 +459,24 @@ Player::UpdateInternal(bool isReverse)
 
       if (IsAlive())
       {
-         // Auto-collect nearby dropped weapon if the matching weapon magazine needs ammo.
+         // Auto-loot nearby dropped weapon if the player has room for that ammo type.
          auto& combat = gameHandle->GetLevel().GetCombatSystem();
          const auto nearbyWeapon = combat.FindNearbyDroppedWeapon(sprite_.GetPosition(), 52.0f);
          if (nearbyWeapon != WeaponType::NONE)
          {
-            const bool needsAmmo = std::ranges::any_of(weapons_, [nearbyWeapon](const auto& w) {
-               return w && w->GetType() == nearbyWeapon
-                      && (w->GetAmmoInMag() < w->GetMagazineSize() || w->IsReloading());
-            });
-            if (needsAmmo)
+            const auto nearbyAmmoType = GetWeaponSpec(nearbyWeapon).ammoType;
+            if (!currentState_.ammoPool_.IsFull(nearbyAmmoType))
             {
                WeaponType picked = WeaponType::NONE;
                if (combat.TryPickupDroppedWeapon(sprite_.GetPosition(), 52.0f, picked))
                {
-                  (void)RefillWeaponAmmo(picked);
+                  (void)AwardLootAmmo(picked);
                }
             }
          }
 
-         if (currentWeapon_ != nullptr && currentWeapon_->Update(dtSeconds))
+         if (currentWeapon_ != nullptr
+             && currentWeapon_->Update(dtSeconds, currentState_.ammoPool_))
          {
             gameHandle->GetLevel().GetCombatSystem().EmitEvent({
                .type = CombatEventType::RELOAD_FINISHED,
@@ -639,7 +649,8 @@ Player::Reload()
       return false;
    }
 
-   if (!currentWeapon_->StartReload())
+   const int32_t availableReserve = currentState_.ammoPool_.Get(currentWeapon_->GetAmmoType());
+   if (!currentWeapon_->StartReload(availableReserve))
    {
       return false;
    }

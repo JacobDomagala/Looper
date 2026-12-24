@@ -615,10 +615,11 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
       ImGui::SetCursorScreenPos({textX, cardMin.y + (12.0f * scale)});
       ImGui::TextColored(weaponAccent, "%s", snapshot.weaponName.c_str());
 
-      const char* modeTag = (snapshot.fireMode == FireMode::AUTOMATIC) ? "AUTO" : "SEMI";
-      const float modeW = ImGui::CalcTextSize(modeTag).x;
+      const auto modeTag = fmt::format("{} | {}", snapshot.ammoTypeName,
+                                       (snapshot.fireMode == FireMode::AUTOMATIC) ? "AUTO" : "SEMI");
+      const float modeW = ImGui::CalcTextSize(modeTag.c_str()).x;
       ImGui::SetCursorScreenPos({cardMax.x - pad - modeW, cardMin.y + (12.0f * scale)});
-      ImGui::TextColored(mutedText, "%s", modeTag);
+      ImGui::TextColored(mutedText, "%s", modeTag.c_str());
 
       // Large ammo readout or reloading status.
       const float ammoFrac =
@@ -637,11 +638,15 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
       {
          ImGui::TextColored(ammoColor, "RELOADING");
       }
+      else if (snapshot.ammoInMag == 0 && snapshot.reserveAmmo == 0)
+      {
+         ImGui::TextColored({0.95f, 0.28f, 0.30f, 1.0f}, "OUT OF AMMO");
+      }
       else
       {
          ImGui::TextColored(ammoColor, "%d", snapshot.ammoInMag);
          ImGui::SameLine(0.0f, 4.0f * scale);
-         ImGui::TextColored(mutedText, "/ %d", snapshot.magazineSize);
+         ImGui::TextColored(mutedText, "/ %d", snapshot.reserveAmmo);
       }
       if (largeFont_ != nullptr)
       {
@@ -674,11 +679,13 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
       const ImVec4 slot2Color = (snapshot.weaponType == WeaponType::MASTIFF)
                                    ? ImVec4{1.0f, 0.45f, 0.25f, 1.0f}
                                    : mutedText;
-      ImGui::TextColored(slot1Color, "[1] Kestrel");
-      ImGui::SameLine(0.0f, 14.0f * scale);
-      ImGui::TextColored(slot2Color, "[2] Mastiff");
-      ImGui::SameLine(0.0f, 14.0f * scale);
-      ImGui::TextColored(mutedText, "[R] Reload");
+      const auto slot1Label = fmt::format("[1] Kestrel ({})", snapshot.pistolReserveAmmo);
+      const auto slot2Label = fmt::format("[2] Mastiff ({})", snapshot.rifleReserveAmmo);
+      ImGui::TextColored(slot1Color, "%s", slot1Label.c_str());
+      ImGui::SameLine(0.0f, 12.0f * scale);
+      ImGui::TextColored(slot2Color, "%s", slot2Label.c_str());
+      ImGui::SameLine(0.0f, 12.0f * scale);
+      ImGui::TextColored(mutedText, "[R]");
    }
 
    // 3. Top-right pill: Hostiles counter.

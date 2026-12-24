@@ -31,6 +31,13 @@ enum class WeaponType : uint8_t
    MASTIFF = 2
 };
 
+enum class AmmoType : uint8_t
+{
+   NONE = 0,
+   PISTOL = 1,
+   RIFLE = 2
+};
+
 enum class FireMode : uint8_t
 {
    SEMI_AUTO = 0,
@@ -49,6 +56,7 @@ enum class ShotAttemptResult : uint8_t
 struct WeaponSpec
 {
    WeaponType type = WeaponType::NONE;
+   AmmoType ammoType = AmmoType::NONE;
    std::string_view name = "Unarmed";
    std::string_view spriteSuffix = "";
    FireMode fireMode = FireMode::SEMI_AUTO;
@@ -56,6 +64,9 @@ struct WeaponSpec
    float projectileSpeed = 0.0f;
    int32_t damage = 0;
    int32_t magazineSize = 0;
+   int32_t startingReserveAmmo = 0;
+   int32_t maxReserveAmmo = 0;
+   int32_t lootAmmoAward = 0;
    float fireInterval = 0.25f;
    float reloadTime = 1.0f;
    float spreadRadians = 0.0f;
@@ -66,6 +77,30 @@ struct WeaponSpec
    float muzzleLightStrength = 4.0f;
    float muzzleLightRadius = 280.0f;
    float pickupDrawSize = 58.0f;
+};
+
+struct AmmoPool
+{
+   int32_t pistolAmmo = 0;
+   int32_t rifleAmmo = 0;
+
+   [[nodiscard]] int32_t
+   Get(AmmoType type) const;
+
+   [[nodiscard]] int32_t
+   GetMax(AmmoType type) const;
+
+   int32_t
+   Add(AmmoType type, int32_t amount);
+
+   int32_t
+   Consume(AmmoType type, int32_t requested);
+
+   [[nodiscard]] bool
+   IsFull(AmmoType type) const;
+
+   void
+   ResetToDefaults();
 };
 
 struct WeaponState
@@ -85,6 +120,9 @@ ComputePickupDrawSize(WeaponType type, float characterBaseSize = 120.0f);
 
 [[nodiscard]] std::string
 WeaponTypeToName(WeaponType type);
+
+[[nodiscard]] std::string_view
+AmmoTypeToName(AmmoType type);
 
 [[nodiscard]] WeaponType
 WeaponTypeFromName(std::string_view name);
@@ -119,6 +157,9 @@ class Weapon
 
    [[nodiscard]] WeaponType
    GetType() const;
+
+   [[nodiscard]] AmmoType
+   GetAmmoType() const;
 
    [[nodiscard]] const WeaponSpec&
    GetSpec() const;
@@ -174,12 +215,19 @@ class Weapon
    bool
    StartReload();
 
+   bool
+   StartReload(int32_t availableReserve);
+
    void
    CancelReload();
 
-   // Advances cooldown and reload timers. Returns true when a reload completes this tick.
+   // Advances cooldown and reload timers (unlimited reserve refill, used by enemies).
    bool
    Update(float deltaSeconds);
+
+   // Advances cooldown and reload timers, drawing reload rounds from 'ammoPool'.
+   bool
+   Update(float deltaSeconds, AmmoPool& ammoPool);
 
    void
    Reset();

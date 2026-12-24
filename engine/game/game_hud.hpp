@@ -25,9 +25,13 @@ struct GameHudSnapshot
 
    WeaponType weaponType = WeaponType::KESTREL;
    std::string weaponName = "Kestrel";
+   std::string ammoTypeName = "Pistol";
    FireMode fireMode = FireMode::SEMI_AUTO;
    int32_t ammoInMag = 12;
    int32_t magazineSize = 12;
+   int32_t reserveAmmo = 36;
+   int32_t pistolReserveAmmo = 36;
+   int32_t rifleReserveAmmo = 48;
    bool reloading = false;
    float reloadRemaining = 0.0f;
    float reloadDuration = 1.20f;

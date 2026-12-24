@@ -10,6 +10,7 @@ namespace {
 
 constexpr WeaponSpec UNARMED_SPEC = {
    .type = WeaponType::NONE,
+   .ammoType = AmmoType::NONE,
    .name = "Unarmed",
    .spriteSuffix = "",
    .fireMode = FireMode::SEMI_AUTO,
@@ -17,6 +18,9 @@ constexpr WeaponSpec UNARMED_SPEC = {
    .projectileSpeed = 0.0f,
    .damage = 0,
    .magazineSize = 0,
+   .startingReserveAmmo = 0,
+   .maxReserveAmmo = 0,
+   .lootAmmoAward = 0,
    .fireInterval = 0.25f,
    .reloadTime = 0.0f,
    .spreadRadians = 0.0f,
@@ -33,6 +37,7 @@ constexpr WeaponSpec UNARMED_SPEC = {
 // Reload 15fps/18f = 1.20s).
 constexpr WeaponSpec KESTREL_SPEC = {
    .type = WeaponType::KESTREL,
+   .ammoType = AmmoType::PISTOL,
    .name = "Kestrel",
    .spriteSuffix = "Kestrel",
    .fireMode = FireMode::SEMI_AUTO,
@@ -40,6 +45,9 @@ constexpr WeaponSpec KESTREL_SPEC = {
    .projectileSpeed = 2200.0f,
    .damage = 34,
    .magazineSize = 12,
+   .startingReserveAmmo = 36,
+   .maxReserveAmmo = 96,
+   .lootAmmoAward = 12,
    .fireInterval = 0.25f,
    .reloadTime = 1.20f,
    .spreadRadians = 0.025f,
@@ -56,6 +64,7 @@ constexpr WeaponSpec KESTREL_SPEC = {
 // Reload 12fps/18f = 1.50s).
 constexpr WeaponSpec MASTIFF_SPEC = {
    .type = WeaponType::MASTIFF,
+   .ammoType = AmmoType::RIFLE,
    .name = "Mastiff",
    .spriteSuffix = "Mastiff",
    .fireMode = FireMode::AUTOMATIC,
@@ -63,6 +72,9 @@ constexpr WeaponSpec MASTIFF_SPEC = {
    .projectileSpeed = 2800.0f,
    .damage = 25,
    .magazineSize = 24,
+   .startingReserveAmmo = 48,
+   .maxReserveAmmo = 144,
+   .lootAmmoAward = 18,
    .fireInterval = 0.13f,
    .reloadTime = 1.50f,
    .spreadRadians = 0.045f,
@@ -118,6 +130,120 @@ std::string
 WeaponTypeToName(WeaponType type)
 {
    return std::string{GetWeaponSpec(type).name};
+}
+
+std::string_view
+AmmoTypeToName(AmmoType type)
+{
+   switch (type)
+   {
+      case AmmoType::PISTOL:
+         return "Pistol";
+      case AmmoType::RIFLE:
+         return "Rifle";
+      case AmmoType::NONE:
+      default:
+         return "None";
+   }
+}
+
+int32_t
+AmmoPool::Get(AmmoType type) const
+{
+   switch (type)
+   {
+      case AmmoType::PISTOL:
+         return pistolAmmo;
+      case AmmoType::RIFLE:
+         return rifleAmmo;
+      case AmmoType::NONE:
+      default:
+         return 0;
+   }
+}
+
+int32_t
+AmmoPool::GetMax(AmmoType type) const
+{
+   switch (type)
+   {
+      case AmmoType::PISTOL:
+         return KESTREL_SPEC.maxReserveAmmo;
+      case AmmoType::RIFLE:
+         return MASTIFF_SPEC.maxReserveAmmo;
+      case AmmoType::NONE:
+      default:
+         return 0;
+   }
+}
+
+int32_t
+AmmoPool::Add(AmmoType type, int32_t amount)
+{
+   if (amount <= 0)
+   {
+      return 0;
+   }
+
+   int32_t* bucket = nullptr;
+   if (type == AmmoType::PISTOL)
+   {
+      bucket = &pistolAmmo;
+   }
+   else if (type == AmmoType::RIFLE)
+   {
+      bucket = &rifleAmmo;
+   }
+   if (bucket == nullptr)
+   {
+      return 0;
+   }
+
+   const int32_t cap = GetMax(type);
+   const int32_t before = *bucket;
+   *bucket = std::clamp(before + amount, 0, cap);
+   return *bucket - before;
+}
+
+int32_t
+AmmoPool::Consume(AmmoType type, int32_t requested)
+{
+   if (requested <= 0)
+   {
+      return 0;
+   }
+
+   int32_t* bucket = nullptr;
+   if (type == AmmoType::PISTOL)
+   {
+      bucket = &pistolAmmo;
+   }
+   else if (type == AmmoType::RIFLE)
+   {
+      bucket = &rifleAmmo;
+   }
+   if (bucket == nullptr)
+   {
+      return 0;
+   }
+
+   const int32_t taken = std::min(*bucket, requested);
+   *bucket -= taken;
+   return taken;
+}
+
+bool
+AmmoPool::IsFull(AmmoType type) const
+{
+   const int32_t cap = GetMax(type);
+   return cap <= 0 || Get(type) >= cap;
+}
+
+void
+AmmoPool::ResetToDefaults()
+{
+   pistolAmmo = KESTREL_SPEC.startingReserveAmmo;
+   rifleAmmo = MASTIFF_SPEC.startingReserveAmmo;
 }
 
 WeaponType
@@ -278,6 +404,12 @@ Weapon::GetType() const
    return state_.type;
 }
 
+AmmoType
+Weapon::GetAmmoType() const
+{
+   return GetSpec().ammoType;
+}
+
 const WeaponSpec&
 Weapon::GetSpec() const
 {
@@ -405,8 +537,15 @@ Weapon::TryFire(float cooldownMultiplier)
 bool
 Weapon::StartReload()
 {
+   return StartReload(GetSpec().magazineSize);
+}
+
+bool
+Weapon::StartReload(int32_t availableReserve)
+{
    const auto& spec = GetSpec();
-   if (state_.type == WeaponType::NONE || state_.reloading || state_.ammoInMag >= spec.magazineSize)
+   if (state_.type == WeaponType::NONE || state_.reloading || state_.ammoInMag >= spec.magazineSize
+       || availableReserve <= 0)
    {
       return false;
    }
@@ -444,6 +583,37 @@ Weapon::Update(float deltaSeconds)
          state_.reloading = false;
          state_.reloadRemaining = 0.0f;
          state_.ammoInMag = GetSpec().magazineSize;
+         return true;
+      }
+   }
+
+   return false;
+}
+
+bool
+Weapon::Update(float deltaSeconds, AmmoPool& ammoPool)
+{
+   if (deltaSeconds <= 0.0f)
+   {
+      return false;
+   }
+
+   if (state_.cooldownRemaining > 0.0f)
+   {
+      state_.cooldownRemaining = std::max(0.0f, state_.cooldownRemaining - deltaSeconds);
+   }
+
+   if (state_.reloading)
+   {
+      state_.reloadRemaining -= deltaSeconds;
+      if (state_.reloadRemaining <= 0.0f)
+      {
+         state_.reloading = false;
+         state_.reloadRemaining = 0.0f;
+         const auto& spec = GetSpec();
+         const int32_t needed = std::max(0, spec.magazineSize - state_.ammoInMag);
+         const int32_t loaded = ammoPool.Consume(spec.ammoType, needed);
+         state_.ammoInMag += loaded;
          return true;
       }
    }
