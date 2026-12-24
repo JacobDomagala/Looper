@@ -1,7 +1,9 @@
 #include "game/combat.hpp"
+#include "game/enemy.hpp"
 #include "game/game.hpp"
 #include "game/game_hud.hpp"
 #include "game/level.hpp"
+#include "game/player.hpp"
 #include "game/sprite_animation.hpp"
 #include "game/weapon.hpp"
 #include "renderer/camera/camera.hpp"
@@ -699,6 +701,100 @@ TestTimeBasedRewindAndSlowerRecharge()
            "Rewind must stop cleanly once 3.0s charge is exhausted");
 }
 
+void
+TestCrosshairViewportAndGap()
+{
+   Require(IsCursorInsideViewport({640.0f, 360.0f}, {1280.0f, 720.0f}),
+           "Center cursor must be inside viewport");
+   Require(IsCursorInsideViewport({0.0f, 0.0f}, {1280.0f, 720.0f}),
+           "Top-left boundary must be inside viewport");
+   Require(!IsCursorInsideViewport({-1.0f, 100.0f}, {1280.0f, 720.0f}),
+           "Negative cursor X must be outside viewport");
+   Require(!IsCursorInsideViewport({1281.0f, 100.0f}, {1280.0f, 720.0f}),
+           "Cursor beyond display width must be outside viewport");
+   Require(!IsCursorInsideViewport({10.0f, 10.0f}, {0.0f, 720.0f}),
+           "Zero-sized viewport must reject cursor");
+
+   const float kestrelGap = ComputeCrosshairGap(WeaponType::KESTREL, false, 1.0f);
+   const float mastiffGap = ComputeCrosshairGap(WeaponType::MASTIFF, false, 1.0f);
+   const float reloadGap = ComputeCrosshairGap(WeaponType::KESTREL, true, 1.0f);
+   Require(mastiffGap > kestrelGap, "Mastiff reticle gap must be wider than Kestrel");
+   Require(reloadGap > kestrelGap, "Reloading must expand reticle gap");
+   Require(std::abs(ComputeCrosshairGap(WeaponType::KESTREL, false, 2.0f) - (kestrelGap * 2.0f))
+              < 1e-4f,
+           "Crosshair gap must scale linearly with UI scale");
+}
+
+void
+TestPlayerStartingLoadoutsAndEnemyWeapons()
+{
+   Player player;
+   player.ConfigureWeapons({"Kestrel"});
+   Require(player.GetCurrentWeaponType() == WeaponType::KESTREL,
+           "Player configured with Kestrel must start with Kestrel");
+   Require(player.HasWeapon(WeaponType::KESTREL) && !player.HasWeapon(WeaponType::MASTIFF),
+           "Player configured with Kestrel only must not own Mastiff yet");
+   Require(player.GetReserveAmmo(AmmoType::PISTOL) > 0 && player.GetReserveAmmo(AmmoType::RIFLE) == 0,
+           "Player starting with Kestrel only must have pistol reserve and zero rifle reserve");
+   Require(player.GetWeapons() == std::vector< std::string >{"Kestrel"},
+           "GetWeapons must serialize Kestrel-only starting loadout");
+
+   // Attempting to switch to unowned Mastiff must keep Kestrel equipped.
+   player.ChangeWeapon(1);
+   Require(player.GetCurrentWeaponType() == WeaponType::KESTREL,
+           "Cannot switch to unowned Mastiff slot");
+
+   // Looting a dropped Mastiff must unlock it, equip it, and award rifle reserve ammo.
+   player.LootDroppedWeapon(WeaponType::MASTIFF, true);
+   Require(player.HasWeapon(WeaponType::MASTIFF)
+              && player.GetCurrentWeaponType() == WeaponType::MASTIFF,
+           "Looting dropped Mastiff must unlock and equip Mastiff");
+   Require(player.GetReserveAmmo(AmmoType::RIFLE) == GetWeaponSpec(WeaponType::MASTIFF).lootAmmoAward,
+           "Looting Mastiff must award rifle loot ammo");
+
+   // Configured starting loadout for serialization must stay Kestrel-only even after mid-run loot.
+   Require(player.GetWeapons() == std::vector< std::string >{"Kestrel"},
+           "GetWeapons must preserve configured starting loadout");
+
+   // Mastiff-only starting loadout.
+   player.ConfigureWeapons({"Mastiff"});
+   Require(player.GetCurrentWeaponType() == WeaponType::MASTIFF
+              && !player.HasWeapon(WeaponType::KESTREL) && player.HasWeapon(WeaponType::MASTIFF),
+           "Player configured with Mastiff must start with Mastiff only");
+   Require(player.GetWeapons() == std::vector< std::string >{"Mastiff"},
+           "GetWeapons must serialize Mastiff-only starting loadout");
+
+   // Unarmed starting loadout.
+   player.ConfigureWeapons({});
+   Require(player.GetCurrentWeaponType() == WeaponType::NONE && player.GetCurrentWeapon() == nullptr
+              && player.GetWeapons().empty(),
+           "Player configured unarmed must start with no weapon");
+   player.LootDroppedWeapon(WeaponType::KESTREL, false);
+   Require(player.HasWeapon(WeaponType::KESTREL)
+              && player.GetCurrentWeaponType() == WeaponType::KESTREL,
+           "Auto-looting a weapon while unarmed must unlock and equip it");
+
+   // Both weapons with Mastiff equipped first.
+   player.ConfigureWeapons({"Mastiff", "Kestrel"});
+   Require(player.GetCurrentWeaponType() == WeaponType::MASTIFF
+              && player.HasWeapon(WeaponType::KESTREL) && player.HasWeapon(WeaponType::MASTIFF),
+           "Configuring Mastiff then Kestrel must own both and equip Mastiff first");
+   Require(player.GetWeapons() == (std::vector< std::string >{"Mastiff", "Kestrel"}),
+           "GetWeapons must preserve starting weapon order");
+
+   // Enemy explicit weapon configuration (works in Editor & Game mode).
+   Enemy enemy;
+   enemy.EquipWeapon(WeaponType::MASTIFF);
+   Require(enemy.GetWeaponType() == WeaponType::MASTIFF,
+           "Enemy EquipWeapon must store Mastiff");
+   enemy.EquipWeapon(WeaponType::KESTREL);
+   Require(enemy.GetWeaponType() == WeaponType::KESTREL,
+           "Enemy EquipWeapon must store Kestrel");
+   enemy.EquipWeapon(WeaponType::NONE);
+   Require(enemy.GetWeaponType() == WeaponType::NONE,
+           "Enemy EquipWeapon must support Unarmed");
+}
+
 } // namespace
 
 int
@@ -716,6 +812,8 @@ main()
       TestFallenBodyScaleAndOccupiedCellPlacement();
       TestFinitePerTypeAmmoAndLoot();
       TestTimeBasedRewindAndSlowerRecharge();
+      TestCrosshairViewportAndGap();
+      TestPlayerStartingLoadoutsAndEnemyWeapons();
       std::cout << "Weapon specs, armed/death sprites, ballistics, and combat rewind tests passed\n";
       return EXIT_SUCCESS;
    }
