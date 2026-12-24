@@ -383,6 +383,7 @@ Game::LoadLevel(const std::string& pathToLevel)
                   renderer::Camera::originalUpVec, 5.0f, GetConfig().gameDisplay.viewHeight);
    camera_.SetZoomLimits(GAME_MIN_ZOOM_OUT, GAME_MAX_ZOOM_IN);
    camera_.SetLevelSize(currentLevel_->GetSize());
+   rewindResource_.Reset();
    hud_.RefreshWeaponIcons();
 
    workQueue_.PushWorkUnit([this] { return windowInFocus_; },
@@ -559,27 +560,26 @@ Game::IsReverse() const
 void
 Game::HandleReverseLogic()
 {
+   const auto& sim = GetConfig().simulation;
+   const float dtSeconds = static_cast< float >(deltaTime_.count()) / 1000.0f;
+
    if (m_reverse)
    {
-      if (m_frameCount == 0)
+      if (!rewindResource_.TryStepReverse(dtSeconds))
       {
          m_reverse = false;
       }
       else
       {
-         --m_frameCount;
-         auto const pos = cameraPositions_.GetLastState();
-
+         const auto pos = cameraPositions_.GetLastState();
          camera_.SetCameraAtPosition(pos);
       }
    }
    else
    {
-      if (m_frameCount < (GetConfig().simulation.rewindFrames - 1))
-      {
-         ++m_frameCount;
-      }
-
+      const int32_t maxHistoryFrames = std::max(sim.MaxRewindFrames() - 1, 1);
+      rewindResource_.StepForward(dtSeconds, maxHistoryFrames, sim.targetFps, sim.rewindSeconds,
+                                  sim.rewindRechargeRate);
       cameraPositions_.PushState(camera_.GetPosition());
    }
 }
@@ -589,13 +589,10 @@ Game::BuildHudSnapshot() const
 {
    GameHudSnapshot snapshot;
    const auto& sim = GetConfig().simulation;
-   const int32_t maxRewindFrames = std::max(sim.rewindFrames - 1, 1);
-   const float targetFps = std::max(sim.targetFps, 1.0f);
+   const float maxRewindSeconds = std::max(sim.rewindSeconds, 0.5f);
 
-   snapshot.rewindFrames = std::clamp(m_frameCount, 0, maxRewindFrames);
-   snapshot.maxRewindFrames = maxRewindFrames;
-   snapshot.rewindSeconds = static_cast< float >(snapshot.rewindFrames) / targetFps;
-   snapshot.maxRewindSeconds = static_cast< float >(maxRewindFrames) / targetFps;
+   snapshot.rewindSeconds = std::clamp(rewindResource_.chargeSeconds, 0.0f, maxRewindSeconds);
+   snapshot.maxRewindSeconds = maxRewindSeconds;
    snapshot.rewinding = m_reverse;
 
    if (!currentLevel_)

@@ -10,11 +10,61 @@
 #include "renderer/window/window.hpp"
 #include "state_list.hpp"
 
+#include <algorithm>
 #include <glm/glm.hpp>
 #include <glm/gtx/transform.hpp>
 #include <vector>
 
 namespace looper {
+
+struct RewindResource
+{
+   float chargeSeconds = 0.0f;
+   int32_t recordedFrames = 0;
+
+   void
+   Reset()
+   {
+      chargeSeconds = 0.0f;
+      recordedFrames = 0;
+   }
+
+   void
+   StepForward(float dtSeconds, int32_t maxHistoryFrames, float targetFps, float maxRewindSeconds,
+               float rechargeRate)
+   {
+      const int32_t safeMaxFrames = std::max(maxHistoryFrames, 1);
+      if (recordedFrames < safeMaxFrames)
+      {
+         ++recordedFrames;
+      }
+
+      if (dtSeconds <= 0.0f)
+      {
+         return;
+      }
+
+      const float safeFps = std::max(targetFps, 1.0f);
+      const float availableHistorySeconds = static_cast< float >(recordedFrames) / safeFps;
+      const float ceiling = std::min(std::max(maxRewindSeconds, 0.0f), availableHistorySeconds);
+      const float safeRate = std::clamp(rechargeRate, 0.01f, 1.0f);
+      chargeSeconds = std::min(chargeSeconds + (dtSeconds * safeRate), ceiling);
+   }
+
+   bool
+   TryStepReverse(float dtSeconds)
+   {
+      if (recordedFrames <= 0 || chargeSeconds <= 1e-4f)
+      {
+         chargeSeconds = 0.0f;
+         return false;
+      }
+
+      --recordedFrames;
+      chargeSeconds = std::max(0.0f, chargeSeconds - std::max(dtSeconds, 0.0f));
+      return true;
+   }
+};
 
 class Game : public Application
 {
@@ -140,8 +190,8 @@ class Game : public Application
    // set to true when game runs in reverse mode
    bool m_reverse = false;
 
-   // number of frames saved for reverse mode (max value Simulation.RewindFrames)
-   int m_frameCount = 0;
+   // time-based rewind resource (default 3.0s capacity with slower forward recharge)
+   RewindResource rewindResource_ = {};
 
    // state of the game
    GameState m_state = GameState::GAME;

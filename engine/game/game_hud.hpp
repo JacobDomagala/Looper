@@ -36,10 +36,8 @@ struct GameHudSnapshot
    float reloadRemaining = 0.0f;
    float reloadDuration = 1.20f;
 
-   int32_t rewindFrames = 0;
-   int32_t maxRewindFrames = 499;
    float rewindSeconds = 0.0f;
-   float maxRewindSeconds = 2.0f;
+   float maxRewindSeconds = 3.0f;
    bool rewinding = false;
 
    int32_t aliveEnemies = 0;
@@ -50,7 +48,7 @@ struct GameHudSnapshot
 ComputeHealthFraction(int32_t hp, int32_t maxHp);
 
 [[nodiscard]] float
-ComputeRewindFraction(int32_t rewindFrames, int32_t maxRewindFrames);
+ComputeRewindFraction(float rewindSeconds, float maxRewindSeconds);
 
 [[nodiscard]] float
 ComputeReloadProgress(bool reloading, float reloadRemaining, float reloadDuration);

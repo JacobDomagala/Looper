@@ -72,7 +72,7 @@ Display, lighting, and simulation settings live in `assets/config.json` (overrid
   - `UIScale` — `"Auto"` (scales cleanly for 1080p / 1440p / 4K and HiDPI) or an explicit scale factor
   - `ViewHeight` — vertical world units visible at default zoom (`1080` keeps identical framing at 4K; `0` maps 1:1 to pixels)
 - **`Lighting.MaxResolution`** — longest-axis cap for Radiance Cascades (default `2560` for crisp 2560×1440 lighting at 4K; 1080p still runs at 1280×720).
-- **`Simulation`** — `TargetFPS` and `RewindFrames`.
+- **`Simulation`** — `TargetFPS`, `RewindSeconds` (default `3.0` seconds), and `RewindRechargeRate` (default `0.35`).
 - **`Game.Level`** — level loaded when launching `Looper` standalone.
 
 ## Usage

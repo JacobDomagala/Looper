@@ -159,14 +159,13 @@ ComputeHealthFraction(int32_t hp, int32_t maxHp)
 }
 
 float
-ComputeRewindFraction(int32_t rewindFrames, int32_t maxRewindFrames)
+ComputeRewindFraction(float rewindSeconds, float maxRewindSeconds)
 {
-   if (maxRewindFrames <= 0)
+   if (maxRewindSeconds <= 1e-4f)
    {
       return 0.0f;
    }
-   return std::clamp(static_cast< float >(rewindFrames) / static_cast< float >(maxRewindFrames),
-                     0.0f, 1.0f);
+   return std::clamp(rewindSeconds / maxRewindSeconds, 0.0f, 1.0f);
 }
 
 float
@@ -553,7 +552,7 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
 
       // Time Rewind resource bar.
       const float rewindFraction =
-         ComputeRewindFraction(snapshot.rewindFrames, snapshot.maxRewindFrames);
+         ComputeRewindFraction(snapshot.rewindSeconds, snapshot.maxRewindSeconds);
       const ImVec4 rewindColor = ChooseRewindBarColor(snapshot.rewinding, rewindFraction);
 
       const float rewindLabelY = hpBarY + barHeight + (14.0f * scale);
@@ -732,8 +731,9 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
    // 5. Center banner when player is down.
    if (!snapshot.alive)
    {
+      const bool canRewind = snapshot.rewindSeconds > 0.05f;
       const float boxW = 390.0f * scale;
-      const float boxH = (snapshot.rewindFrames > 0 ? 124.0f : 96.0f) * scale;
+      const float boxH = (canRewind ? 124.0f : 96.0f) * scale;
       const ImVec2 boxMin = {(displaySize.x - boxW) * 0.5f, (displaySize.y - boxH) * 0.42f};
       const ImVec2 boxMax = {boxMin.x + boxW, boxMin.y + boxH};
 
@@ -754,7 +754,7 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
       }
 
       float lineY = boxMin.y + (58.0f * scale);
-      if (snapshot.rewindFrames > 0)
+      if (canRewind)
       {
          const char* rewindHint = "Hold [Left Ctrl] to Rewind Time";
          const float w = ImGui::CalcTextSize(rewindHint).x;

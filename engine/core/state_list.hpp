@@ -49,8 +49,8 @@ template < typename StateT > struct StateList
    {
       if (frames_.empty())
       {
-         // Capacity comes from Simulation.RewindFrames so every object rewinds equally far.
-         const auto capacity = std::max(GetConfig().simulation.rewindFrames, 2);
+         // Capacity comes from Simulation.RewindSeconds * TargetFPS so every object rewinds equally far.
+         const auto capacity = std::max(GetConfig().simulation.MaxRewindFrames(), 2);
          frames_.resize(static_cast< size_t >(capacity));
          lastFrame_ = capacity - 1;
       }
