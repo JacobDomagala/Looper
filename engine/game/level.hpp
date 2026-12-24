@@ -16,6 +16,23 @@ class Application;
 class GameObject;
 class Game;
 
+struct FallenBodyPlacement
+{
+   glm::vec2 position = {};
+   float angle = 0.0f;
+};
+
+[[nodiscard]] bool
+DoesBoxOverlapOccupiedCells(const PathFinder& pathFinder, const glm::ivec2& levelSize,
+                            uint32_t tileSize, const glm::vec2& center, const glm::vec2& size,
+                            float angle);
+
+[[nodiscard]] std::optional< FallenBodyPlacement >
+FindFreeFallenBodyPlacementOnGrid(const PathFinder& pathFinder, const glm::ivec2& levelSize,
+                                  uint32_t tileSize, const glm::vec2& origin,
+                                  const glm::vec2& bodyBoxSize, float preferredAngle,
+                                  float maxSearchRadius = 256.0f);
+
 class Level
 {
  public:
@@ -163,6 +180,13 @@ class Level
    FindNearestFreePosition(const SpriteCollisionShape& shape,
                            Object::ID ignoreObjectID = Object::INVALID_ID,
                            float maxDistance = 32.0f) const;
+
+   [[nodiscard]] bool
+   DoesBoxOverlapOccupiedCell(const glm::vec2& center, const glm::vec2& size, float angle) const;
+
+   [[nodiscard]] std::optional< FallenBodyPlacement >
+   FindFreeFallenBodyPlacement(const glm::vec2& origin, const glm::vec2& bodyBoxSize,
+                               float preferredAngle, float maxSearchRadius = 256.0f) const;
 
    /**
     * \brief Get collided position along the line (from-to) with smooth wall sliding.

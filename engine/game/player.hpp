@@ -121,6 +121,9 @@ class Player : public GameObject
    [[nodiscard]] SpriteCollisionShape
    GetMovementCollisionShape() const;
 
+   [[nodiscard]] glm::vec2
+   GetFallenRestingPosition() const;
+
  private:
    [[nodiscard]] std::string
    ResolveBaseCharacterName() const;
@@ -150,6 +153,15 @@ class Player : public GameObject
       bool moving_ = false;
       bool sprinting_ = false;
       bool actionClipActive_ = false;
+
+      bool hasDeathTransition_ = false;
+      float deathTransitionElapsed_ = 0.0f;
+      glm::vec2 deathStartPos_ = {};
+      glm::vec2 deathTargetPos_ = {};
+      float deathStartAngle_ = 0.0f;
+      float deathTargetAngle_ = 0.0f;
+      float deathStartScale_ = 1.0f;
+      float deathTargetScale_ = 1.0f;
    };
 
    StateList< State > statesQueue_;

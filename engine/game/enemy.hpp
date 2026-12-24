@@ -63,6 +63,9 @@ class Enemy : public GameObject
    [[nodiscard]] glm::ivec2
    GetInitialPosition() const;
 
+   [[nodiscard]] glm::vec2
+   GetFallenRestingPosition() const;
+
  private:
    enum class ACTION : uint8_t
    {
@@ -129,6 +132,15 @@ class Enemy : public GameObject
       float viewAngle_ = {};
       bool actionClipActive_ = false;
       bool movedThisFrame_ = false;
+
+      bool hasDeathTransition_ = false;
+      float deathTransitionElapsed_ = 0.0f;
+      glm::vec2 deathStartPos_ = {};
+      glm::vec2 deathTargetPos_ = {};
+      float deathStartAngle_ = 0.0f;
+      float deathTargetAngle_ = 0.0f;
+      float deathStartScale_ = 1.0f;
+      float deathTargetScale_ = 1.0f;
    };
 
    StateList< State > enemyStatesQueue_;

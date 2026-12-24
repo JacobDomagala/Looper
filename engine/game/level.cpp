@@ -1267,6 +1267,187 @@ Level::FindNearestFreePosition(const SpriteCollisionShape& shape, Object::ID ign
    return std::nullopt;
 }
 
+bool
+DoesBoxOverlapOccupiedCells(const PathFinder& pathFinder, const glm::ivec2& levelSize,
+                            uint32_t tileSize, const glm::vec2& center, const glm::vec2& size,
+                            float angle)
+{
+   const auto inBounds = [&levelSize](const glm::vec2& pos) {
+      return pos.x >= 0.0f && pos.x < static_cast< float >(levelSize.x) && pos.y >= 0.0f
+             && pos.y < static_cast< float >(levelSize.y);
+   };
+
+   if (size.x <= 0.0f || size.y <= 0.0f)
+   {
+      return !inBounds(center);
+   }
+
+   const SpriteCollisionShape boxShape = {
+      .position = center,
+      .size = size,
+      .angle = angle,
+      .uvRect = {0.0f, 0.0f, 1.0f, 1.0f},
+      .alpha = 1.0f,
+      .alphaMask = nullptr,
+   };
+
+   const auto [worldMin, worldMax] = boxShape.GetWorldAabb();
+   if (!inBounds(worldMin) || !inBounds(worldMax))
+   {
+      return true;
+   }
+
+   if (!pathFinder.IsInitialized() || tileSize == 0U)
+   {
+      return false;
+   }
+
+   const auto tileF = static_cast< float >(tileSize);
+   const int32_t maxTileX = pathFinder.GetGridWidth() - 1;
+   const int32_t maxTileY = pathFinder.GetGridHeight() - 1;
+   const int32_t minX =
+      std::clamp(static_cast< int32_t >(std::floor(worldMin.x / tileF)), 0, maxTileX);
+   const int32_t maxX =
+      std::clamp(static_cast< int32_t >(std::floor(worldMax.x / tileF)), 0, maxTileX);
+   const int32_t minY =
+      std::clamp(static_cast< int32_t >(std::floor(worldMin.y / tileF)), 0, maxTileY);
+   const int32_t maxY =
+      std::clamp(static_cast< int32_t >(std::floor(worldMax.y / tileF)), 0, maxTileY);
+
+   for (int32_t ty = minY; ty <= maxY; ++ty)
+   {
+      const float y0 = static_cast< float >(ty) * tileF;
+      const float y1 = y0 + tileF;
+      for (int32_t tx = minX; tx <= maxX; ++tx)
+      {
+         const auto& node = pathFinder.GetNodeFromTile({tx, ty});
+         if (!node.occupied_)
+         {
+            continue;
+         }
+
+         const float x0 = static_cast< float >(tx) * tileF;
+         const float x1 = x0 + tileF;
+         if (boxShape.OverlapsAabb({x0, y0}, {x1, y1}))
+         {
+            return true;
+         }
+      }
+   }
+
+   return false;
+}
+
+std::optional< FallenBodyPlacement >
+FindFreeFallenBodyPlacementOnGrid(const PathFinder& pathFinder, const glm::ivec2& levelSize,
+                                  uint32_t tileSize, const glm::vec2& origin,
+                                  const glm::vec2& bodyBoxSize, float preferredAngle,
+                                  float maxSearchRadius)
+{
+   static constexpr std::array< float, 8 > angleOffsets = {
+      0.0f,
+      std::numbers::pi_v< float > * 0.25f,
+      -std::numbers::pi_v< float > * 0.25f,
+      std::numbers::pi_v< float > * 0.5f,
+      -std::numbers::pi_v< float > * 0.5f,
+      std::numbers::pi_v< float > * 0.75f,
+      -std::numbers::pi_v< float > * 0.75f,
+      std::numbers::pi_v< float >,
+   };
+
+   const auto normalizeAngle = [](float angle) {
+      return std::remainder(angle, 2.0f * std::numbers::pi_v< float >);
+   };
+
+   // 1. Try staying right at the death spot first (preferred angle, then rotated angles).
+   for (const float offset : angleOffsets)
+   {
+      const float candidateAngle = normalizeAngle(preferredAngle + offset);
+      if (!DoesBoxOverlapOccupiedCells(pathFinder, levelSize, tileSize, origin, bodyBoxSize,
+                                       candidateAngle))
+      {
+         return FallenBodyPlacement{.position = origin, .angle = candidateAngle};
+      }
+   }
+
+   // 2. Expand outward in concentric rings, prioritizing minimal shift and minimal rotation.
+   constexpr uint32_t numDirections = 16U;
+   static constexpr std::array< float, 11 > probeRadii = {16.0f,  32.0f,  48.0f,  64.0f,
+                                                          80.0f,  96.0f,  128.0f, 160.0f,
+                                                          192.0f, 224.0f, 256.0f};
+
+   float prevRadius = 0.0f;
+   for (const float rawRadius : probeRadii)
+   {
+      const float radius = std::min(rawRadius, maxSearchRadius);
+      if (radius <= prevRadius)
+      {
+         continue;
+      }
+
+      for (const float offset : angleOffsets)
+      {
+         const float candidateAngle = normalizeAngle(preferredAngle + offset);
+         for (uint32_t d = 0; d < numDirections; ++d)
+         {
+            const float theta = (static_cast< float >(d) * 2.0f * std::numbers::pi_v< float >)
+                                / static_cast< float >(numDirections);
+            const glm::vec2 dir{std::cos(theta), std::sin(theta)};
+            const glm::vec2 candidatePos = origin + (dir * radius);
+
+            if (!DoesBoxOverlapOccupiedCells(pathFinder, levelSize, tileSize, candidatePos,
+                                             bodyBoxSize, candidateAngle))
+            {
+               // Refine radially so the body sits as close to the death point as possible
+               // while keeping its bounding box completely clear of every occupied cell.
+               float lo = prevRadius;
+               float hi = radius;
+               for (int32_t iter = 0; iter < 4; ++iter)
+               {
+                  const float mid = 0.5f * (lo + hi);
+                  if (DoesBoxOverlapOccupiedCells(pathFinder, levelSize, tileSize,
+                                                  origin + (dir * mid), bodyBoxSize,
+                                                  candidateAngle))
+                  {
+                     lo = mid;
+                  }
+                  else
+                  {
+                     hi = mid;
+                  }
+               }
+               return FallenBodyPlacement{
+                  .position = origin + (dir * hi),
+                  .angle = candidateAngle,
+               };
+            }
+         }
+      }
+
+      prevRadius = radius;
+      if (radius >= maxSearchRadius)
+      {
+         break;
+      }
+   }
+
+   return std::nullopt;
+}
+
+bool
+Level::DoesBoxOverlapOccupiedCell(const glm::vec2& center, const glm::vec2& size, float angle) const
+{
+   return DoesBoxOverlapOccupiedCells(pathFinder_, levelSize_, tileWidth_, center, size, angle);
+}
+
+std::optional< FallenBodyPlacement >
+Level::FindFreeFallenBodyPlacement(const glm::vec2& origin, const glm::vec2& bodyBoxSize,
+                                   float preferredAngle, float maxSearchRadius) const
+{
+   return FindFreeFallenBodyPlacementOnGrid(pathFinder_, levelSize_, tileWidth_, origin,
+                                            bodyBoxSize, preferredAngle, maxSearchRadius);
+}
+
 glm::vec2
 Level::GetCollidedPosition(const glm::vec2& fromPos, const glm::vec2& toPos, float collisionRadius)
 {

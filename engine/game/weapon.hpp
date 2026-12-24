@@ -16,6 +16,9 @@ inline constexpr const char* PICKUP_ANIMATION_SHEET = "Relay/Animation/Pickups/s
 
 inline constexpr int32_t STANDING_ACTOR_RENDER_LAYER = 1;
 inline constexpr int32_t FALLEN_ACTOR_RENDER_LAYER = 6;
+// Fallen human collapse sheets span full lying body length (~280-295 world units at 1.0x);
+// scaling to 0.62x keeps fallen bodies (~170-182 units) proportional to vehicles, benches, and props.
+inline constexpr float FALLEN_HUMAN_BODY_SCALE = 0.62f;
 
 enum class WeaponType : uint8_t
 {

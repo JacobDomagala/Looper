@@ -725,4 +725,74 @@ RasterizeSpriteTiles(const SpriteCollisionShape& shape, uint32_t tileSize, int32
    return result;
 }
 
+[[nodiscard]] inline glm::vec2
+ComputeOpaqueBoundingSize(const AlphaMask* mask, const glm::vec4& uvRect,
+                          const glm::vec2& quadSize, const glm::vec2& fallbackFraction = {0.65f, 0.92f})
+{
+   if (quadSize.x <= 0.0f || quadSize.y <= 0.0f)
+   {
+      return {};
+   }
+
+   if (mask == nullptr || !mask->IsValid() || !mask->HasTransparency() || !mask->HasAnyOpaque())
+   {
+      return quadSize * fallbackFraction;
+   }
+
+   const float u0 = std::clamp(std::min(uvRect.x, uvRect.z), 0.0f, 1.0f);
+   const float u1 = std::clamp(std::max(uvRect.x, uvRect.z), 0.0f, 1.0f);
+   const float v0 = std::clamp(std::min(uvRect.y, uvRect.w), 0.0f, 1.0f);
+   const float v1 = std::clamp(std::max(uvRect.y, uvRect.w), 0.0f, 1.0f);
+   const float uvSpanX = std::max(u1 - u0, 1e-4f);
+   const float uvSpanY = std::max(v1 - v0, 1e-4f);
+
+   const auto widthF = static_cast< float >(mask->GetWidth());
+   const auto heightF = static_cast< float >(mask->GetHeight());
+   const uint32_t txMin =
+      std::min(static_cast< uint32_t >(std::floor(u0 * widthF)), mask->GetWidth() - 1U);
+   const uint32_t tyMin =
+      std::min(static_cast< uint32_t >(std::floor(v0 * heightF)), mask->GetHeight() - 1U);
+   const uint32_t txMax = std::clamp(
+      static_cast< uint32_t >(std::max< int64_t >(0, static_cast< int64_t >(std::ceil(u1 * widthF)) - 1)),
+      txMin, mask->GetWidth() - 1U);
+   const uint32_t tyMax = std::clamp(
+      static_cast< uint32_t >(std::max< int64_t >(0, static_cast< int64_t >(std::ceil(v1 * heightF)) - 1)),
+      tyMin, mask->GetHeight() - 1U);
+
+   uint32_t minOpaqueX = txMax + 1U;
+   uint32_t maxOpaqueX = 0U;
+   uint32_t minOpaqueY = tyMax + 1U;
+   uint32_t maxOpaqueY = 0U;
+   bool foundOpaque = false;
+
+   for (uint32_t ty = tyMin; ty <= tyMax; ++ty)
+   {
+      for (uint32_t tx = txMin; tx <= txMax; ++tx)
+      {
+         if (mask->IsOpaqueAtTexel(tx, ty))
+         {
+            minOpaqueX = std::min(minOpaqueX, tx);
+            maxOpaqueX = std::max(maxOpaqueX, tx);
+            minOpaqueY = std::min(minOpaqueY, ty);
+            maxOpaqueY = std::max(maxOpaqueY, ty);
+            foundOpaque = true;
+         }
+      }
+   }
+
+   if (!foundOpaque)
+   {
+      return quadSize * fallbackFraction;
+   }
+
+   const float fracX =
+      static_cast< float >(maxOpaqueX - minOpaqueX + 1U) / (widthF * uvSpanX);
+   const float fracY =
+      static_cast< float >(maxOpaqueY - minOpaqueY + 1U) / (heightF * uvSpanY);
+   return {
+      quadSize.x * std::clamp(fracX, 0.1f, 1.0f),
+      quadSize.y * std::clamp(fracY, 0.1f, 1.0f),
+   };
+}
+
 } // namespace looper

@@ -15,7 +15,7 @@ namespace {
 
 constexpr float POOL_BASE_SPRITE_SIZE = 16.0f;
 constexpr float BLOOD_IMPACT_BASE_SIZE = 96.0f;
-constexpr float BLOOD_POOL_BASE_SIZE = 128.0f;
+constexpr float BLOOD_POOL_BASE_SIZE = 104.0f;
 constexpr float ACTOR_HIT_RADIUS_FACTOR = 0.35f;
 constexpr float MIN_ACTOR_HIT_RADIUS = 16.0f;
 constexpr float MUZZLE_FLASH_DURATION_S = 0.065f;
@@ -715,7 +715,7 @@ CombatSystem::ResolveSegmentHit(Level& level, const SegmentHitResult& hit, const
 
          if (wasAlive && !player.IsAlive())
          {
-            SpawnBloodPool(player.GetCenteredPosition(), mechanical);
+            SpawnBloodPool(player.GetFallenRestingPosition(), mechanical);
             SpawnDroppedWeapon(level, player.GetCenteredPosition(), direction,
                                player.GetCurrentWeaponType(),
                                static_cast< float >(player.GetSize().x));
@@ -754,7 +754,7 @@ CombatSystem::ResolveSegmentHit(Level& level, const SegmentHitResult& hit, const
 
          if (wasAlive && !enemy.IsAlive())
          {
-            SpawnBloodPool(enemy.GetCenteredPosition(), mechanical);
+            SpawnBloodPool(enemy.GetFallenRestingPosition(), mechanical);
             SpawnDroppedWeapon(level, enemy.GetCenteredPosition(), direction,
                                enemy.GetWeaponType(), static_cast< float >(enemy.GetSize().x));
             EmitEvent({

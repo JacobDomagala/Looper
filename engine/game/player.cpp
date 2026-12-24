@@ -17,6 +17,33 @@ namespace looper {
 namespace {
 
 constexpr float PLAYER_HIT_FLASH_DURATION_S = 0.12f;
+constexpr float PLAYER_DEATH_SETTLE_DURATION_S = 0.45f;
+
+glm::vec4
+ComputeLastFrameUvRect(const SpriteAnimator& animator)
+{
+   const auto* set = animator.GetAnimationSet();
+   const auto* clip = animator.GetCurrentClip();
+   if (set == nullptr || clip == nullptr || set->columns == 0U || set->rows == 0U)
+   {
+      return {0.0f, 0.0f, 1.0f, 1.0f};
+   }
+
+   const uint32_t totalCells = set->columns * set->rows;
+   const uint32_t lastFrame =
+      std::min(clip->startFrame + (clip->frameCount > 0U ? (clip->frameCount - 1U) : 0U),
+               totalCells > 0U ? (totalCells - 1U) : 0U);
+   const uint32_t col = lastFrame % set->columns;
+   const uint32_t row = lastFrame / set->columns;
+   const float invCols = 1.0f / static_cast< float >(set->columns);
+   const float invRows = 1.0f / static_cast< float >(set->rows);
+   return {
+      static_cast< float >(col) * invCols,
+      static_cast< float >(row) * invRows,
+      static_cast< float >(col + 1U) * invCols,
+      static_cast< float >(row + 1U) * invRows,
+   };
+}
 
 float
 SamplePlayerSpread(float maxSpreadRadians)
@@ -201,15 +228,51 @@ Player::Hit(int32_t dmg)
       sprite_.ChangeRenderLayer(FALLEN_ACTOR_RENDER_LAYER, true);
 
       const float worldFacing = currentState_.viewAngle_ + GetForwardAngleOffset();
+      const auto baseCharacter = ResolveBaseCharacterName();
       const auto deathChar = ResolveDeathAnimationCharacter(
-         ResolveBaseCharacterName(),
+         baseCharacter,
          currentWeapon_ != nullptr ? currentWeapon_->GetType() : WeaponType::NONE);
       if (!deathChar.empty()
           && SwitchSpriteAnimationSet(COLLAPSE_ANIMATION_SHEET, deathChar, "Death", true))
       {
-         currentState_.viewAngle_ =
+         const float preferredAngle =
             std::remainder(worldFacing - GetForwardAngleOffset(), 2.0f * std::numbers::pi_v< float >);
-         sprite_.Rotate(currentState_.viewAngle_);
+         currentState_.viewAngle_ = preferredAngle;
+         sprite_.Rotate(preferredAngle);
+
+         const float rawScale = spriteAnimator_.GetSizeMultiplier();
+         const float targetScale = IsMechanicalCharacter(baseCharacter)
+                                      ? rawScale
+                                      : (rawScale * FALLEN_HUMAN_BODY_SCALE);
+         const glm::vec2 finalQuadSize = sprite_.GetSize() * targetScale;
+         const auto* tex = sprite_.GetTexture();
+         const AlphaMask* mask = (tex != nullptr && tex->GetAlphaMask().IsValid())
+                                    ? &tex->GetAlphaMask()
+                                    : nullptr;
+         const glm::vec2 fallenBoxSize =
+            ComputeOpaqueBoundingSize(mask, ComputeLastFrameUvRect(spriteAnimator_), finalQuadSize);
+
+         glm::vec2 targetPos = sprite_.GetPosition();
+         float targetAngle = preferredAngle;
+         if (appHandle_ != nullptr && appHandle_->HasLevel())
+         {
+            if (const auto placement = appHandle_->GetLevel().FindFreeFallenBodyPlacement(
+                   sprite_.GetPosition(), fallenBoxSize, preferredAngle);
+                placement.has_value())
+            {
+               targetPos = placement->position;
+               targetAngle = placement->angle;
+            }
+         }
+
+         currentState_.hasDeathTransition_ = true;
+         currentState_.deathTransitionElapsed_ = 0.0f;
+         currentState_.deathStartPos_ = sprite_.GetPosition();
+         currentState_.deathTargetPos_ = targetPos;
+         currentState_.deathStartAngle_ = preferredAngle;
+         currentState_.deathTargetAngle_ = targetAngle;
+         currentState_.deathStartScale_ = rawScale;
+         currentState_.deathTargetScale_ = targetScale;
       }
       currentState_.actionClipActive_ = true;
       return;
@@ -230,6 +293,8 @@ Player::Respawn()
    currentState_.actionClipActive_ = false;
    currentState_.moving_ = false;
    currentState_.sprinting_ = false;
+   currentState_.hasDeathTransition_ = false;
+   currentState_.deathTransitionElapsed_ = 0.0f;
 
    for (size_t i = 0; i < weapons_.size(); ++i)
    {
@@ -327,6 +392,13 @@ Player::GetMovementCollisionShape() const
    }
 
    return sprite_.GetCollisionShape();
+}
+
+glm::vec2
+Player::GetFallenRestingPosition() const
+{
+   return (!IsAlive() && currentState_.hasDeathTransition_) ? currentState_.deathTargetPos_
+                                                            : sprite_.GetPosition();
 }
 
 void
@@ -447,6 +519,29 @@ Player::UpdateInternal(bool isReverse)
                }
             }
          }
+      }
+      else if (currentState_.hasDeathTransition_)
+      {
+         currentState_.deathTransitionElapsed_ =
+            std::min(currentState_.deathTransitionElapsed_ + dtSeconds,
+                     PLAYER_DEATH_SETTLE_DURATION_S);
+         const float rawT =
+            std::clamp(currentState_.deathTransitionElapsed_ / PLAYER_DEATH_SETTLE_DURATION_S,
+                       0.0f, 1.0f);
+         const float easedT = 1.0f - ((1.0f - rawT) * (1.0f - rawT));
+         const glm::vec2 pos =
+            glm::mix(currentState_.deathStartPos_, currentState_.deathTargetPos_, easedT);
+         const float angleDelta = std::remainder(
+            currentState_.deathTargetAngle_ - currentState_.deathStartAngle_,
+            2.0f * std::numbers::pi_v< float >);
+         const float angle = std::remainder(currentState_.deathStartAngle_ + (angleDelta * easedT),
+                                            2.0f * std::numbers::pi_v< float >);
+         const float scale =
+            glm::mix(currentState_.deathStartScale_, currentState_.deathTargetScale_, easedT);
+
+         currentState_.viewAngle_ = angle;
+         sprite_.SetInitialPosition(pos);
+         sprite_.SetModifiers({.scale = {scale, scale}});
       }
    }
 
