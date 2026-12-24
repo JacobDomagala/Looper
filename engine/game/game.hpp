@@ -19,6 +19,10 @@ namespace looper {
 class Game : public Application
 {
  public:
+   // Capped game-mode zoom bounds: 0.70x (zoom out) to 1.50x (zoom in).
+   static constexpr float GAME_MIN_ZOOM_OUT = -0.60f;
+   static constexpr float GAME_MAX_ZOOM_IN = 1.00f;
+
    ~Game() override;
 
    void

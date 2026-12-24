@@ -85,7 +85,7 @@ On Linux, when CMake finds the Vulkan SDK validation layer, it generates launche
 
 ### Controls
 - **Editor:** `Right-click drag` pan · `Scroll` zoom · `T` / `R` / `S` translate / rotate / scale gizmo · `Ctrl+C` / `Ctrl+V` / `Delete` copy / paste / delete · `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) undo / redo · `F3` CPU/GPU profiler
-- **Game mode:** `W A S D` move · `Left Shift` sprint · `Left Click` shoot · `R` reload · `1` / `2` / `Q` / `Scroll` switch weapon (Kestrel / Mastiff) · `E` interact · hold `Left Ctrl` rewind time · `Enter` respawn when down · `Esc` exit
+- **Game mode:** `W A S D` move · `Left Shift` sprint · `Left Click` shoot · `R` reload · `1` / `2` / `Q` switch weapon (Kestrel / Mastiff) · `Scroll` / `+` / `-` / `0` zoom · `E` interact / pickup · hold `Left Ctrl` rewind time · `Enter` respawn when down · `Esc` exit
 
 ## Contributing
 If you would like to contribute to the project, please fork the repository and submit a pull request with your proposed changes. We welcome any improvements or new features that enhance the functionality and user experience of Looper.

@@ -1,8 +1,10 @@
 #include "game/combat.hpp"
+#include "game/game.hpp"
 #include "game/game_hud.hpp"
 #include "game/level.hpp"
 #include "game/sprite_animation.hpp"
 #include "game/weapon.hpp"
+#include "renderer/camera/camera.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -414,6 +416,40 @@ TestHudResourceCalculations()
            "Completed reload must report 1.0 progress");
 }
 
+void
+TestGameCameraZoomCaps()
+{
+   renderer::Camera camera;
+   camera.Create({500.0f, 500.0f, 0.0f}, {1920, 1080}, renderer::Camera::originalLookAt,
+                 renderer::Camera::originalUpVec, 5.0f, 1080.0f);
+   camera.SetZoomLimits(Game::GAME_MIN_ZOOM_OUT, Game::GAME_MAX_ZOOM_IN);
+
+   Require(std::abs(camera.GetZoomLevel()) < 1e-5f, "Initial camera zoom must be 0.0");
+   Require(std::abs(camera.GetMinZoomOut() - Game::GAME_MIN_ZOOM_OUT) < 1e-5f,
+           "Camera min zoom must match Game::GAME_MIN_ZOOM_OUT");
+   Require(std::abs(camera.GetMaxZoomIn() - Game::GAME_MAX_ZOOM_IN) < 1e-5f,
+           "Camera max zoom must match Game::GAME_MAX_ZOOM_IN");
+
+   // Excessive zoom in must cap cleanly at GAME_MAX_ZOOM_IN.
+   camera.Zoom(100.0f);
+   Require(std::abs(camera.GetZoomLevel() - Game::GAME_MAX_ZOOM_IN) < 1e-5f,
+           "Zooming in must cap at GAME_MAX_ZOOM_IN");
+
+   // Excessive zoom out must cap cleanly at GAME_MIN_ZOOM_OUT.
+   camera.Zoom(-100.0f);
+   Require(std::abs(camera.GetZoomLevel() - Game::GAME_MIN_ZOOM_OUT) < 1e-5f,
+           "Zooming out must cap at GAME_MIN_ZOOM_OUT");
+
+   // ResetZoom returns to 0.0.
+   camera.ResetZoom();
+   Require(std::abs(camera.GetZoomLevel()) < 1e-5f, "ResetZoom must restore zoom to 0.0");
+
+   // Guard against unsafe extreme minZoomOut that would invert ortho projection.
+   camera.SetZoomLimits(-5.0f, 0.5f);
+   Require(camera.GetMinZoomOut() > -2.0f,
+           "Camera::SetZoomLimits must keep ortho denominator strictly positive");
+}
+
 } // namespace
 
 int
@@ -427,6 +463,7 @@ main()
       TestBallisticsGeometry();
       TestCombatSystemHeadlessAndRewind();
       TestHudResourceCalculations();
+      TestGameCameraZoomCaps();
       std::cout << "Weapon specs, armed/death sprites, ballistics, and combat rewind tests passed\n";
       return EXIT_SUCCESS;
    }

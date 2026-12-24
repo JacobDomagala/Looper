@@ -381,6 +381,7 @@ Game::LoadLevel(const std::string& pathToLevel)
    camera_.Create(glm::vec3(currentLevel_->GetPlayer().GetCenteredPosition(), 0.0f),
                   window_.GetSize(), renderer::Camera::originalLookAt,
                   renderer::Camera::originalUpVec, 5.0f, GetConfig().gameDisplay.viewHeight);
+   camera_.SetZoomLimits(GAME_MIN_ZOOM_OUT, GAME_MAX_ZOOM_IN);
    camera_.SetLevelSize(currentLevel_->GetSize());
    hud_.RefreshWeaponIcons();
 
@@ -449,6 +450,28 @@ Game::ProcessInput(time::milliseconds deltaTime)
 void
 Game::KeyCallback(KeyEvent& event)
 {
+   if (event.action_ == GLFW_PRESS || event.action_ == GLFW_REPEAT)
+   {
+      if (currentLevel_ && (event.key_ == GLFW_KEY_EQUAL || event.key_ == GLFW_KEY_KP_ADD))
+      {
+         camera_.Zoom(1.0f);
+         event.handled_ = true;
+         return;
+      }
+      if (currentLevel_ && (event.key_ == GLFW_KEY_MINUS || event.key_ == GLFW_KEY_KP_SUBTRACT))
+      {
+         camera_.Zoom(-1.0f);
+         event.handled_ = true;
+         return;
+      }
+      if (currentLevel_ && (event.key_ == GLFW_KEY_0 || event.key_ == GLFW_KEY_KP_0))
+      {
+         camera_.ResetZoom();
+         event.handled_ = true;
+         return;
+      }
+   }
+
    if (event.action_ == GLFW_PRESS)
    {
       if (event.key_ == GLFW_KEY_ESCAPE)
@@ -520,9 +543,9 @@ Game::MouseButtonCallback(MouseButtonEvent& event)
 void
 Game::MouseScrollCallback(MouseScrollEvent& event)
 {
-   if (!m_reverse && currentLevel_ && event.yOffset_ != 0.0)
+   if (currentLevel_ && event.yOffset_ != 0.0)
    {
-      currentLevel_->GetPlayer().CycleWeapon(event.yOffset_ > 0.0 ? -1 : 1);
+      camera_.Zoom(static_cast< float >(event.yOffset_));
       event.handled_ = true;
    }
 }
