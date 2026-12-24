@@ -847,6 +847,7 @@ UpdateUniformBuffer()
    tmpUBO.viewport = {static_cast< float >(renderData.swapChainExtent.width),
                       static_cast< float >(renderData.swapChainExtent.height), capture.uvOffset.x,
                       capture.uvOffset.y};
+   tmpUBO.postFx = renderData.postFx;
 
    auto& ubo = renderData.uniformBuffers.at(frame);
    if (!ubo.mapped_)

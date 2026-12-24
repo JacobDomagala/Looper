@@ -11,6 +11,7 @@ layout(set = 0, binding = 0) uniform UniformBufferObject
     mat4 viewProj;
     vec4 lighting; // enabled, ambient, intensity, coverage scale
     vec4 viewport; // width, height, lighting capture UV offset
+    vec4 postFx;   // rewind intensity, rewind time (s), smear dir X, smear dir Y
 } ubo;
 
 layout(location = 0) in VS_OUT
@@ -56,13 +57,56 @@ main(void)
     vec2 duvdx = dFdx(fs_in.fTexCoord);
     vec2 duvdy = dFdy(fs_in.fTexCoord);
     vec2 uv = fs_in.fTexCoord;
+    vec2 uvMin = vec2(0.0);
+    vec2 uvMax = vec2(1.0);
     if (fs_in.fIsAtlas > 0.5)
     {
         vec2 texSize = vec2(textureSize(textures[nonuniformEXT(fs_in.fDiffSampl)], 0));
         vec2 halfTexel = 0.5 / max(texSize, vec2(1.0));
-        uv = clamp(uv, fs_in.fAtlasCell.xy + halfTexel, fs_in.fAtlasCell.zw - halfTexel);
+        uvMin = fs_in.fAtlasCell.xy + halfTexel;
+        uvMax = fs_in.fAtlasCell.zw - halfTexel;
+        uv = clamp(uv, uvMin, uvMax);
     }
+
+    float rewindAmt = clamp(ubo.postFx.x, 0.0, 1.0);
     vec4 base = textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uv, duvdx, duvdy);
+    if (rewindAmt > 0.001)
+    {
+        float rewindT = ubo.postFx.y;
+        vec2 screenUV = gl_FragCoord.xy / max(ubo.viewport.xy, vec2(1.0));
+        vec2 smearDir = length(ubo.postFx.zw) > 0.01 ? normalize(ubo.postFx.zw) : vec2(1.0, 0.0);
+        vec2 pxStep = duvdx * smearDir.x + duvdy * smearDir.y;
+
+        // Horizontal VHS slice jitter.
+        float band = floor(screenUV.y * 44.0 + rewindT * 20.0);
+        float bandHash = fract(sin(dot(vec2(band, floor(rewindT * 24.0)), vec2(127.1, 311.7))) * 43758.5453);
+        float glitchPx = step(0.84, bandHash) * (((bandHash - 0.84) / 0.16) * 2.0 - 1.0) * 14.0 * rewindAmt;
+
+        // Chromatic RGB split + trailing smear along rewind direction.
+        float caPx = (3.8 + 2.4 * sin(rewindT * 26.0 + screenUV.y * 14.0)) * rewindAmt;
+        float smearPx = 7.5 * rewindAmt;
+
+        vec2 uvCenter = clamp(uv + pxStep * glitchPx, uvMin, uvMax);
+        vec2 uvRed = clamp(uv + pxStep * (glitchPx - caPx), uvMin, uvMax);
+        vec2 uvBlue = clamp(uv + pxStep * (glitchPx + caPx), uvMin, uvMax);
+        vec2 uvSmear1 = clamp(uv + pxStep * (glitchPx - smearPx), uvMin, uvMax);
+        vec2 uvSmear2 = clamp(uv + pxStep * (glitchPx - 2.0 * smearPx), uvMin, uvMax);
+
+        vec4 sCenter = textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uvCenter, duvdx, duvdy);
+        vec4 sRed = textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uvRed, duvdx, duvdy);
+        vec4 sBlue = textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uvBlue, duvdx, duvdy);
+        vec4 sSmear1 = textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uvSmear1, duvdx, duvdy);
+        vec4 sSmear2 = textureGrad(textures[nonuniformEXT(fs_in.fDiffSampl)], uvSmear2, duvdx, duvdy);
+
+        vec3 splitRgb = vec3(
+            mix(sCenter.r, sRed.r, 0.85 * rewindAmt),
+            sCenter.g,
+            mix(sCenter.b, sBlue.b, 0.85 * rewindAmt));
+        vec3 smearedRgb = splitRgb * 0.56 + sSmear1.rgb * 0.28 + sSmear2.rgb * 0.16;
+        float smearedAlpha = max(sCenter.a, max(sSmear1.a * 0.55, sSmear2.a * 0.30) * rewindAmt);
+        base = vec4(mix(base.rgb, smearedRgb, rewindAmt), mix(base.a, smearedAlpha, rewindAmt));
+    }
+
     outColor = fs_in.fColor * base;
     if (fs_in.fExtraSampl > 0)
     {
@@ -103,5 +147,28 @@ main(void)
             illumination = vec3(ubo.lighting.y) + ubo.lighting.z * rad;
         }
         outColor.rgb = toneMapFilmic(outColor.rgb * (illumination + fs_in.fEmissionOpacity.rgb));
+    }
+    if (rewindAmt > 0.001)
+    {
+        float rewindT = ubo.postFx.y;
+        vec2 screenUV = gl_FragCoord.xy / max(ubo.viewport.xy, vec2(1.0));
+
+        // Subtle cyberpunk cyan-teal shadow / magenta highlight color grade.
+        float lum = dot(outColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        vec3 cyberTint = mix(vec3(0.14, 0.82, 1.05), vec3(1.12, 0.38, 0.92), smoothstep(0.25, 0.85, lum));
+        vec3 graded = mix(outColor.rgb, outColor.rgb * cyberTint + vec3(0.015, 0.055, 0.085) * (1.0 - lum), 0.48 * rewindAmt);
+
+        // Animated CRT scanlines + scrolling VHS tracking band.
+        float scan = 1.0 - 0.14 * rewindAmt * (0.5 + 0.5 * sin(gl_FragCoord.y * 1.65 - rewindT * 48.0));
+        float wavePos = fract(screenUV.y + rewindT * 0.55);
+        float trackingBand = exp(-pow((wavePos - 0.5) * 18.0, 2.0)) * 0.22 * rewindAmt;
+
+        // Radial neon-edged vignette.
+        float edgeDist = length((screenUV - 0.5) * vec2(1.25, 1.0));
+        float vignette = 1.0 - smoothstep(0.32, 0.88, edgeDist) * 0.38 * rewindAmt;
+        vec3 edgeGlow = mix(vec3(0.08, 0.88, 1.0), vec3(0.95, 0.16, 0.68), screenUV.x)
+                        * smoothstep(0.42, 0.92, edgeDist) * 0.20 * rewindAmt;
+
+        outColor.rgb = graded * scan * vignette + vec3(0.18, 0.86, 1.0) * trackingBand + edgeGlow;
     }
 }

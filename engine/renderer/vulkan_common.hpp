@@ -219,6 +219,7 @@ struct RenderData
    glm::mat4 viewMat = {};
    glm::mat4 projMat = {};
    glm::mat4 projNoZoomMat = {};
+   glm::vec4 postFx = {};
 };
 
 /*
