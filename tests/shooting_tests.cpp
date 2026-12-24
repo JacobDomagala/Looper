@@ -728,59 +728,78 @@ TestCrosshairViewportAndGap()
 void
 TestPlayerStartingLoadoutsAndEnemyWeapons()
 {
+   const auto allTypes = GetAllWeaponTypes();
+   const auto availableWeapons = GetAllAvailableWeapons();
+   Require(allTypes.size() == availableWeapons.size() + 1U && allTypes.front() == WeaponType::NONE,
+           "GetAllWeaponTypes must include NONE followed by all available weapons");
+   Require(availableWeapons.size() == 2U, "Currently Kestrel and Mastiff must be registered");
+
    Player player;
    player.ConfigureWeapons({"Kestrel"});
+   Require(player.GetRangedWeaponSlot(0) == WeaponType::KESTREL
+              && player.GetRangedWeaponSlot(1) == WeaponType::NONE,
+           "Configuring single Kestrel must fill slot 1 and leave slot 2 empty");
    Require(player.GetCurrentWeaponType() == WeaponType::KESTREL,
            "Player configured with Kestrel must start with Kestrel");
    Require(player.HasWeapon(WeaponType::KESTREL) && !player.HasWeapon(WeaponType::MASTIFF),
            "Player configured with Kestrel only must not own Mastiff yet");
    Require(player.GetReserveAmmo(AmmoType::PISTOL) > 0 && player.GetReserveAmmo(AmmoType::RIFLE) == 0,
            "Player starting with Kestrel only must have pistol reserve and zero rifle reserve");
-   Require(player.GetWeapons() == std::vector< std::string >{"Kestrel"},
-           "GetWeapons must serialize Kestrel-only starting loadout");
+   Require(player.GetWeapons() == (std::vector< std::string >{"Kestrel", "None"}),
+           "GetWeapons must serialize both ranged slots");
 
-   // Attempting to switch to unowned Mastiff must keep Kestrel equipped.
+   // Attempting to switch to empty slot 2 must keep slot 1 Kestrel equipped.
    player.ChangeWeapon(1);
    Require(player.GetCurrentWeaponType() == WeaponType::KESTREL,
-           "Cannot switch to unowned Mastiff slot");
+           "Cannot switch to empty ranged slot 2");
 
-   // Looting a dropped Mastiff must unlock it, equip it, and award rifle reserve ammo.
+   // Looting a dropped Mastiff must place it in empty slot 2, equip it, and award rifle reserve ammo.
    player.LootDroppedWeapon(WeaponType::MASTIFF, true);
-   Require(player.HasWeapon(WeaponType::MASTIFF)
+   Require(player.GetRangedWeaponSlot(1) == WeaponType::MASTIFF
               && player.GetCurrentWeaponType() == WeaponType::MASTIFF,
-           "Looting dropped Mastiff must unlock and equip Mastiff");
+           "Looting dropped Mastiff must fill empty slot 2 and equip Mastiff");
    Require(player.GetReserveAmmo(AmmoType::RIFLE) == GetWeaponSpec(WeaponType::MASTIFF).lootAmmoAward,
            "Looting Mastiff must award rifle loot ammo");
 
-   // Configured starting loadout for serialization must stay Kestrel-only even after mid-run loot.
-   Require(player.GetWeapons() == std::vector< std::string >{"Kestrel"},
-           "GetWeapons must preserve configured starting loadout");
+   // Configured starting slots for serialization must stay [Kestrel, None] even after mid-run loot.
+   Require(player.GetWeapons() == (std::vector< std::string >{"Kestrel", "None"}),
+           "GetWeapons must preserve configured starting ranged slots");
 
-   // Mastiff-only starting loadout.
-   player.ConfigureWeapons({"Mastiff"});
-   Require(player.GetCurrentWeaponType() == WeaponType::MASTIFF
-              && !player.HasWeapon(WeaponType::KESTREL) && player.HasWeapon(WeaponType::MASTIFF),
-           "Player configured with Mastiff must start with Mastiff only");
-   Require(player.GetWeapons() == std::vector< std::string >{"Mastiff"},
-           "GetWeapons must serialize Mastiff-only starting loadout");
+   // Independent slot editing (e.g., Slot 1 = None, Slot 2 = Mastiff).
+   player.SetRangedWeaponSlot(0, WeaponType::NONE);
+   player.SetRangedWeaponSlot(1, WeaponType::MASTIFF);
+   Require(player.GetConfiguredRangedWeaponSlot(0) == WeaponType::NONE
+              && player.GetConfiguredRangedWeaponSlot(1) == WeaponType::MASTIFF,
+           "SetRangedWeaponSlot must independently configure each ranged slot");
+   Require(player.GetCurrentWeaponIndex() == 1
+              && player.GetCurrentWeaponType() == WeaponType::MASTIFF,
+           "With slot 1 empty and slot 2 Mastiff, slot 2 must be initially equipped");
+   Require(player.GetWeapons() == (std::vector< std::string >{"None", "Mastiff"}),
+           "GetWeapons must preserve exact slot 1 and slot 2 order");
 
-   // Unarmed starting loadout.
-   player.ConfigureWeapons({});
+   // Both slots empty -> unarmed until looting.
+   player.ConfigureWeapons({"None", "None"});
    Require(player.GetCurrentWeaponType() == WeaponType::NONE && player.GetCurrentWeapon() == nullptr
-              && player.GetWeapons().empty(),
-           "Player configured unarmed must start with no weapon");
+              && player.GetWeapons() == (std::vector< std::string >{"None", "None"}),
+           "Player configured with both slots None must start unarmed");
    player.LootDroppedWeapon(WeaponType::KESTREL, false);
-   Require(player.HasWeapon(WeaponType::KESTREL)
+   Require(player.GetRangedWeaponSlot(0) == WeaponType::KESTREL
               && player.GetCurrentWeaponType() == WeaponType::KESTREL,
-           "Auto-looting a weapon while unarmed must unlock and equip it");
+           "Auto-looting a weapon while unarmed must fill slot 1 and equip it");
 
-   // Both weapons with Mastiff equipped first.
+   // Reversed slot order: Slot 1 = Mastiff, Slot 2 = Kestrel.
    player.ConfigureWeapons({"Mastiff", "Kestrel"});
-   Require(player.GetCurrentWeaponType() == WeaponType::MASTIFF
-              && player.HasWeapon(WeaponType::KESTREL) && player.HasWeapon(WeaponType::MASTIFF),
-           "Configuring Mastiff then Kestrel must own both and equip Mastiff first");
+   Require(player.GetRangedWeaponSlot(0) == WeaponType::MASTIFF
+              && player.GetRangedWeaponSlot(1) == WeaponType::KESTREL
+              && player.GetCurrentWeaponIndex() == 0
+              && player.GetCurrentWeaponType() == WeaponType::MASTIFF,
+           "Configuring [Mastiff, Kestrel] must equip Mastiff in slot 1 and Kestrel in slot 2");
+   player.CycleWeapon(1);
+   Require(player.GetCurrentWeaponIndex() == 1
+              && player.GetCurrentWeaponType() == WeaponType::KESTREL,
+           "Cycling weapon must switch from slot 1 Mastiff to slot 2 Kestrel");
    Require(player.GetWeapons() == (std::vector< std::string >{"Mastiff", "Kestrel"}),
-           "GetWeapons must preserve starting weapon order");
+           "GetWeapons must preserve [Mastiff, Kestrel] slot order");
 
    // Enemy explicit weapon configuration (works in Editor & Game mode).
    Enemy enemy;
@@ -792,7 +811,47 @@ TestPlayerStartingLoadoutsAndEnemyWeapons()
            "Enemy EquipWeapon must store Kestrel");
    enemy.EquipWeapon(WeaponType::NONE);
    Require(enemy.GetWeaponType() == WeaponType::NONE,
-           "Enemy EquipWeapon must support Unarmed");
+           "Enemy EquipWeapon must support None");
+}
+
+void
+TestWeaponCameraShake()
+{
+   const auto& kestrel = GetWeaponSpec(WeaponType::KESTREL);
+   const auto& mastiff = GetWeaponSpec(WeaponType::MASTIFF);
+   Require(kestrel.cameraShakeIntensity > 0.0f && kestrel.cameraShakeDuration > 0.0f,
+           "Kestrel must have subtle non-zero camera shake");
+   Require(mastiff.cameraShakeIntensity > kestrel.cameraShakeIntensity
+              && mastiff.cameraShakeDuration > kestrel.cameraShakeDuration,
+           "Mastiff rifle must shake stronger and longer than Kestrel pistol");
+
+   CameraShakeState kestrelShake;
+   kestrelShake.Trigger(kestrel.cameraShakeIntensity, kestrel.cameraShakeDuration, {-1.0f, 0.0f});
+   const glm::vec2 kestrelOffset = kestrelShake.Update(0.01f);
+
+   CameraShakeState mastiffShake;
+   mastiffShake.Trigger(mastiff.cameraShakeIntensity, mastiff.cameraShakeDuration, {-1.0f, 0.0f});
+   const glm::vec2 mastiffOffset = mastiffShake.Update(0.01f);
+
+   Require(glm::length(kestrelOffset) > 0.0f && glm::length(mastiffOffset) > glm::length(kestrelOffset),
+           "Mastiff camera shake offset must exceed Kestrel camera shake offset");
+
+   // Shake must decay cleanly to zero once duration elapses.
+   const glm::vec2 settled = mastiffShake.Update(mastiff.cameraShakeDuration + 0.05f);
+   Require(glm::length(settled) == 0.0f, "Camera shake must settle to zero after duration");
+
+   // Repeated automatic shots must stay bounded.
+   for (int i = 0; i < 10; ++i)
+   {
+      mastiffShake.Trigger(mastiff.cameraShakeIntensity, mastiff.cameraShakeDuration, {-1.0f, 0.0f});
+      const glm::vec2 burstOffset = mastiffShake.Update(0.01f);
+      Require(glm::length(burstOffset) <= (mastiff.cameraShakeIntensity * 2.0f),
+              "Repeated rapid-fire camera shake must remain smoothly bounded");
+   }
+
+   mastiffShake.Reset();
+   Require(glm::length(mastiffShake.Update(0.01f)) == 0.0f,
+           "Reset must immediately clear camera shake");
 }
 
 } // namespace
@@ -814,6 +873,7 @@ main()
       TestTimeBasedRewindAndSlowerRecharge();
       TestCrosshairViewportAndGap();
       TestPlayerStartingLoadoutsAndEnemyWeapons();
+      TestWeaponCameraShake();
       std::cout << "Weapon specs, armed/death sprites, ballistics, and combat rewind tests passed\n";
       return EXIT_SUCCESS;
    }
