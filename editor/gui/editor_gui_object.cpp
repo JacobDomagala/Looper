@@ -20,10 +20,8 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
 #include <string>
-#include <vector>
 
 
 namespace looper {
@@ -53,57 +51,6 @@ GetDescriptor(renderer::TextureID id, VkDescriptorPool descriptorPool,
    }
 
    return descriptor;
-}
-
-struct PlayerLoadoutPreset
-{
-   const char* label = "";
-   std::vector< std::string > weapons;
-};
-
-const std::vector< PlayerLoadoutPreset >&
-GetPlayerLoadoutPresets()
-{
-   static const std::vector< PlayerLoadoutPreset > presets = {
-      {.label = "Unarmed", .weapons = {}},
-      {.label = "Kestrel", .weapons = {"Kestrel"}},
-      {.label = "Mastiff", .weapons = {"Mastiff"}},
-      {.label = "Kestrel + Mastiff", .weapons = {"Kestrel", "Mastiff"}},
-      {.label = "Mastiff + Kestrel", .weapons = {"Mastiff", "Kestrel"}},
-   };
-   return presets;
-}
-
-std::string
-FormatPlayerLoadoutLabel(const std::vector< std::string >& weapons)
-{
-   if (weapons.empty())
-   {
-      return "Unarmed";
-   }
-   std::string label;
-   for (size_t i = 0; i < weapons.size(); ++i)
-   {
-      if (i > 0U)
-      {
-         label += " + ";
-      }
-      label += weapons.at(i);
-   }
-   return label;
-}
-
-std::string
-FormatWeaponSummary(WeaponType weaponType)
-{
-   if (weaponType == WeaponType::NONE)
-   {
-      return "Melee only (no ranged attack)";
-   }
-   const auto& spec = GetWeaponSpec(weaponType);
-   return fmt::format("{} | {} | {} rd | {} dmg", AmmoTypeToName(spec.ammoType),
-                      (spec.fireMode == FireMode::AUTOMATIC) ? "Auto" : "Semi-Auto",
-                      spec.magazineSize, spec.damage);
 }
 } // namespace
 
@@ -321,12 +268,7 @@ EditorGUI::RenderGroupSelectModifications()
                FillWidth();
                if (ImGui::BeginCombo("##GroupEnemyWeapon", previewLabel.c_str()))
                {
-                  static constexpr std::array< WeaponType, 3 > WEAPON_OPTIONS = {
-                     WeaponType::NONE,
-                     WeaponType::KESTREL,
-                     WeaponType::MASTIFF,
-                  };
-                  for (const auto option : WEAPON_OPTIONS)
+                  for (const auto option : GetAllWeaponTypes())
                   {
                      const auto optionName = WeaponTypeToName(option);
                      if (ImGui::Selectable(optionName.c_str()))
@@ -878,7 +820,7 @@ EditorGUI::RenderGameObjectContent()
       const auto objType = gameObject.GetType();
       if (objType == ObjectType::ENEMY || objType == ObjectType::PLAYER)
       {
-         RenderCombatControls(gameObject);
+         RenderInventoryControls(gameObject);
       }
    }
 
@@ -1470,38 +1412,35 @@ EditorGUI::RenderSpriteAnimationControls(GameObject& gameObject)
 }
 
 void
-EditorGUI::RenderCombatControls(GameObject& gameObject)
+EditorGUI::RenderInventoryControls(GameObject& gameObject)
 {
    BlankLine();
    ImGui::SetNextItemOpen(true);
-   if (!ImGui::CollapsingHeader("Combat"))
+   if (!ImGui::CollapsingHeader("Inventory"))
    {
       return;
    }
 
    const auto objID = gameObject.GetID();
+   const auto allWeapons = GetAllWeaponTypes();
+
    if (gameObject.GetType() == ObjectType::ENEMY)
    {
       auto& enemy = dynamic_cast< Enemy& >(gameObject);
       const auto currentWeapon = enemy.GetWeaponType();
       const auto currentLabel = WeaponTypeToName(currentWeapon);
 
-      if (ImGui::BeginTable("EnemyCombatTable", 2))
+      if (ImGui::BeginTable("EnemyInventoryTable", 2))
       {
          const auto totalWidth = ImGui::GetContentRegionAvail().x;
-         ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 0.35f * totalWidth);
-         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.65f * totalWidth);
+         ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 0.40f * totalWidth);
+         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.60f * totalWidth);
 
          CreateActionRowLabel("Weapon", [&] {
             FillWidth();
             if (ImGui::BeginCombo("##EnemyWeapon", currentLabel.c_str()))
             {
-               static constexpr std::array< WeaponType, 3 > WEAPON_OPTIONS = {
-                  WeaponType::NONE,
-                  WeaponType::KESTREL,
-                  WeaponType::MASTIFF,
-               };
-               for (const auto option : WEAPON_OPTIONS)
+               for (const auto option : allWeapons)
                {
                   const auto optionName = WeaponTypeToName(option);
                   const bool isSelected = (option == currentWeapon);
@@ -1522,71 +1461,51 @@ EditorGUI::RenderCombatControls(GameObject& gameObject)
 
          ImGui::EndTable();
       }
-
-      const auto summary = FormatWeaponSummary(currentWeapon);
-      ImGui::TextDisabled("%s", summary.c_str());
-
-      if (currentWeapon != WeaponType::NONE)
-      {
-         const auto& animCfg = gameObject.GetSpriteAnimationConfig();
-         if (animCfg.enabled && !animCfg.character.empty()
-             && ResolveArmedAnimationCharacter(animCfg.character, currentWeapon).empty())
-         {
-            ImGui::TextColored({0.95f, 0.70f, 0.25f, 1.0f},
-                               "Note: '%s' has no armed sprite set for %s",
-                               animCfg.character.c_str(), currentLabel.c_str());
-         }
-      }
       return;
    }
 
    if (gameObject.GetType() == ObjectType::PLAYER)
    {
       auto& player = dynamic_cast< Player& >(gameObject);
-      const auto currentWeapons = player.GetWeapons();
-      const auto currentLabel = FormatPlayerLoadoutLabel(currentWeapons);
 
-      if (ImGui::BeginTable("PlayerCombatTable", 2))
+      if (ImGui::BeginTable("PlayerInventoryTable", 2))
       {
          const auto totalWidth = ImGui::GetContentRegionAvail().x;
-         ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 0.35f * totalWidth);
-         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.65f * totalWidth);
+         ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 0.40f * totalWidth);
+         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.60f * totalWidth);
 
-         CreateActionRowLabel("Starting Weapon", [&] {
-            FillWidth();
-            if (ImGui::BeginCombo("##PlayerStartingWeapon", currentLabel.c_str()))
-            {
-               for (const auto& preset : GetPlayerLoadoutPresets())
+         for (size_t slot = 0; slot < PLAYER_RANGED_WEAPON_SLOTS; ++slot)
+         {
+            const auto currentWeapon = player.GetConfiguredRangedWeaponSlot(slot);
+            const auto currentLabel = WeaponTypeToName(currentWeapon);
+            const auto rowLabel = fmt::format("Ranged Slot {}", slot + 1U);
+            const auto comboId = fmt::format("##PlayerRangedSlot{}", slot + 1U);
+
+            CreateActionRowLabel(rowLabel, [&] {
+               FillWidth();
+               if (ImGui::BeginCombo(comboId.c_str(), currentLabel.c_str()))
                {
-                  const bool isSelected = (preset.weapons == currentWeapons);
-                  if (ImGui::Selectable(preset.label, isSelected))
+                  for (const auto option : allWeapons)
                   {
-                     const auto before = CaptureObjectSnapshot(objID);
-                     player.ConfigureWeapons(preset.weapons);
-                     RecordObjectEdit({before}, {&objID, 1}, "Change Player Starting Weapon");
+                     const auto optionName = WeaponTypeToName(option);
+                     const bool isSelected = (option == currentWeapon);
+                     if (ImGui::Selectable(optionName.c_str(), isSelected))
+                     {
+                        const auto before = CaptureObjectSnapshot(objID);
+                        player.SetRangedWeaponSlot(slot, option);
+                        RecordObjectEdit({before}, {&objID, 1}, "Change Inventory Weapon");
+                     }
+                     if (isSelected)
+                     {
+                        ImGui::SetItemDefaultFocus();
+                     }
                   }
-                  if (isSelected)
-                  {
-                     ImGui::SetItemDefaultFocus();
-                  }
+                  ImGui::EndCombo();
                }
-               ImGui::EndCombo();
-            }
-         });
+            });
+         }
 
          ImGui::EndTable();
-      }
-
-      const auto equippedType = player.GetCurrentWeaponType();
-      if (equippedType == WeaponType::NONE)
-      {
-         ImGui::TextDisabled("Starts unarmed (can loot dropped enemy weapons)");
-      }
-      else
-      {
-         const auto summary = FormatWeaponSummary(equippedType);
-         ImGui::TextDisabled("Starts with: %s", WeaponTypeToName(equippedType).c_str());
-         ImGui::TextDisabled("%s", summary.c_str());
       }
    }
 }

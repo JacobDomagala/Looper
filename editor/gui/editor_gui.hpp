@@ -181,7 +181,10 @@ class EditorGUI : public InputListener
    RenderSpriteAnimationControls(GameObject& gameObject);
 
    void
-   RenderCombatControls(GameObject& gameObject);
+   RenderInventoryControls(GameObject& gameObject);
+
+   void
+   RenderWeaponsCatalog();
 
    void
    RenderProfilerWindow();
@@ -299,6 +302,7 @@ class EditorGUI : public InputListener
    std::string selectedGroup_ = "";
    std::string filterType_ = "All";
    std::string filterGroup_ = "All";
+   WeaponType selectedWeaponCatalog_ = WeaponType::KESTREL;
 
    // Undo / Redo history & active edit transactions
    EditorHistory history_ = {};
