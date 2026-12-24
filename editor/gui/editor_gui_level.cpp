@@ -141,7 +141,7 @@ EditorGUI::RenderMainPanel()
          [this] {
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.0f, 0.5f, 0.0f, 0.8f});
             ImGui::BeginDisabled(currentLevel_ == nullptr);
-            if (ImGui::Button(ICON_FA_PLAY "Play", ImVec2(-FLT_MIN, -FLT_MIN)))
+            if (ImGui::Button(ICON_FA_PLAY "Play", ImVec2(-FLT_MIN, 0.0f)))
             {
                parent_.AddToWorkQueue([this] { parent_.PlayLevel(); });
             }
@@ -150,7 +150,7 @@ EditorGUI::RenderMainPanel()
          },
 
          [this] {
-            if (ImGui::Button("Save", ImVec2(-FLT_MIN, -FLT_MIN)))
+            if (ImGui::Button("Save", ImVec2(-FLT_MIN, 0.0f)))
             {
                parent_.AddToWorkQueue([this] {
                   auto const levelName =
@@ -168,7 +168,7 @@ EditorGUI::RenderMainPanel()
          },
 
          [this] {
-            if (ImGui::Button("Load", ImVec2(-FLT_MIN, -FLT_MIN)))
+            if (ImGui::Button("Load", ImVec2(-FLT_MIN, 0.0f)))
             {
                parent_.AddToWorkQueue([this] {
                   auto const levelName =
@@ -185,7 +185,7 @@ EditorGUI::RenderMainPanel()
          },
 
          [this] {
-            if (ImGui::Button("Create", ImVec2(-FLT_MIN, -FLT_MIN)) or createPushed_)
+            if (ImGui::Button("Create", ImVec2(-FLT_MIN, 0.0f)) or createPushed_)
             {
                createPushed_ = true;
                RenderCreateNewLevelWindow();
