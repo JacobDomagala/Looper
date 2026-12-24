@@ -32,6 +32,8 @@ struct GameHudSnapshot
    int32_t reserveAmmo = 36;
    int32_t pistolReserveAmmo = 36;
    int32_t rifleReserveAmmo = 48;
+   bool hasKestrel = true;
+   bool hasMastiff = true;
    bool reloading = false;
    float reloadRemaining = 0.0f;
    float reloadDuration = 1.20f;
@@ -42,6 +44,9 @@ struct GameHudSnapshot
 
    int32_t aliveEnemies = 0;
    int32_t totalEnemies = 0;
+
+   glm::vec2 cursorPos = {0.0f, 0.0f};
+   bool showCrosshair = false;
 };
 
 [[nodiscard]] float
@@ -52,6 +57,12 @@ ComputeRewindFraction(float rewindSeconds, float maxRewindSeconds);
 
 [[nodiscard]] float
 ComputeReloadProgress(bool reloading, float reloadRemaining, float reloadDuration);
+
+[[nodiscard]] bool
+IsCursorInsideViewport(const glm::vec2& cursorPos, const glm::vec2& displaySize);
+
+[[nodiscard]] float
+ComputeCrosshairGap(WeaponType weaponType, bool reloading, float scale = 1.0f);
 
 class GameHUD
 {

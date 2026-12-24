@@ -15,6 +15,7 @@ namespace looper {
 
 Game::~Game()
 {
+   window_.SetCursorHidden(false);
    hud_.Shutdown();
 }
 
@@ -98,6 +99,7 @@ Game::MainLoop()
          }
       }
    }
+   window_.SetCursorHidden(false);
    InputManager::UnregisterFromInput(window_.GetWindowHandle(), this);
    hud_.Shutdown();
 }
@@ -114,6 +116,7 @@ Game::Init(bool loadLevel)
 
    window_.Init(display, "Looper");
    window_.MakeFocus();
+   window_.SetCursorHidden(true);
 
    renderer::Initialize(window_.GetWindowHandle(), renderer::ApplicationType::GAME);
 
@@ -415,13 +418,13 @@ Game::GetZoomLevel() const
 }
 
 glm::vec2
-Game::GetCursor()
+Game::GetCursor() const
 {
    return window_.GetCursor();
 }
 
 glm::vec2
-Game::GetCursorScreenPosition()
+Game::GetCursorScreenPosition() const
 {
    return window_.GetCursorScreenPosition(camera_.GetProjectionMatrix());
 }
@@ -595,6 +598,11 @@ Game::BuildHudSnapshot() const
    snapshot.maxRewindSeconds = maxRewindSeconds;
    snapshot.rewinding = m_reverse;
 
+   const auto cursorPos = window_.GetCursor();
+   const auto displaySize = glm::vec2(window_.GetSize());
+   snapshot.cursorPos = cursorPos;
+   snapshot.showCrosshair = windowInFocus_ && IsCursorInsideViewport(cursorPos, displaySize);
+
    if (!currentLevel_)
    {
       return snapshot;
@@ -605,6 +613,8 @@ Game::BuildHudSnapshot() const
    snapshot.maxHp = player.GetMaxHP();
    snapshot.alive = player.IsAlive();
 
+   snapshot.hasKestrel = player.HasWeapon(WeaponType::KESTREL);
+   snapshot.hasMastiff = player.HasWeapon(WeaponType::MASTIFF);
    if (const auto* weapon = player.GetCurrentWeapon(); weapon != nullptr)
    {
       snapshot.weaponType = weapon->GetType();
@@ -617,6 +627,18 @@ Game::BuildHudSnapshot() const
       snapshot.reloading = weapon->IsReloading();
       snapshot.reloadRemaining = weapon->GetReloadRemaining();
       snapshot.reloadDuration = weapon->GetReloadTime();
+   }
+   else
+   {
+      snapshot.weaponType = WeaponType::NONE;
+      snapshot.weaponName = "Unarmed";
+      snapshot.ammoTypeName = "None";
+      snapshot.ammoInMag = 0;
+      snapshot.magazineSize = 0;
+      snapshot.reserveAmmo = 0;
+      snapshot.reloading = false;
+      snapshot.reloadRemaining = 0.0f;
+      snapshot.reloadDuration = 0.0f;
    }
    snapshot.pistolReserveAmmo = player.GetReserveAmmo(AmmoType::PISTOL);
    snapshot.rifleReserveAmmo = player.GetReserveAmmo(AmmoType::RIFLE);

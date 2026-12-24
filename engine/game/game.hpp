@@ -104,10 +104,10 @@ class Game : public Application
    Render(VkCommandBuffer cmdBuffer) override;
 
    [[nodiscard]] glm::vec2
-   GetCursor();
+   GetCursor() const;
 
    [[nodiscard]] glm::vec2
-   GetCursorScreenPosition();
+   GetCursorScreenPosition() const;
 
    void
    LoadLevel(const std::string& pathToLevel);

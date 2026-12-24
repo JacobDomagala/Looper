@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstring>
 #include <filesystem>
+#include <numbers>
 
 namespace looper {
 namespace {
@@ -107,6 +108,117 @@ ChooseAmmoColor(bool reloading, int32_t ammoInMag, float ammoFraction)
    return {0.97f, 0.98f, 1.0f, 1.0f};
 }
 
+ImVec4
+ChooseWeaponAccentColor(WeaponType weaponType)
+{
+   if (weaponType == WeaponType::MASTIFF)
+   {
+      return {1.0f, 0.45f, 0.25f, 1.0f};
+   }
+   if (weaponType == WeaponType::KESTREL)
+   {
+      return {0.25f, 0.88f, 0.90f, 1.0f};
+   }
+   return {0.62f, 0.70f, 0.80f, 1.0f};
+}
+
+ImVec4
+ChooseCrosshairColor(const GameHudSnapshot& snapshot)
+{
+   if (!snapshot.alive)
+   {
+      return {0.62f, 0.68f, 0.76f, 0.70f};
+   }
+   if (snapshot.rewinding)
+   {
+      return {0.32f, 0.92f, 1.0f, 0.95f};
+   }
+   if (snapshot.reloading)
+   {
+      return {0.98f, 0.74f, 0.24f, 0.92f};
+   }
+   if (snapshot.weaponType == WeaponType::NONE)
+   {
+      return {0.86f, 0.90f, 0.96f, 0.88f};
+   }
+   if (snapshot.ammoInMag == 0)
+   {
+      return {0.96f, 0.30f, 0.32f, 0.95f};
+   }
+   if (snapshot.weaponType == WeaponType::MASTIFF)
+   {
+      return {1.0f, 0.62f, 0.32f, 0.95f};
+   }
+   return {0.38f, 0.94f, 0.96f, 0.95f};
+}
+
+void
+DrawOutlinedLine(ImDrawList* drawList, const ImVec2& p0, const ImVec2& p1, ImU32 color,
+                 ImU32 outlineColor, float thickness)
+{
+   drawList->AddLine(p0, p1, outlineColor, thickness + 2.0f);
+   drawList->AddLine(p0, p1, color, thickness);
+}
+
+void
+DrawCrosshair(ImDrawList* drawList, const GameHudSnapshot& snapshot, float scale)
+{
+   const ImVec2 center = {snapshot.cursorPos.x, snapshot.cursorPos.y};
+   const ImU32 color = ColorToU32(ChooseCrosshairColor(snapshot));
+   const ImU32 outline = ColorToU32({0.03f, 0.05f, 0.08f, 0.88f});
+   const float thickness = std::max(1.6f, 2.0f * scale);
+
+   if (snapshot.weaponType == WeaponType::NONE)
+   {
+      const float ringRadius = 7.5f * scale;
+      drawList->AddCircle(center, ringRadius, outline, 24, thickness + 2.0f);
+      drawList->AddCircle(center, ringRadius, color, 24, thickness);
+      drawList->AddCircleFilled(center, 2.4f * scale, outline, 12);
+      drawList->AddCircleFilled(center, 1.5f * scale, color, 12);
+      return;
+   }
+
+   const float gap = ComputeCrosshairGap(snapshot.weaponType, snapshot.reloading, scale);
+   const float armLen = (snapshot.weaponType == WeaponType::MASTIFF ? 10.5f : 8.0f) * scale;
+
+   DrawOutlinedLine(drawList, {center.x - gap - armLen, center.y}, {center.x - gap, center.y},
+                    color, outline, thickness);
+   DrawOutlinedLine(drawList, {center.x + gap, center.y}, {center.x + gap + armLen, center.y},
+                    color, outline, thickness);
+   DrawOutlinedLine(drawList, {center.x, center.y - gap - armLen}, {center.x, center.y - gap},
+                    color, outline, thickness);
+   DrawOutlinedLine(drawList, {center.x, center.y + gap}, {center.x, center.y + gap + armLen},
+                    color, outline, thickness);
+
+   if (snapshot.weaponType == WeaponType::MASTIFF && !snapshot.reloading)
+   {
+      const float outerRing = gap + (armLen * 0.45f);
+      const ImU32 subtleRing = ColorToU32({1.0f, 0.62f, 0.32f, 0.28f});
+      drawList->AddCircle(center, outerRing, subtleRing, 28, std::max(1.0f, 1.2f * scale));
+   }
+
+   if (snapshot.reloading)
+   {
+      const float reloadProg = ComputeReloadProgress(snapshot.reloading, snapshot.reloadRemaining,
+                                                     snapshot.reloadDuration);
+      const float arcRadius = gap + (armLen * 0.55f);
+      const float startAngle = -0.5f * std::numbers::pi_v< float >;
+      const float endAngle = startAngle + (2.0f * std::numbers::pi_v< float > * reloadProg);
+
+      drawList->AddCircle(center, arcRadius, ColorToU32({0.10f, 0.13f, 0.18f, 0.65f}), 32,
+                          thickness + 1.2f);
+      if (reloadProg > 0.01f)
+      {
+         drawList->PathClear();
+         drawList->PathArcTo(center, arcRadius, startAngle, endAngle, 28);
+         drawList->PathStroke(ColorToU32({0.98f, 0.74f, 0.24f, 0.96f}), 0, thickness + 0.4f);
+      }
+   }
+
+   drawList->AddCircleFilled(center, 2.5f * scale, outline, 12);
+   drawList->AddCircleFilled(center, 1.5f * scale, color, 12);
+}
+
 void
 DrawStyledBar(ImDrawList* drawList, const ImVec2& minPos, const ImVec2& maxPos, float fraction,
               const ImVec4& fillColor, const ImVec4& bgColor, const ImVec4& borderColor,
@@ -176,6 +288,22 @@ ComputeReloadProgress(bool reloading, float reloadRemaining, float reloadDuratio
       return 0.0f;
    }
    return std::clamp(1.0f - (reloadRemaining / reloadDuration), 0.0f, 1.0f);
+}
+
+bool
+IsCursorInsideViewport(const glm::vec2& cursorPos, const glm::vec2& displaySize)
+{
+   return displaySize.x > 0.0f && displaySize.y > 0.0f && cursorPos.x >= 0.0f && cursorPos.y >= 0.0f
+          && cursorPos.x <= displaySize.x && cursorPos.y <= displaySize.y;
+}
+
+float
+ComputeCrosshairGap(WeaponType weaponType, bool reloading, float scale)
+{
+   const float safeScale = std::max(scale, 0.25f);
+   const float baseGap = (weaponType == WeaponType::MASTIFF) ? 7.5f : 5.5f;
+   const float reloadExpand = reloading ? 3.0f : 0.0f;
+   return (baseGap + reloadExpand) * safeScale;
 }
 
 GameHUD::~GameHUD()
@@ -587,9 +715,7 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
                               displaySize.y - margin - cardHeight};
       const ImVec2 cardMax = {cardMin.x + cardWidth, cardMin.y + cardHeight};
 
-      const ImVec4 weaponAccent = (snapshot.weaponType == WeaponType::MASTIFF)
-                                     ? ImVec4{1.0f, 0.45f, 0.25f, 1.0f}
-                                     : ImVec4{0.25f, 0.88f, 0.90f, 1.0f};
+      const ImVec4 weaponAccent = ChooseWeaponAccentColor(snapshot.weaponType);
 
       draw->AddRectFilled(cardMin, cardMax, ColorToU32(panelBg), rounding);
       draw->AddRect(cardMin, cardMax, ColorToU32(panelBorder), rounding, 0, 1.5f);
@@ -602,9 +728,15 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
                     ColorToU32({weaponAccent.x, weaponAccent.y, weaponAccent.z, 0.55f}),
                     6.0f * scale, 0, 1.2f);
 
-      VkDescriptorSet iconDesc = (snapshot.weaponType == WeaponType::MASTIFF)
-                                    ? mastiffDescriptorSet_
-                                    : kestrelDescriptorSet_;
+      VkDescriptorSet iconDesc = VK_NULL_HANDLE;
+      if (snapshot.weaponType == WeaponType::MASTIFF)
+      {
+         iconDesc = mastiffDescriptorSet_;
+      }
+      else if (snapshot.weaponType == WeaponType::KESTREL)
+      {
+         iconDesc = kestrelDescriptorSet_;
+      }
       if (iconDesc != VK_NULL_HANDLE)
       {
          const float iconInset = 4.0f * scale;
@@ -617,8 +749,11 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
       ImGui::SetCursorScreenPos({textX, cardMin.y + (12.0f * scale)});
       ImGui::TextColored(weaponAccent, "%s", snapshot.weaponName.c_str());
 
-      const auto modeTag = fmt::format("{} | {}", snapshot.ammoTypeName,
-                                       (snapshot.fireMode == FireMode::AUTOMATIC) ? "AUTO" : "SEMI");
+      const auto modeTag =
+         (snapshot.weaponType == WeaponType::NONE)
+            ? std::string{"NO WEAPON"}
+            : fmt::format("{} | {}", snapshot.ammoTypeName,
+                          (snapshot.fireMode == FireMode::AUTOMATIC) ? "AUTO" : "SEMI");
       const float modeW = ImGui::CalcTextSize(modeTag.c_str()).x;
       ImGui::SetCursorScreenPos({cardMax.x - pad - modeW, cardMin.y + (12.0f * scale)});
       ImGui::TextColored(mutedText, "%s", modeTag.c_str());
@@ -636,7 +771,11 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
          ImGui::PushFont(largeFont_);
       }
       ImGui::SetCursorScreenPos({textX, cardMin.y + (36.0f * scale)});
-      if (snapshot.reloading)
+      if (snapshot.weaponType == WeaponType::NONE)
+      {
+         ImGui::TextColored(mutedText, "UNARMED");
+      }
+      else if (snapshot.reloading)
       {
          ImGui::TextColored(ammoColor, "RELOADING");
       }
@@ -658,7 +797,12 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
       // Ammo pips or reload progress bar.
       const float pipsY = cardMin.y + (88.0f * scale);
       const float pipsWidth = cardWidth - (2.0f * pad);
-      if (snapshot.reloading)
+      if (snapshot.weaponType == WeaponType::NONE)
+      {
+         ImGui::SetCursorScreenPos({cardMin.x + pad, pipsY - (2.0f * scale)});
+         ImGui::TextColored(mutedText, "Loot a weapon from fallen enemies [E]");
+      }
+      else if (snapshot.reloading)
       {
          const float reloadProg = ComputeReloadProgress(
             snapshot.reloading, snapshot.reloadRemaining, snapshot.reloadDuration);
@@ -681,8 +825,12 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
       const ImVec4 slot2Color = (snapshot.weaponType == WeaponType::MASTIFF)
                                    ? ImVec4{1.0f, 0.45f, 0.25f, 1.0f}
                                    : mutedText;
-      const auto slot1Label = fmt::format("[1] Kestrel ({})", snapshot.pistolReserveAmmo);
-      const auto slot2Label = fmt::format("[2] Mastiff ({})", snapshot.rifleReserveAmmo);
+      const auto slot1Label = snapshot.hasKestrel
+                                 ? fmt::format("[1] Kestrel ({})", snapshot.pistolReserveAmmo)
+                                 : std::string{"[1] ---"};
+      const auto slot2Label = snapshot.hasMastiff
+                                 ? fmt::format("[2] Mastiff ({})", snapshot.rifleReserveAmmo)
+                                 : std::string{"[2] ---"};
       ImGui::TextColored(slot1Color, "%s", slot1Label.c_str());
       ImGui::SameLine(0.0f, 12.0f * scale);
       ImGui::TextColored(slot2Color, "%s", slot2Label.c_str());
@@ -773,6 +921,12 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
    }
 
    ImGui::End();
+
+   if (snapshot.showCrosshair)
+   {
+      DrawCrosshair(ImGui::GetForegroundDrawList(), snapshot, scale);
+   }
+
    ImGui::Render();
    hasDrawData_ = true;
 }
