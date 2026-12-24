@@ -450,6 +450,105 @@ TestGameCameraZoomCaps()
            "Camera::SetZoomLimits must keep ortho denominator strictly positive");
 }
 
+void
+TestFallenBodyScaleAndOccupiedCellPlacement()
+{
+   Require(FALLEN_HUMAN_BODY_SCALE > 0.4f && FALLEN_HUMAN_BODY_SCALE < 0.8f,
+           "Fallen human body scale must reduce giant ~290u sprites to proportional floor size");
+
+   // 1. Opaque bounding box calculation from AlphaMask.
+   std::vector< uint8_t > rgba(static_cast< size_t >(16U) * 16U * 4U, 0U);
+   for (uint32_t y = 2U; y < 14U; ++y)
+   {
+      for (uint32_t x = 4U; x < 12U; ++x)
+      {
+         rgba.at((((y * 16U) + x) * 4U) + 3U) = 255U;
+      }
+   }
+   const auto mask = AlphaMask::FromRgba(rgba.data(), 16U, 16U);
+   const auto opaqueBox =
+      ComputeOpaqueBoundingSize(&mask, {0.0f, 0.0f, 1.0f, 1.0f}, {200.0f, 200.0f});
+   Require(std::abs(opaqueBox.x - 100.0f) < 1e-3f && std::abs(opaqueBox.y - 150.0f) < 1e-3f,
+           "ComputeOpaqueBoundingSize must match exact opaque pixel span (50% x 75%)");
+
+   // 2. Occupied-cell placement avoidance on a 640x640 (20x20 tiles at 32px) grid.
+   constexpr uint32_t tileSize = 32U;
+   const glm::ivec2 levelSize{640, 640};
+   PathFinder pf;
+   pf.InitializeGrid(levelSize, tileSize);
+
+   const glm::vec2 bodyBox{96.0f, 160.0f};
+
+   // Open floor -> stays right at death origin and preferred angle.
+   const auto openPlace =
+      FindFreeFallenBodyPlacementOnGrid(pf, levelSize, tileSize, {320.0f, 320.0f}, bodyBox, 0.0f);
+   if (!openPlace.has_value())
+   {
+      throw std::runtime_error("Open floor must produce a valid fallen placement");
+   }
+   const auto openVal = *openPlace;
+   Require(glm::length(openVal.position - glm::vec2{320.0f, 320.0f}) < 1e-3f
+              && std::abs(openVal.angle) < 1e-4f,
+           "Open floor must keep body at exact death origin and preferred angle");
+
+   // Place a solid wall occupying tiles x = 0..4 (x = 0..160px) across all y.
+   for (int32_t y = 0; y < pf.GetGridHeight(); ++y)
+   {
+      for (int32_t x = 0; x <= 4; ++x)
+      {
+         pf.SetNodeOccupied({x, y}, 500U);
+      }
+   }
+
+   // Character dies right beside the wall at x=180 (bodyBox half-width=48 -> reaches x=132 into wall!).
+   const glm::vec2 nearWallOrigin{180.0f, 320.0f};
+   Require(DoesBoxOverlapOccupiedCells(pf, levelSize, tileSize, nearWallOrigin, bodyBox, 0.0f),
+           "Raw death spot next to wall must report occupied-cell overlap");
+
+   const auto wallCleared =
+      FindFreeFallenBodyPlacementOnGrid(pf, levelSize, tileSize, nearWallOrigin, bodyBox, 0.0f);
+   if (!wallCleared.has_value())
+   {
+      throw std::runtime_error("Near-wall death must find a clear placement");
+   }
+   const auto wallVal = *wallCleared;
+   Require(!DoesBoxOverlapOccupiedCells(pf, levelSize, tileSize, wallVal.position, bodyBox,
+                                        wallVal.angle),
+           "Resolved fallen body bounding box must NOT collide with any occupied cell");
+
+   // Narrow horizontal corridor (free y = 256..384 = 128px tall; walls above & below):
+   // Body (96x160) does not fit vertically at angle=0 (160 > 128), but fits cleanly when rotated 90 deg!
+   PathFinder corridorPf;
+   corridorPf.InitializeGrid(levelSize, tileSize);
+   for (int32_t x = 0; x < corridorPf.GetGridWidth(); ++x)
+   {
+      for (int32_t y = 0; y < 8; ++y)
+      {
+         corridorPf.SetNodeOccupied({x, y}, 501U);
+      }
+      for (int32_t y = 12; y < corridorPf.GetGridHeight(); ++y)
+      {
+         corridorPf.SetNodeOccupied({x, y}, 502U);
+      }
+   }
+   const glm::vec2 corridorCenter{320.0f, 320.0f};
+   Require(DoesBoxOverlapOccupiedCells(corridorPf, levelSize, tileSize, corridorCenter, bodyBox,
+                                       0.0f),
+           "160px-tall body must collide vertically in 128px-tall corridor");
+   const auto rotatedPlace = FindFreeFallenBodyPlacementOnGrid(corridorPf, levelSize, tileSize,
+                                                               corridorCenter, bodyBox, 0.0f);
+   if (!rotatedPlace.has_value())
+   {
+      throw std::runtime_error("Corridor death must find rotated placement");
+   }
+   const auto rotatedVal = *rotatedPlace;
+   Require(glm::length(rotatedVal.position - corridorCenter) < 1e-3f,
+           "Corridor body should rotate in place rather than displace unnecessarily");
+   Require(!DoesBoxOverlapOccupiedCells(corridorPf, levelSize, tileSize, rotatedVal.position,
+                                        bodyBox, rotatedVal.angle),
+           "Rotated corridor body must not overlap any occupied cell");
+}
+
 } // namespace
 
 int
@@ -464,6 +563,7 @@ main()
       TestCombatSystemHeadlessAndRewind();
       TestHudResourceCalculations();
       TestGameCameraZoomCaps();
+      TestFallenBodyScaleAndOccupiedCellPlacement();
       std::cout << "Weapon specs, armed/death sprites, ballistics, and combat rewind tests passed\n";
       return EXIT_SUCCESS;
    }
