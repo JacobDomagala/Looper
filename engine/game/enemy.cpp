@@ -271,8 +271,9 @@ Enemy::DealWithPlayer(float dtSeconds)
                });
                if (wasAlive && !player.IsAlive())
                {
-                  combat.SpawnBloodPool(player.GetFallenRestingPosition(), mechanical);
-                  combat.SpawnDroppedWeapon(gameHandle->GetLevel(), playerPosition, dir,
+                  const auto restingPos = player.GetFallenRestingPosition();
+                  combat.SpawnBloodPool(restingPos, mechanical);
+                  combat.SpawnDroppedWeapon(gameHandle->GetLevel(), restingPos, dir,
                                             player.GetCurrentWeaponType(),
                                             static_cast< float >(player.GetSize().x));
                   combat.EmitEvent({

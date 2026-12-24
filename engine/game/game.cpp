@@ -653,7 +653,7 @@ Game::Render(VkCommandBuffer cmdBuffer)
                               0, 1, &renderData.descriptorSets.at(renderer::Data::currentFrame_), 0,
                               nullptr);
 
-      for (int32_t layer = renderer::NUM_LAYERS - 1; layer >= 0; --layer)
+      for (const uint32_t layer : renderer::LAYER_DRAW_ORDER)
       {
          const auto idx = static_cast< size_t >(layer);
 

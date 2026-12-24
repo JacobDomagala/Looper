@@ -44,8 +44,36 @@ TestWeaponSpecsAndLifecycle()
    Require(mastiffSpec.magazineSize == 24, "Mastiff magazine must hold 24 rounds");
    Require(std::abs(mastiffSpec.reloadTime - 1.50f) < 1e-4f, "Mastiff reload time must be 1.50s");
    Require(mastiffSpec.range > kestrelSpec.range, "Mastiff must outrange Kestrel");
-   Require(STANDING_ACTOR_RENDER_LAYER == 1 && FALLEN_ACTOR_RENDER_LAYER == 6,
-           "Fallen actors must render below standing props/actors (layer 6 vs layer 1)");
+   Require(STANDING_ACTOR_RENDER_LAYER == 1
+              && DROPPED_LOOT_RENDER_LAYER == renderer::LAYER_LOOT_INDEX
+              && FALLEN_ACTOR_RENDER_LAYER == renderer::LAYER_FALLEN_ACTOR_INDEX
+              && BLOOD_POOL_RENDER_LAYER == renderer::LAYER_BLOOD_POOL_INDEX,
+           "Combat render layer constants must map to dedicated Vulkan depth layers");
+
+   // Verify exact depth order (smaller Z = closer to camera = drawn on top):
+   // Projectiles(0) < StandingActor(1) < DroppedLoot(13) < FallenBody(12) < BloodPool(11) < LevelTiles(2..10)
+   const float zProj = renderer::LAYERS.at(0U);
+   const float zStanding = renderer::LAYERS.at(static_cast< size_t >(STANDING_ACTOR_RENDER_LAYER));
+   const float zLoot = renderer::LAYERS.at(static_cast< size_t >(DROPPED_LOOT_RENDER_LAYER));
+   const float zFallen = renderer::LAYERS.at(static_cast< size_t >(FALLEN_ACTOR_RENDER_LAYER));
+   const float zBlood = renderer::LAYERS.at(static_cast< size_t >(BLOOD_POOL_RENDER_LAYER));
+   const float zTopLevelTile = renderer::LAYERS.at(2U);
+   Require(zProj < zStanding && zStanding < zLoot && zLoot < zFallen && zFallen < zBlood
+              && zBlood < zTopLevelTile,
+           "Render layer depths must strictly order: projectiles < living < loot < fallen < blood < level tiles");
+
+   // Verify LAYER_DRAW_ORDER draws strictly back-to-front (descending Z) and LayerIndexFromDepth round-trips.
+   for (size_t i = 0; i < renderer::NUM_LAYERS; ++i)
+   {
+      Require(renderer::LayerIndexFromDepth(renderer::LAYERS.at(i)) == static_cast< int32_t >(i),
+              "LayerIndexFromDepth must round-trip every layer depth");
+      if (i > 0U)
+      {
+         const float prevZ = renderer::LAYERS.at(renderer::LAYER_DRAW_ORDER.at(i - 1U));
+         const float curZ = renderer::LAYERS.at(renderer::LAYER_DRAW_ORDER.at(i));
+         Require(prevZ > curZ, "LAYER_DRAW_ORDER must draw strictly back-to-front (descending Z)");
+      }
+   }
    Require(std::abs(ComputePickupDrawSize(WeaponType::KESTREL, 120.0f) - 58.0f) < 1e-4f,
            "Kestrel pickup size at 120-unit character must be 58");
    Require(std::abs(ComputePickupDrawSize(WeaponType::MASTIFF, 120.0f) - 152.0f) < 1e-4f,

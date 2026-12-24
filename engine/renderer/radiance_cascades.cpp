@@ -753,7 +753,7 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
          VkShaderStageFlags{VK_SHADER_STAGE_VERTEX_BIT} | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
          sizeof(scenePush), &scenePush);
       const VkDeviceSize offset = 0;
-      for (uint32_t layer = NUM_LAYERS; layer-- > 0;)
+      for (const uint32_t layer : LAYER_DRAW_ORDER)
       {
          if (renderData.numMeshes.at(layer) == 0)
          {

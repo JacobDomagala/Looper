@@ -1,5 +1,7 @@
 #pragma once
 
+#include "renderer/vulkan_common.hpp"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -15,7 +17,9 @@ inline constexpr const char* BLOOD_ANIMATION_SHEET = "Relay/Animation/Blood/sequ
 inline constexpr const char* PICKUP_ANIMATION_SHEET = "Relay/Animation/Pickups/sequences.json";
 
 inline constexpr int32_t STANDING_ACTOR_RENDER_LAYER = 1;
-inline constexpr int32_t FALLEN_ACTOR_RENDER_LAYER = 6;
+inline constexpr int32_t BLOOD_POOL_RENDER_LAYER = renderer::LAYER_BLOOD_POOL_INDEX;
+inline constexpr int32_t FALLEN_ACTOR_RENDER_LAYER = renderer::LAYER_FALLEN_ACTOR_INDEX;
+inline constexpr int32_t DROPPED_LOOT_RENDER_LAYER = renderer::LAYER_LOOT_INDEX;
 // Fallen human collapse sheets span full lying body length (~280-295 world units at 1.0x);
 // scaling to 0.62x keeps fallen bodies (~170-182 units) proportional to vehicles, benches, and props.
 inline constexpr float FALLEN_HUMAN_BODY_SCALE = 0.62f;

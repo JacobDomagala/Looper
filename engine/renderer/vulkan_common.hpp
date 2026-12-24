@@ -106,7 +106,7 @@ vk_check_error(VkResult vkResult, std::string_view errorMessage)
 }
 
 
-inline constexpr uint32_t NUM_LAYERS = 11;
+inline constexpr uint32_t NUM_LAYERS = 14;
 inline constexpr float LAYER_0 = 0.00f;
 inline constexpr float LAYER_1 = 0.05f;
 inline constexpr float LAYER_2 = 0.10f;
@@ -118,16 +118,66 @@ inline constexpr float LAYER_7 = 0.35f;
 inline constexpr float LAYER_8 = 0.40f;
 inline constexpr float LAYER_9 = 0.45f;
 inline constexpr float LAYER_10 = 0.50f;
-inline constexpr std::array< float, NUM_LAYERS > LAYERS = {LAYER_0, LAYER_1, LAYER_2, LAYER_3,
-                                                           LAYER_4, LAYER_5, LAYER_6, LAYER_7,
-                                                           LAYER_8, LAYER_9, LAYER_10};
+
+// Dedicated gameplay layers strictly ordered between level tiles/props (layers 2..10, z >= 0.10)
+// and standing living characters (layer 1, z = 0.05):
+//   level tiles (2..10) < blood pools (11) < fallen bodies (12) < dropped loot (13) < living actors (1) < projectiles (0)
+inline constexpr int32_t LAYER_BLOOD_POOL_INDEX = 11;
+inline constexpr int32_t LAYER_FALLEN_ACTOR_INDEX = 12;
+inline constexpr int32_t LAYER_LOOT_INDEX = 13;
+inline constexpr float LAYER_BLOOD_POOL = 0.090f;
+inline constexpr float LAYER_FALLEN_ACTOR = 0.080f;
+inline constexpr float LAYER_LOOT = 0.065f;
+
+inline constexpr std::array< float, NUM_LAYERS > LAYERS = {
+   LAYER_0, LAYER_1, LAYER_2, LAYER_3, LAYER_4, LAYER_5,          LAYER_6,
+   LAYER_7, LAYER_8, LAYER_9, LAYER_10, LAYER_BLOOD_POOL, LAYER_FALLEN_ACTOR, LAYER_LOOT,
+};
+
+// Back-to-front draw order (descending Z depth) for accurate alpha blending and depth layering.
+inline constexpr std::array< uint32_t, NUM_LAYERS > LAYER_DRAW_ORDER = {
+   10U,
+   9U,
+   8U,
+   7U,
+   6U,
+   5U,
+   4U,
+   3U,
+   2U,
+   static_cast< uint32_t >(LAYER_BLOOD_POOL_INDEX),
+   static_cast< uint32_t >(LAYER_FALLEN_ACTOR_INDEX),
+   static_cast< uint32_t >(LAYER_LOOT_INDEX),
+   1U,
+   0U,
+};
+
+[[nodiscard]] constexpr int32_t
+LayerIndexFromDepth(float depth)
+{
+   int32_t bestIdx = 0;
+   float bestDiff = (depth >= LAYERS.at(0)) ? (depth - LAYERS.at(0)) : (LAYERS.at(0) - depth);
+   for (uint32_t i = 1U; i < NUM_LAYERS; ++i)
+   {
+      const float z = LAYERS.at(i);
+      const float diff = (depth >= z) ? (depth - z) : (z - depth);
+      if (diff < bestDiff)
+      {
+         bestDiff = diff;
+         bestIdx = static_cast< int32_t >(i);
+      }
+   }
+   return bestIdx;
+}
 
 static constexpr uint32_t VERTICES_PER_SPRITE = 4;
 static constexpr uint32_t INDICES_PER_SPRITE = 6;
-static constexpr uint32_t MAX_SPRITES_PER_LAYER = 100000;
+static constexpr uint32_t MAX_SPRITES_PER_LAYER = 80000;
 static constexpr size_t MAX_NUM_VERTICES_PER_LAYER = MAX_SPRITES_PER_LAYER * VERTICES_PER_SPRITE;
 static constexpr size_t MAX_NUM_INDICES_PER_LAYER = MAX_SPRITES_PER_LAYER * INDICES_PER_SPRITE;
 static constexpr size_t MAX_NUM_SPRITES = MAX_SPRITES_PER_LAYER * NUM_LAYERS;
+static_assert(MAX_NUM_SPRITES * sizeof(PerInstanceBuffer) <= (128ULL * 1024ULL * 1024ULL),
+              "PerInstanceBuffer SSBO must fit within 128 MiB");
 static constexpr uint32_t MAX_NUM_TEXTURES = 512;
 static constexpr uint32_t INDICES_PER_LINE = 2;
 static constexpr uint32_t VERTICES_PER_LINE = 2;

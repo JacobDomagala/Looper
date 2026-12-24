@@ -23,8 +23,8 @@ constexpr float WALL_SPARK_DURATION_S = 0.085f;
 constexpr float DEFAULT_BLOOD_IMPACT_FPS = 48.0f;
 constexpr float DEFAULT_BLOOD_POOL_FPS = 8.0f;
 constexpr float DEFAULT_PICKUP_SPIN_FPS = 24.0f;
-constexpr float DROPPED_WEAPON_TOSS_DURATION_S = 0.26f;
-constexpr float DROPPED_WEAPON_TOSS_DISTANCE = 56.0f;
+constexpr float DROPPED_WEAPON_TOSS_DURATION_S = 0.24f;
+constexpr float DROPPED_WEAPON_TOSS_DISTANCE = 26.0f;
 constexpr float DROPPED_WEAPON_WALL_MARGIN = 18.0f;
 
 float
@@ -239,7 +239,7 @@ CombatSystem::Initialize(bool createSprites)
       slot.sprite.SetSpriteTextured(glm::vec2(0.0f, 0.0f),
                                     glm::vec2(BLOOD_POOL_BASE_SIZE, BLOOD_POOL_BASE_SIZE),
                                     textureName,
-                                    static_cast< uint32_t >(FALLEN_ACTOR_RENDER_LAYER));
+                                    static_cast< uint32_t >(BLOOD_POOL_RENDER_LAYER));
       if (bloodPoolSet_ != nullptr)
       {
          ApplyOptionalMapsToSprite(slot.sprite, *bloodPoolSet_);
@@ -263,7 +263,7 @@ CombatSystem::Initialize(bool createSprites)
       slot.sprite.SetSpriteTextured(glm::vec2(0.0f, 0.0f),
                                     glm::vec2(POOL_BASE_SPRITE_SIZE, POOL_BASE_SPRITE_SIZE),
                                     textureName,
-                                    static_cast< uint32_t >(FALLEN_ACTOR_RENDER_LAYER));
+                                    static_cast< uint32_t >(DROPPED_LOOT_RENDER_LAYER));
       if (kestrelPickupSet_ != nullptr)
       {
          ApplyOptionalMapsToSprite(slot.sprite, *kestrelPickupSet_);
@@ -715,9 +715,9 @@ CombatSystem::ResolveSegmentHit(Level& level, const SegmentHitResult& hit, const
 
          if (wasAlive && !player.IsAlive())
          {
-            SpawnBloodPool(player.GetFallenRestingPosition(), mechanical);
-            SpawnDroppedWeapon(level, player.GetCenteredPosition(), direction,
-                               player.GetCurrentWeaponType(),
+            const auto restingPos = player.GetFallenRestingPosition();
+            SpawnBloodPool(restingPos, mechanical);
+            SpawnDroppedWeapon(level, restingPos, direction, player.GetCurrentWeaponType(),
                                static_cast< float >(player.GetSize().x));
             EmitEvent({
                .type = CombatEventType::ACTOR_DIED,
@@ -754,9 +754,10 @@ CombatSystem::ResolveSegmentHit(Level& level, const SegmentHitResult& hit, const
 
          if (wasAlive && !enemy.IsAlive())
          {
-            SpawnBloodPool(enemy.GetFallenRestingPosition(), mechanical);
-            SpawnDroppedWeapon(level, enemy.GetCenteredPosition(), direction,
-                               enemy.GetWeaponType(), static_cast< float >(enemy.GetSize().x));
+            const auto restingPos = enemy.GetFallenRestingPosition();
+            SpawnBloodPool(restingPos, mechanical);
+            SpawnDroppedWeapon(level, restingPos, direction, enemy.GetWeaponType(),
+                               static_cast< float >(enemy.GetSize().x));
             EmitEvent({
                .type = CombatEventType::ACTOR_DIED,
                .position = enemy.GetCenteredPosition(),

@@ -1330,13 +1330,15 @@ Editor::Render(VkCommandBuffer cmdBuffer)
                                  nullptr);
 
          const auto renderAllLayers = renderLayerToDraw_ == -1;
-         for (int32_t layer = renderer::NUM_LAYERS - 1; layer >= 0; --layer)
+         for (const uint32_t layer : renderer::LAYER_DRAW_ORDER)
          {
             const auto idx = static_cast< size_t >(layer);
             const auto& numObjects = renderData.numMeshes.at(idx);
 
             const auto renderThisLayer =
-               (renderAllLayers or layer == 0) ? true : renderLayerToDraw_ == layer;
+               (renderAllLayers or layer == 0U)
+                  ? true
+                  : (renderLayerToDraw_ == static_cast< int32_t >(layer));
 
             if (numObjects == 0 or !renderThisLayer)
             {
