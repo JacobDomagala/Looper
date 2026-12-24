@@ -1,6 +1,6 @@
 #pragma once
 
-#include "renderer/vulkan_common.hpp"
+#include "renderer/types.hpp"
 
 #include <glm/glm.hpp>
 
