@@ -512,11 +512,14 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
                       ColorToU32({0.18f, 0.85f, 1.0f, 0.55f}), 0.0f, 0, borderThickness);
    }
 
-   const ImGuiWindowFlags hudFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs
-                                     | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove
-                                     | ImGuiWindowFlags_NoSavedSettings
-                                     | ImGuiWindowFlags_NoBringToFrontOnFocus
-                                     | ImGuiWindowFlags_NoBackground;
+   const auto hudFlags = static_cast< ImGuiWindowFlags >(
+      static_cast< uint32_t >(ImGuiWindowFlags_NoDecoration)
+      | static_cast< uint32_t >(ImGuiWindowFlags_NoInputs)
+      | static_cast< uint32_t >(ImGuiWindowFlags_NoNav)
+      | static_cast< uint32_t >(ImGuiWindowFlags_NoMove)
+      | static_cast< uint32_t >(ImGuiWindowFlags_NoSavedSettings)
+      | static_cast< uint32_t >(ImGuiWindowFlags_NoBringToFrontOnFocus)
+      | static_cast< uint32_t >(ImGuiWindowFlags_NoBackground));
 
    ImGui::SetNextWindowPos({0.0f, 0.0f});
    ImGui::SetNextWindowSize({displaySize.x, displaySize.y});

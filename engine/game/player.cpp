@@ -731,7 +731,7 @@ Player::CycleWeapon(int32_t delta)
    }
 
    const auto count = static_cast< int32_t >(weapons_.size());
-   const int32_t nextIdx = ((currentState_.currentWeaponIdx_ + delta) % count + count) % count;
+   const int32_t nextIdx = (((currentState_.currentWeaponIdx_ + delta) % count) + count) % count;
    ChangeWeapon(nextIdx);
 }
 

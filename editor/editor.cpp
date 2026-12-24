@@ -28,6 +28,7 @@
 #include <string>
 #include <thread>
 #include <unordered_set>
+#include <utility>
 
 namespace looper {
 
@@ -1336,9 +1337,7 @@ Editor::Render(VkCommandBuffer cmdBuffer)
             const auto& numObjects = renderData.numMeshes.at(idx);
 
             const auto renderThisLayer =
-               (renderAllLayers or layer == 0U)
-                  ? true
-                  : (renderLayerToDraw_ == static_cast< int32_t >(layer));
+               (renderAllLayers or layer == 0U) ? true : std::cmp_equal(renderLayerToDraw_, layer);
 
             if (numObjects == 0 or !renderThisLayer)
             {

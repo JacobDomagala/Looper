@@ -44,11 +44,11 @@ TestWeaponSpecsAndLifecycle()
    Require(mastiffSpec.magazineSize == 24, "Mastiff magazine must hold 24 rounds");
    Require(std::abs(mastiffSpec.reloadTime - 1.50f) < 1e-4f, "Mastiff reload time must be 1.50s");
    Require(mastiffSpec.range > kestrelSpec.range, "Mastiff must outrange Kestrel");
-   Require(STANDING_ACTOR_RENDER_LAYER == 1
-              && DROPPED_LOOT_RENDER_LAYER == renderer::LAYER_LOOT_INDEX
-              && FALLEN_ACTOR_RENDER_LAYER == renderer::LAYER_FALLEN_ACTOR_INDEX
-              && BLOOD_POOL_RENDER_LAYER == renderer::LAYER_BLOOD_POOL_INDEX,
-           "Combat render layer constants must map to dedicated Vulkan depth layers");
+   static_assert(STANDING_ACTOR_RENDER_LAYER == 1
+                    && DROPPED_LOOT_RENDER_LAYER == renderer::LAYER_LOOT_INDEX
+                    && FALLEN_ACTOR_RENDER_LAYER == renderer::LAYER_FALLEN_ACTOR_INDEX
+                    && BLOOD_POOL_RENDER_LAYER == renderer::LAYER_BLOOD_POOL_INDEX,
+                 "Combat render layer constants must map to dedicated Vulkan depth layers");
 
    // Verify exact depth order (smaller Z = closer to camera = drawn on top):
    // Projectiles(0) < StandingActor(1) < DroppedLoot(13) < FallenBody(12) < BloodPool(11) < LevelTiles(2..10)
@@ -386,11 +386,12 @@ TestCombatSystemHeadlessAndRewind()
    Require(combat.GetActiveBloodPoolCount() == 1U, "Blood pool must persist across single rewind");
 
    // Verify spinning dropped weapon lifecycle, pickup, and rewind.
-   received.clear();
+   const size_t eventsBeforeDrop = received.size();
    combat.SpawnDroppedWeapon(level, {100.0f, 100.0f}, {1.0f, 0.0f}, WeaponType::MASTIFF, 120.0f);
    Require(combat.GetActiveDroppedWeaponCount() == 1U, "Dropped Mastiff must activate");
-   Require(received.size() == 1U && received.at(0).type == CombatEventType::WEAPON_DROPPED
-              && received.at(0).weaponType == WeaponType::MASTIFF,
+   Require(received.size() == eventsBeforeDrop + 1U
+              && received.back().type == CombatEventType::WEAPON_DROPPED
+              && received.back().weaponType == WeaponType::MASTIFF,
            "Dropping weapon must emit WEAPON_DROPPED");
 
    // Advance past toss settle time so pickup becomes collectible.
@@ -407,7 +408,8 @@ TestCombatSystemHeadlessAndRewind()
            "TryPickupDroppedWeapon must collect the dropped Mastiff");
    Require(combat.GetActiveDroppedWeaponCount() == 0U,
            "Picked-up dropped weapon must deactivate");
-   Require(received.back().type == CombatEventType::WEAPON_PICKED_UP,
+   Require(received.size() == eventsBeforeDrop + 2U
+              && received.back().type == CombatEventType::WEAPON_PICKED_UP,
            "Picking up weapon must emit WEAPON_PICKED_UP");
 
    // Advance one frame and rewind -> dropped weapon must return to the floor!

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <span>
 
 namespace looper {
 namespace {
@@ -270,13 +271,15 @@ StripWeaponOrStateSuffix(std::string_view characterName)
    };
 
    std::string result(characterName);
-   for (const auto suffix : suffixes)
+   const std::span< const std::string_view > suffixView(suffixes);
+   if (const auto match = std::ranges::find_if(
+          suffixView,
+          [&result](std::string_view suffix) {
+             return result.size() > suffix.size() && result.ends_with(suffix);
+          });
+       match != suffixView.end())
    {
-      if (result.size() > suffix.size() && result.ends_with(suffix))
-      {
-         result.resize(result.size() - suffix.size());
-         break;
-      }
+      result.resize(result.size() - match->size());
    }
    return result;
 }
