@@ -429,12 +429,12 @@ TestHudResourceCalculations()
    Require(ComputeHealthFraction(-10, 100) == 0.0f, "Negative HP must clamp to 0");
    Require(ComputeHealthFraction(50, 0) == 0.0f, "Zero max HP must return 0");
 
-   Require(std::abs(ComputeRewindFraction(499, 499) - 1.0f) < 1e-4f,
-           "Full rewind buffer must be 1.0");
-   Require(std::abs(ComputeRewindFraction(250, 500) - 0.5f) < 1e-4f,
-           "Half rewind buffer must be 0.5");
-   Require(ComputeRewindFraction(0, 499) == 0.0f, "Empty rewind buffer must be 0");
-   Require(ComputeRewindFraction(10, 0) == 0.0f, "Zero max rewind frames must return 0");
+   Require(std::abs(ComputeRewindFraction(3.0f, 3.0f) - 1.0f) < 1e-4f,
+           "Full rewind duration must be 1.0");
+   Require(std::abs(ComputeRewindFraction(1.5f, 3.0f) - 0.5f) < 1e-4f,
+           "Half rewind duration must be 0.5");
+   Require(ComputeRewindFraction(0.0f, 3.0f) == 0.0f, "Empty rewind duration must be 0");
+   Require(ComputeRewindFraction(1.0f, 0.0f) == 0.0f, "Zero max rewind duration must return 0");
 
    Require(ComputeReloadProgress(false, 0.5f, 1.2f) == 0.0f,
            "Non-reloading weapon must report 0 reload progress");
@@ -577,6 +577,126 @@ TestFallenBodyScaleAndOccupiedCellPlacement()
            "Rotated corridor body must not overlap any occupied cell");
 }
 
+void
+TestFinitePerTypeAmmoAndLoot()
+{
+   AmmoPool pool;
+   pool.ResetToDefaults();
+   Require(pool.Get(AmmoType::PISTOL) == GetWeaponSpec(WeaponType::KESTREL).startingReserveAmmo,
+           "Default pistol reserve ammo must match Kestrel spec");
+   Require(pool.Get(AmmoType::RIFLE) == GetWeaponSpec(WeaponType::MASTIFF).startingReserveAmmo,
+           "Default rifle reserve ammo must match Mastiff spec");
+
+   Kestrel pistol;
+   const Mastiff rifle;
+   Require(pistol.GetAmmoType() == AmmoType::PISTOL && rifle.GetAmmoType() == AmmoType::RIFLE,
+           "Kestrel must use pistol ammo and Mastiff must use rifle ammo");
+
+   // Fire 5 pistol rounds and reload from pistol reserve only (rifle reserve must stay untouched).
+   for (int i = 0; i < 5; ++i)
+   {
+      Require(pistol.TryFire() == ShotAttemptResult::FIRED, "Pistol fire must succeed");
+      (void)pistol.Update(0.30f, pool);
+   }
+   const int32_t pistolBefore = pool.Get(AmmoType::PISTOL);
+   const int32_t rifleBefore = pool.Get(AmmoType::RIFLE);
+   Require(pistol.StartReload(pool.Get(AmmoType::PISTOL)), "Reload must start when reserve > 0");
+   Require(pistol.Update(1.25f, pool), "Reload must complete after reloadTime");
+   Require(pistol.GetAmmoInMag() == 12, "Pistol magazine must refill to 12");
+   Require(pool.Get(AmmoType::PISTOL) == pistolBefore - 5,
+           "Pistol reload must consume exact rounds needed from pistol reserve");
+   Require(pool.Get(AmmoType::RIFLE) == rifleBefore,
+           "Pistol reload must not modify rifle reserve");
+
+   // Partial reload when reserve has fewer rounds than needed, then block reload at 0 reserve.
+   pool.pistolAmmo = 3;
+   for (int i = 0; i < 6; ++i)
+   {
+      Require(pistol.TryFire() == ShotAttemptResult::FIRED, "Pistol fire must succeed");
+      (void)pistol.Update(0.30f, pool);
+   }
+   Require(pistol.GetAmmoInMag() == 6, "Six rounds should remain");
+   Require(pistol.StartReload(pool.Get(AmmoType::PISTOL)), "Reload must start with 3 reserve");
+   Require(pistol.Update(1.25f, pool), "Partial reload must finish");
+   Require(pistol.GetAmmoInMag() == 9 && pool.Get(AmmoType::PISTOL) == 0,
+           "Partial reload must load only the 3 available reserve rounds");
+   Require(!pistol.StartReload(pool.Get(AmmoType::PISTOL)),
+           "Reload must refuse to start when reserve ammo is 0");
+
+   // Looting Kestrel awards pistol ammo; looting Mastiff awards rifle ammo (clamped to max cap).
+   const int32_t addedPistol =
+      pool.Add(GetWeaponSpec(WeaponType::KESTREL).ammoType,
+               GetWeaponSpec(WeaponType::KESTREL).lootAmmoAward);
+   Require(addedPistol == GetWeaponSpec(WeaponType::KESTREL).lootAmmoAward
+              && pool.Get(AmmoType::PISTOL) == addedPistol,
+           "Looting Kestrel must award pistol reserve ammo");
+
+   const int32_t rifleBeforeLoot = pool.Get(AmmoType::RIFLE);
+   const int32_t addedRifle =
+      pool.Add(GetWeaponSpec(WeaponType::MASTIFF).ammoType,
+               GetWeaponSpec(WeaponType::MASTIFF).lootAmmoAward);
+   Require(addedRifle == GetWeaponSpec(WeaponType::MASTIFF).lootAmmoAward
+              && pool.Get(AmmoType::RIFLE) == rifleBeforeLoot + addedRifle,
+           "Looting Mastiff must award rifle reserve ammo");
+
+   // Cap enforcement.
+   (void)pool.Add(AmmoType::PISTOL, 9999);
+   Require(pool.Get(AmmoType::PISTOL) == pool.GetMax(AmmoType::PISTOL) && pool.IsFull(AmmoType::PISTOL),
+           "Reserve ammo must cap at maxReserveAmmo");
+}
+
+void
+TestTimeBasedRewindAndSlowerRecharge()
+{
+   SimulationConfig sim;
+   Require(std::abs(sim.rewindSeconds - 3.0f) < 1e-4f,
+           "Default rewind capacity must be 3.0 seconds");
+   Require(sim.rewindRechargeRate > 0.0f && sim.rewindRechargeRate < 0.6f,
+           "Default rewind recharge rate must recharge slower than real time");
+
+   // Frame capacity scales with TargetFPS so rewind duration stays 3.0s at any FPS.
+   sim.targetFps = 240.0f;
+   Require(sim.MaxRewindFrames() == 721, "3.0s at 240 FPS must allocate 721 frames");
+   sim.targetFps = 120.0f;
+   Require(sim.MaxRewindFrames() == 361, "3.0s at 120 FPS must allocate 361 frames");
+
+   // Step forward for 1.0s at 100 FPS (dt = 0.01s) with rechargeRate = 0.35 -> 0.35s charge!
+   RewindResource rewind;
+   const float dt = 0.01f;
+   const int32_t maxFrames = 300;
+   for (int i = 0; i < 100; ++i)
+   {
+      rewind.StepForward(dt, maxFrames, 100.0f, 3.0f, 0.35f);
+   }
+   Require(rewind.recordedFrames == 100, "1.0s at 100 FPS must record 100 frames");
+   Require(std::abs(rewind.chargeSeconds - 0.35f) < 1e-3f,
+           "1.0s forward play at 0.35x recharge must yield 0.35s rewind charge");
+
+   // Step forward another 9.0s -> charge must cap cleanly at 3.0s!
+   for (int i = 0; i < 900; ++i)
+   {
+      rewind.StepForward(dt, maxFrames, 100.0f, 3.0f, 0.35f);
+   }
+   Require(rewind.recordedFrames == maxFrames, "Recorded frames must cap at maxFrames");
+   Require(std::abs(rewind.chargeSeconds - 3.0f) < 1e-3f, "Rewind charge must cap at 3.0s");
+
+   // Rewind for 1.0s (100 ticks) -> drains 1.0s of charge, leaving 2.0s.
+   for (int i = 0; i < 100; ++i)
+   {
+      Require(rewind.TryStepReverse(dt), "Reverse step must succeed while charge remains");
+   }
+   Require(std::abs(rewind.chargeSeconds - 2.0f) < 1e-3f,
+           "1.0s of rewinding must drain 1.0s of charge");
+
+   // Drain remaining 2.0s -> further reverse steps must stop cleanly!
+   for (int i = 0; i < 200; ++i)
+   {
+      Require(rewind.TryStepReverse(dt), "Remaining 2.0s reverse steps must succeed");
+   }
+   Require(!rewind.TryStepReverse(dt) && rewind.chargeSeconds == 0.0f,
+           "Rewind must stop cleanly once 3.0s charge is exhausted");
+}
+
 } // namespace
 
 int
@@ -592,6 +712,8 @@ main()
       TestHudResourceCalculations();
       TestGameCameraZoomCaps();
       TestFallenBodyScaleAndOccupiedCellPlacement();
+      TestFinitePerTypeAmmoAndLoot();
+      TestTimeBasedRewindAndSlowerRecharge();
       std::cout << "Weapon specs, armed/death sprites, ballistics, and combat rewind tests passed\n";
       return EXIT_SUCCESS;
    }

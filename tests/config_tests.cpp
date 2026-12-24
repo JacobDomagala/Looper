@@ -65,7 +65,11 @@ TestResolutionFormatsAndOverrides()
        {{"Display", {{"Mode", "Fullscreen"}, {"Resolution", {3840, 2160}}, {"RefreshRate", "Native"}}},
         {"Level", "MediumLevel.dgl"}}},
       {"Lighting", {{"MaxResolution", 2560}}},
-      {"Simulation", {{"TargetFPS", 240}, {"RewindFrames", 1000}}},
+      {"Simulation",
+       {{"TargetFPS", 240},
+        {"RewindFrames", 1000},
+        {"RewindSeconds", 4.5},
+        {"RewindRechargeRate", 0.25}}},
    };
 
    const auto parsed = looper::ParseConfig(json);
@@ -91,6 +95,10 @@ TestResolutionFormatsAndOverrides()
    Require(parsed.config.lighting.maxResolution == 2560u, "Lighting MaxResolution parse failed");
    Require(Near(parsed.config.simulation.targetFps, 240.0f), "Simulation TargetFPS parse failed");
    Require(parsed.config.simulation.rewindFrames == 1000, "Simulation RewindFrames parse failed");
+   Require(Near(parsed.config.simulation.rewindSeconds, 4.5f),
+           "Simulation RewindSeconds parse failed");
+   Require(Near(parsed.config.simulation.rewindRechargeRate, 0.25f),
+           "Simulation RewindRechargeRate parse failed");
 }
 
 void
@@ -106,7 +114,11 @@ TestInvalidConfigFallsBackWithWarnings()
         {"UIScale", 99.0},
         {"ViewHeight", -5.0}}},
       {"Lighting", {{"MaxResolution", 16}}},
-      {"Simulation", {{"TargetFPS", 5}, {"RewindFrames", 1}}},
+      {"Simulation",
+       {{"TargetFPS", 5},
+        {"RewindFrames", 1},
+        {"RewindSeconds", 0.1},
+        {"RewindRechargeRate", 5.0}}},
    };
 
    const auto parsed = looper::ParseConfig(bad);
@@ -123,6 +135,10 @@ TestInvalidConfigFallsBackWithWarnings()
            "Invalid TargetFPS must keep default");
    Require(parsed.config.simulation.rewindFrames == 500,
            "Invalid RewindFrames must keep default");
+   Require(Near(parsed.config.simulation.rewindSeconds, 3.0f),
+           "Invalid RewindSeconds must keep default 3.0");
+   Require(Near(parsed.config.simulation.rewindRechargeRate, 0.35f),
+           "Invalid RewindRechargeRate must keep default 0.35");
 }
 
 void
