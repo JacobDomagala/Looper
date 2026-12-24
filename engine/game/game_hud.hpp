@@ -17,6 +17,13 @@ struct ImFont;
 
 namespace looper {
 
+struct HudWeaponSlot
+{
+   WeaponType type = WeaponType::NONE;
+   std::string name = "None";
+   int32_t reserveAmmo = 0;
+};
+
 struct GameHudSnapshot
 {
    int32_t hp = 100;
@@ -30,10 +37,8 @@ struct GameHudSnapshot
    int32_t ammoInMag = 12;
    int32_t magazineSize = 12;
    int32_t reserveAmmo = 36;
-   int32_t pistolReserveAmmo = 36;
-   int32_t rifleReserveAmmo = 48;
-   bool hasKestrel = true;
-   bool hasMastiff = true;
+   std::array< HudWeaponSlot, PLAYER_RANGED_WEAPON_SLOTS > weaponSlots = {};
+   int32_t activeWeaponSlot = -1;
    bool reloading = false;
    float reloadRemaining = 0.0f;
    float reloadDuration = 1.20f;
@@ -41,6 +46,8 @@ struct GameHudSnapshot
    float rewindSeconds = 0.0f;
    float maxRewindSeconds = 3.0f;
    bool rewinding = false;
+   float rewindEffectIntensity = 0.0f;
+   float rewindEffectTime = 0.0f;
 
    int32_t aliveEnemies = 0;
    int32_t totalEnemies = 0;

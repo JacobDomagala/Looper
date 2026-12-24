@@ -13,6 +13,7 @@
 #include <cstring>
 #include <filesystem>
 #include <numbers>
+#include <utility>
 
 namespace looper {
 namespace {
@@ -217,6 +218,52 @@ DrawCrosshair(ImDrawList* drawList, const GameHudSnapshot& snapshot, float scale
 
    drawList->AddCircleFilled(center, 2.5f * scale, outline, 12);
    drawList->AddCircleFilled(center, 1.5f * scale, color, 12);
+}
+
+void
+DrawCyberpunkRewindOverlay(ImDrawList* drawList, const glm::vec2& displaySize, float intensity,
+                           float timeSeconds, float scale)
+{
+   const float amt = std::clamp(intensity, 0.0f, 1.0f);
+   if (amt <= 0.01f)
+   {
+      return;
+   }
+
+   // Full-screen translucent neon chromatic edge frame (cyan left/top, magenta right/bottom).
+   const float borderThickness = 5.0f * scale;
+   drawList->AddRect({0.0f, 0.0f}, {displaySize.x, displaySize.y},
+                     ColorToU32({0.14f, 0.90f, 1.0f, 0.50f * amt}), 0.0f, 0, borderThickness);
+   drawList->AddRect({borderThickness, borderThickness},
+                     {displaySize.x - borderThickness, displaySize.y - borderThickness},
+                     ColorToU32({0.96f, 0.18f, 0.72f, 0.34f * amt}), 0.0f, 0, 2.0f * scale);
+
+   // Animated cyberpunk VHS glitch / smear streaks across the entire viewport.
+   constexpr int32_t STREAK_COUNT = 10;
+   const float tick = std::floor(timeSeconds * 18.0f);
+   for (int32_t i = 0; i < STREAK_COUNT; ++i)
+   {
+      const auto idx = static_cast< float >(i);
+      const float seedA = std::sin(((idx + 1.0f) * 19.37f) + (tick * 3.17f)) * 43758.5453f;
+      const float fracY = seedA - std::floor(seedA);
+      const float seedB = std::sin(((idx + 3.0f) * 37.91f) + (tick * 5.41f)) * 21341.1973f;
+      const float fracX = seedB - std::floor(seedB);
+
+      const float y = fracY * displaySize.y;
+      const float h = (1.5f + (3.5f * fracX)) * scale;
+      const float x0 = fracX * displaySize.x * 0.45f;
+      const float w = displaySize.x * (0.28f + (0.50f * (1.0f - fracY)));
+      const ImVec4 col = ((i % 2) == 0) ? ImVec4{0.16f, 0.92f, 1.0f, 0.16f * amt}
+                                        : ImVec4{0.98f, 0.18f, 0.72f, 0.13f * amt};
+      drawList->AddRectFilled({x0, y}, {std::min(x0 + w, displaySize.x), y + h}, ColorToU32(col));
+   }
+
+   // Scrolling cyan VHS tracking wave band across full viewport width.
+   const float waveFrac = std::fmod(timeSeconds * 0.55f, 1.0f);
+   const float bandY = (1.0f - waveFrac) * displaySize.y;
+   const float bandHalfH = 18.0f * scale;
+   drawList->AddRectFilled({0.0f, bandY - bandHalfH}, {displaySize.x, bandY + bandHalfH},
+                           ColorToU32({0.18f, 0.88f, 1.0f, 0.08f * amt}));
 }
 
 void
@@ -632,12 +679,14 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
 
    ImDrawList* const bgDraw = ImGui::GetBackgroundDrawList();
 
-   // Subtle cyan edge vignette while actively rewinding time.
-   if (snapshot.rewinding)
+   // Full-screen cyberpunk rewind glitch/smear overlay while rewinding time.
+   const float overlayIntensity =
+      snapshot.rewinding ? std::max(snapshot.rewindEffectIntensity, 0.85f)
+                         : snapshot.rewindEffectIntensity;
+   if (overlayIntensity > 0.01f)
    {
-      const float borderThickness = 5.0f * scale;
-      bgDraw->AddRect({0.0f, 0.0f}, {displaySize.x, displaySize.y},
-                      ColorToU32({0.18f, 0.85f, 1.0f, 0.55f}), 0.0f, 0, borderThickness);
+      DrawCyberpunkRewindOverlay(bgDraw, displaySize, overlayIntensity, snapshot.rewindEffectTime,
+                                 scale);
    }
 
    const auto hudFlags = static_cast< ImGuiWindowFlags >(
@@ -819,21 +868,22 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
       // Slot selector strip at bottom.
       const float slotsY = pipsY + (18.0f * scale);
       ImGui::SetCursorScreenPos({cardMin.x + pad, slotsY});
-      const ImVec4 slot1Color = (snapshot.weaponType == WeaponType::KESTREL)
-                                   ? ImVec4{0.25f, 0.88f, 0.90f, 1.0f}
-                                   : mutedText;
-      const ImVec4 slot2Color = (snapshot.weaponType == WeaponType::MASTIFF)
-                                   ? ImVec4{1.0f, 0.45f, 0.25f, 1.0f}
-                                   : mutedText;
-      const auto slot1Label = snapshot.hasKestrel
-                                 ? fmt::format("[1] Kestrel ({})", snapshot.pistolReserveAmmo)
-                                 : std::string{"[1] ---"};
-      const auto slot2Label = snapshot.hasMastiff
-                                 ? fmt::format("[2] Mastiff ({})", snapshot.rifleReserveAmmo)
-                                 : std::string{"[2] ---"};
-      ImGui::TextColored(slot1Color, "%s", slot1Label.c_str());
-      ImGui::SameLine(0.0f, 12.0f * scale);
-      ImGui::TextColored(slot2Color, "%s", slot2Label.c_str());
+      for (size_t i = 0; i < PLAYER_RANGED_WEAPON_SLOTS; ++i)
+      {
+         const auto& slot = snapshot.weaponSlots.at(i);
+         const bool isActive = std::cmp_equal(snapshot.activeWeaponSlot, i)
+                               && slot.type != WeaponType::NONE;
+         const ImVec4 slotColor = isActive ? ChooseWeaponAccentColor(slot.type) : mutedText;
+         const auto slotLabel =
+            (slot.type != WeaponType::NONE)
+               ? fmt::format("[{}] {} ({})", i + 1U, slot.name, slot.reserveAmmo)
+               : fmt::format("[{}] ---", i + 1U);
+         if (i > 0U)
+         {
+            ImGui::SameLine(0.0f, 12.0f * scale);
+         }
+         ImGui::TextColored(slotColor, "%s", slotLabel.c_str());
+      }
       ImGui::SameLine(0.0f, 12.0f * scale);
       ImGui::TextColored(mutedText, "[R]");
    }

@@ -46,7 +46,13 @@ class Player : public GameObject
    ConfigureWeapons(const std::vector< std::string >& weaponNames);
 
    void
-   SetStartingWeapon(WeaponType weaponType);
+   SetRangedWeaponSlot(size_t slotIdx, WeaponType weaponType);
+
+   [[nodiscard]] WeaponType
+   GetRangedWeaponSlot(size_t slotIdx) const;
+
+   [[nodiscard]] WeaponType
+   GetConfiguredRangedWeaponSlot(size_t slotIdx) const;
 
    [[nodiscard]] bool
    HasWeapon(WeaponType weaponType) const;
@@ -60,7 +66,7 @@ class Player : public GameObject
    void
    EquipArmedAnimation();
 
-   // change player's current weapon (0 = Kestrel, 1 = Mastiff)
+   // change player's current weapon slot (0 = Ranged Slot 1, 1 = Ranged Slot 2)
    void
    ChangeWeapon(int32_t idx);
 
@@ -146,6 +152,9 @@ class Player : public GameObject
    GetFallenRestingPosition() const;
 
  private:
+   void
+   ApplyConfiguredLoadout();
+
    [[nodiscard]] std::string
    ResolveBaseCharacterName() const;
 
@@ -169,8 +178,7 @@ class Player : public GameObject
 
       float hitFlashTimer_ = 0.0f;
       int32_t currentWeaponIdx_ = 0;
-      std::array< bool, 2 > ownedWeapons_ = {true, true};
-      std::array< WeaponState, 2 > weaponStates_ = {};
+      std::array< WeaponState, PLAYER_RANGED_WEAPON_SLOTS > weaponStates_ = {};
       AmmoPool ammoPool_ = {};
 
       bool moving_ = false;
@@ -190,15 +198,15 @@ class Player : public GameObject
    StateList< State > statesQueue_;
    State currentState_ = {};
 
-   // array of player's weapons (Kestrel pistol, Mastiff rifle)
-   std::array< std::unique_ptr< Weapon >, 2 > weapons_;
+   // player's 2 ranged weapon slots
+   std::array< std::unique_ptr< Weapon >, PLAYER_RANGED_WEAPON_SLOTS > weapons_;
 
    // current weapon
    Weapon* currentWeapon_ = nullptr;
 
-   // configured level-start loadout (used for serialization and Respawn)
-   std::array< bool, 2 > configuredOwnedWeapons_ = {true, true};
-   int32_t configuredInitialSlot_ = 0;
+   // configured level-start ranged weapon slots (used for serialization, Editor UI, and Respawn)
+   std::array< WeaponType, PLAYER_RANGED_WEAPON_SLOTS > configuredSlots_ = {WeaponType::KESTREL,
+                                                                            WeaponType::MASTIFF};
 
    glm::vec2 spawnPosition_ = {};
    float standingLightingOpacity_ = 0.45f;

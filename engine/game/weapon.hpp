@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -23,6 +24,8 @@ inline constexpr int32_t DROPPED_LOOT_RENDER_LAYER = renderer::LAYER_LOOT_INDEX;
 // Fallen human collapse sheets span full lying body length (~280-295 world units at 1.0x);
 // scaling to 0.62x keeps fallen bodies (~170-182 units) proportional to vehicles, benches, and props.
 inline constexpr float FALLEN_HUMAN_BODY_SCALE = 0.62f;
+
+inline constexpr size_t PLAYER_RANGED_WEAPON_SLOTS = 2;
 
 enum class WeaponType : uint8_t
 {
@@ -57,7 +60,7 @@ struct WeaponSpec
 {
    WeaponType type = WeaponType::NONE;
    AmmoType ammoType = AmmoType::NONE;
-   std::string_view name = "Unarmed";
+   std::string_view name = "None";
    std::string_view spriteSuffix = "";
    FireMode fireMode = FireMode::SEMI_AUTO;
    float range = 0.0f;
@@ -77,6 +80,8 @@ struct WeaponSpec
    float muzzleLightStrength = 4.0f;
    float muzzleLightRadius = 280.0f;
    float pickupDrawSize = 58.0f;
+   float cameraShakeIntensity = 0.0f;
+   float cameraShakeDuration = 0.0f;
 };
 
 struct AmmoPool
@@ -114,6 +119,14 @@ struct WeaponState
 
 [[nodiscard]] const WeaponSpec&
 GetWeaponSpec(WeaponType type);
+
+// All selectable weapon types including WeaponType::NONE (for Editor inventory dropdowns).
+[[nodiscard]] std::span< const WeaponType >
+GetAllWeaponTypes();
+
+// All equippable weapons excluding WeaponType::NONE (for weapon catalog / reference lists).
+[[nodiscard]] std::span< const WeaponType >
+GetAllAvailableWeapons();
 
 [[nodiscard]] float
 ComputePickupDrawSize(WeaponType type, float characterBaseSize = 120.0f);

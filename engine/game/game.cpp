@@ -387,6 +387,10 @@ Game::LoadLevel(const std::string& pathToLevel)
    camera_.SetZoomLimits(GAME_MIN_ZOOM_OUT, GAME_MAX_ZOOM_IN);
    camera_.SetLevelSize(currentLevel_->GetSize());
    rewindResource_.Reset();
+   cameraShake_.Reset();
+   currentShakeOffset_ = {0.0f, 0.0f};
+   rewindEffectIntensity_ = 0.0f;
+   rewindEffectTime_ = 0.0f;
    hud_.RefreshWeaponIcons();
 
    workQueue_.PushWorkUnit([this] { return windowInFocus_; },
@@ -445,10 +449,41 @@ Game::ProcessInput(time::milliseconds deltaTime)
    HandleReverseLogic();
    UpdateGameState();
 
+   const float dtSeconds = static_cast< float >(deltaTime_.count()) / 1000.0f;
+   if (m_reverse)
+   {
+      cameraShake_.Reset();
+      currentShakeOffset_ = {0.0f, 0.0f};
+      rewindEffectIntensity_ = std::min(1.0f, rewindEffectIntensity_ + (dtSeconds * 10.0f));
+   }
+   else
+   {
+      currentShakeOffset_ = cameraShake_.Update(dtSeconds);
+      rewindEffectIntensity_ = std::max(0.0f, rewindEffectIntensity_ - (dtSeconds * 8.0f));
+   }
+
+   if (rewindEffectIntensity_ > 1e-4f)
+   {
+      rewindEffectTime_ += dtSeconds;
+   }
+
    auto& renderData =
       renderer::Data::renderData_.at(renderer::GetCurrentlyBoundType());
-   renderData.viewMat = camera_.GetViewMatrix();
+   renderData.viewMat =
+      glm::translate(glm::mat4(1.0f), glm::vec3(-currentShakeOffset_, 0.0f))
+      * camera_.GetViewMatrix();
    renderData.projMat = camera_.GetProjectionMatrix();
+   renderData.postFx = {rewindEffectIntensity_, rewindEffectTime_, 1.0f, 0.0f};
+}
+
+void
+Game::TriggerWeaponCameraShake(const WeaponSpec& spec, const glm::vec2& shotDirection)
+{
+   if (m_reverse)
+   {
+      return;
+   }
+   cameraShake_.Trigger(spec.cameraShakeIntensity, spec.cameraShakeDuration, -shotDirection);
 }
 
 void
@@ -597,6 +632,8 @@ Game::BuildHudSnapshot() const
    snapshot.rewindSeconds = std::clamp(rewindResource_.chargeSeconds, 0.0f, maxRewindSeconds);
    snapshot.maxRewindSeconds = maxRewindSeconds;
    snapshot.rewinding = m_reverse;
+   snapshot.rewindEffectIntensity = rewindEffectIntensity_;
+   snapshot.rewindEffectTime = rewindEffectTime_;
 
    const auto cursorPos = window_.GetCursor();
    const auto displaySize = glm::vec2(window_.GetSize());
@@ -613,8 +650,18 @@ Game::BuildHudSnapshot() const
    snapshot.maxHp = player.GetMaxHP();
    snapshot.alive = player.IsAlive();
 
-   snapshot.hasKestrel = player.HasWeapon(WeaponType::KESTREL);
-   snapshot.hasMastiff = player.HasWeapon(WeaponType::MASTIFF);
+   snapshot.activeWeaponSlot = player.GetCurrentWeaponIndex();
+   for (size_t i = 0; i < PLAYER_RANGED_WEAPON_SLOTS; ++i)
+   {
+      const auto slotType = player.GetRangedWeaponSlot(i);
+      const auto& spec = GetWeaponSpec(slotType);
+      snapshot.weaponSlots.at(i) = {
+         .type = slotType,
+         .name = std::string{spec.name},
+         .reserveAmmo =
+            (slotType != WeaponType::NONE) ? player.GetReserveAmmo(spec.ammoType) : 0,
+      };
+   }
    if (const auto* weapon = player.GetCurrentWeapon(); weapon != nullptr)
    {
       snapshot.weaponType = weapon->GetType();
@@ -640,8 +687,6 @@ Game::BuildHudSnapshot() const
       snapshot.reloadRemaining = 0.0f;
       snapshot.reloadDuration = 0.0f;
    }
-   snapshot.pistolReserveAmmo = player.GetReserveAmmo(AmmoType::PISTOL);
-   snapshot.rifleReserveAmmo = player.GetReserveAmmo(AmmoType::RIFLE);
 
    const auto& enemies = currentLevel_->GetEnemies();
    snapshot.totalEnemies = static_cast< int32_t >(enemies.size());

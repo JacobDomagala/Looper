@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <iterator>
 #include <numbers>
 #include <random>
 #include <utility>
@@ -71,12 +72,7 @@ Player::Player(Application* game, const glm::vec3& position, const glm::ivec2& s
    currentState_.velocity_ = {0.0f, 0.0f};
    currentState_.speed_ = 0.05f;
    currentState_.currentHP_ = maxHP_;
-   currentState_.currentWeaponIdx_ = 0;
-   currentState_.ownedWeapons_ = {true, true};
-
-   currentState_.weaponStates_.at(0) = weapons_.at(0)->GetState();
-   currentState_.weaponStates_.at(1) = weapons_.at(1)->GetState();
-   currentState_.ammoPool_.ResetToDefaults();
+   ApplyConfiguredLoadout();
 }
 
 Player::Player(Application* game, const glm::vec2& position, const glm::ivec2& size,
@@ -97,17 +93,8 @@ Player::Setup(Application* game, const glm::vec2& position, const glm::ivec2& si
    currentState_.velocity_ = {0.0f, 0.0f};
    currentState_.speed_ = 0.05f;
    currentState_.currentHP_ = maxHP_;
-   currentState_.currentWeaponIdx_ = 0;
-   currentState_.ownedWeapons_ = {true, true};
-   configuredOwnedWeapons_ = {true, true};
-   configuredInitialSlot_ = 0;
-
-   weapons_.at(0) = std::make_unique< Kestrel >();
-   weapons_.at(1) = std::make_unique< Mastiff >();
-   currentState_.weaponStates_.at(0) = weapons_.at(0)->GetState();
-   currentState_.weaponStates_.at(1) = weapons_.at(1)->GetState();
-   currentState_.ammoPool_.ResetToDefaults();
-   currentWeapon_ = weapons_.at(0).get();
+   configuredSlots_ = {WeaponType::KESTREL, WeaponType::MASTIFF};
+   ApplyConfiguredLoadout();
 }
 
 bool
@@ -157,43 +144,33 @@ Player::ResolveBaseCharacterName() const
 }
 
 void
-Player::ConfigureWeapons(const std::vector< std::string >& weaponNames)
+Player::ApplyConfiguredLoadout()
 {
-   weapons_.at(0) = std::make_unique< Kestrel >();
-   weapons_.at(1) = std::make_unique< Mastiff >();
-
-   std::array< bool, 2 > owned = {false, false};
+   currentState_.ammoPool_ = {};
    int32_t initialSlot = -1;
 
-   for (const auto& rawName : weaponNames)
+   for (size_t i = 0; i < PLAYER_RANGED_WEAPON_SLOTS; ++i)
    {
-      const auto type = WeaponTypeFromName(rawName);
-      if (type == WeaponType::KESTREL)
+      const auto slotType = configuredSlots_.at(i);
+      weapons_.at(i) = std::make_unique< Weapon >(slotType);
+      currentState_.weaponStates_.at(i) = weapons_.at(i)->GetState();
+
+      if (slotType != WeaponType::NONE)
       {
-         owned.at(0) = true;
-         initialSlot = std::max(initialSlot, 0);
-      }
-      else if (type == WeaponType::MASTIFF)
-      {
-         owned.at(1) = true;
          if (initialSlot == -1)
          {
-            initialSlot = 1;
+            initialSlot = static_cast< int32_t >(i);
+         }
+         const auto& spec = GetWeaponSpec(slotType);
+         if (currentState_.ammoPool_.Get(spec.ammoType) < spec.startingReserveAmmo)
+         {
+            (void)currentState_.ammoPool_.Add(
+               spec.ammoType, spec.startingReserveAmmo - currentState_.ammoPool_.Get(spec.ammoType));
          }
       }
    }
 
-   configuredOwnedWeapons_ = owned;
-   configuredInitialSlot_ = initialSlot;
-
-   currentState_.ownedWeapons_ = owned;
    currentState_.currentWeaponIdx_ = initialSlot;
-   currentState_.weaponStates_.at(0) = weapons_.at(0)->GetState();
-   currentState_.weaponStates_.at(1) = weapons_.at(1)->GetState();
-   currentState_.ammoPool_.pistolAmmo =
-      owned.at(0) ? GetWeaponSpec(WeaponType::KESTREL).startingReserveAmmo : 0;
-   currentState_.ammoPool_.rifleAmmo =
-      owned.at(1) ? GetWeaponSpec(WeaponType::MASTIFF).startingReserveAmmo : 0;
    currentWeapon_ = (initialSlot >= 0) ? weapons_.at(static_cast< size_t >(initialSlot)).get()
                                        : nullptr;
 
@@ -204,41 +181,71 @@ Player::ConfigureWeapons(const std::vector< std::string >& weaponNames)
 }
 
 void
-Player::SetStartingWeapon(WeaponType weaponType)
+Player::ConfigureWeapons(const std::vector< std::string >& weaponNames)
 {
-   if (weaponType == WeaponType::KESTREL)
+   configuredSlots_.fill(WeaponType::NONE);
+   const size_t count = std::min(weaponNames.size(), PLAYER_RANGED_WEAPON_SLOTS);
+   for (size_t i = 0; i < count; ++i)
    {
-      ConfigureWeapons({"Kestrel"});
+      configuredSlots_.at(i) = WeaponTypeFromName(weaponNames.at(i));
    }
-   else if (weaponType == WeaponType::MASTIFF)
+
+   ApplyConfiguredLoadout();
+}
+
+void
+Player::SetRangedWeaponSlot(size_t slotIdx, WeaponType weaponType)
+{
+   if (slotIdx >= PLAYER_RANGED_WEAPON_SLOTS)
    {
-      ConfigureWeapons({"Mastiff"});
+      return;
    }
-   else
+
+   configuredSlots_.at(slotIdx) = weaponType;
+   ApplyConfiguredLoadout();
+}
+
+WeaponType
+Player::GetRangedWeaponSlot(size_t slotIdx) const
+{
+   if (slotIdx >= PLAYER_RANGED_WEAPON_SLOTS || !weapons_.at(slotIdx))
    {
-      ConfigureWeapons({});
+      return WeaponType::NONE;
    }
+   return weapons_.at(slotIdx)->GetType();
+}
+
+WeaponType
+Player::GetConfiguredRangedWeaponSlot(size_t slotIdx) const
+{
+   if (slotIdx >= PLAYER_RANGED_WEAPON_SLOTS)
+   {
+      return WeaponType::NONE;
+   }
+   return configuredSlots_.at(slotIdx);
 }
 
 bool
 Player::HasWeapon(WeaponType weaponType) const
 {
-   if (weaponType == WeaponType::KESTREL)
+   if (weaponType == WeaponType::NONE)
    {
-      return currentState_.ownedWeapons_.at(0);
+      return false;
    }
-   if (weaponType == WeaponType::MASTIFF)
-   {
-      return currentState_.ownedWeapons_.at(1);
-   }
-   return false;
+   return std::ranges::any_of(weapons_, [weaponType](const auto& weapon) {
+      return weapon != nullptr && weapon->GetType() == weaponType;
+   });
 }
 
 bool
 Player::HasWeaponSlot(int32_t idx) const
 {
-   return idx >= 0 && std::cmp_less(idx, currentState_.ownedWeapons_.size())
-          && currentState_.ownedWeapons_.at(static_cast< size_t >(idx));
+   if (idx < 0 || !std::cmp_less(idx, weapons_.size()))
+   {
+      return false;
+   }
+   const auto& weapon = weapons_.at(static_cast< size_t >(idx));
+   return weapon != nullptr && weapon->GetType() != WeaponType::NONE;
 }
 
 void
@@ -249,24 +256,54 @@ Player::LootDroppedWeapon(WeaponType weaponType, bool equipWeapon)
       return;
    }
 
-   const int32_t slotIdx = (weaponType == WeaponType::MASTIFF) ? 1 : 0;
-   const auto slot = static_cast< size_t >(slotIdx);
-   const bool wasOwned = currentState_.ownedWeapons_.at(slot);
-   if (!wasOwned)
+   // 1. If we already carry this weapon in any slot, award ammo and optionally switch to it.
+   int32_t targetSlot = -1;
+   for (size_t i = 0; i < weapons_.size(); ++i)
    {
-      currentState_.ownedWeapons_.at(slot) = true;
-      if (weapons_.at(slot))
+      if (weapons_.at(i) && weapons_.at(i)->GetType() == weaponType)
       {
-         weapons_.at(slot)->Reset();
-         currentState_.weaponStates_.at(slot) = weapons_.at(slot)->GetState();
+         targetSlot = static_cast< int32_t >(i);
+         break;
       }
+   }
+
+   // 2. Otherwise, fill the first empty ranged slot if one is available.
+   if (targetSlot == -1)
+   {
+      for (size_t i = 0; i < weapons_.size(); ++i)
+      {
+         if (!weapons_.at(i) || weapons_.at(i)->GetType() == WeaponType::NONE)
+         {
+            targetSlot = static_cast< int32_t >(i);
+            weapons_.at(i) = std::make_unique< Weapon >(weaponType);
+            currentState_.weaponStates_.at(i) = weapons_.at(i)->GetState();
+            break;
+         }
+      }
+   }
+
+   // 3. If both slots hold different weapons and the player explicitly pressed [E], swap active slot.
+   if (targetSlot == -1 && equipWeapon)
+   {
+      const size_t activeIdx =
+         (currentState_.currentWeaponIdx_ >= 0
+          && std::cmp_less(currentState_.currentWeaponIdx_, weapons_.size()))
+            ? static_cast< size_t >(currentState_.currentWeaponIdx_)
+            : 0U;
+      targetSlot = static_cast< int32_t >(activeIdx);
+      weapons_.at(activeIdx) = std::make_unique< Weapon >(weaponType);
+      currentState_.weaponStates_.at(activeIdx) = weapons_.at(activeIdx)->GetState();
+      currentWeapon_ = weapons_.at(activeIdx).get();
+      currentState_.currentWeaponIdx_ = targetSlot;
+      currentState_.actionClipActive_ = false;
+      EquipArmedAnimation();
    }
 
    (void)AwardLootAmmo(weaponType);
 
-   if (equipWeapon || currentWeapon_ == nullptr)
+   if (targetSlot >= 0 && (equipWeapon || currentWeapon_ == nullptr))
    {
-      ChangeWeapon(slotIdx);
+      ChangeWeapon(targetSlot);
    }
 }
 
@@ -411,23 +448,7 @@ Player::Respawn()
    currentState_.hasDeathTransition_ = false;
    currentState_.deathTransitionElapsed_ = 0.0f;
 
-   currentState_.ownedWeapons_ = configuredOwnedWeapons_;
-   currentState_.currentWeaponIdx_ = configuredInitialSlot_;
-   for (size_t i = 0; i < weapons_.size(); ++i)
-   {
-      if (weapons_.at(i))
-      {
-         weapons_.at(i)->Reset();
-         currentState_.weaponStates_.at(i) = weapons_.at(i)->GetState();
-      }
-   }
-   currentWeapon_ = (configuredInitialSlot_ >= 0)
-                       ? weapons_.at(static_cast< size_t >(configuredInitialSlot_)).get()
-                       : nullptr;
-   currentState_.ammoPool_.pistolAmmo =
-      configuredOwnedWeapons_.at(0) ? GetWeaponSpec(WeaponType::KESTREL).startingReserveAmmo : 0;
-   currentState_.ammoPool_.rifleAmmo =
-      configuredOwnedWeapons_.at(1) ? GetWeaponSpec(WeaponType::MASTIFF).startingReserveAmmo : 0;
+   ApplyConfiguredLoadout();
 
    sprite_.SetInitialPosition(spawnPosition_);
    sprite_.SetColor({1.0f, 1.0f, 1.0f, 1.0f});
@@ -541,10 +562,11 @@ Player::UpdateInternal(bool isReverse)
          currentState_ = statesQueue_.GetLastState();
          for (size_t i = 0; i < weapons_.size(); ++i)
          {
-            if (weapons_.at(i))
+            if (!weapons_.at(i))
             {
-               weapons_.at(i)->SetState(currentState_.weaponStates_.at(i));
+               weapons_.at(i) = std::make_unique< Weapon >(WeaponType::NONE);
             }
+            weapons_.at(i)->SetState(currentState_.weaponStates_.at(i));
          }
          if (HasWeaponSlot(currentState_.currentWeaponIdx_))
          {
@@ -579,13 +601,17 @@ Player::UpdateInternal(bool isReverse)
 
       if (IsAlive())
       {
-         // Auto-loot nearby dropped weapon if the player doesn't own it yet or has room for ammo.
+         // Auto-loot nearby dropped weapon if we have an empty slot or room for that ammo type.
          auto& combat = gameHandle->GetLevel().GetCombatSystem();
          const auto nearbyWeapon = combat.FindNearbyDroppedWeapon(sprite_.GetPosition(), 52.0f);
          if (nearbyWeapon != WeaponType::NONE)
          {
             const auto nearbyAmmoType = GetWeaponSpec(nearbyWeapon).ammoType;
-            if (!HasWeapon(nearbyWeapon) || !currentState_.ammoPool_.IsFull(nearbyAmmoType))
+            const bool hasEmptySlot = std::ranges::any_of(weapons_, [](const auto& weapon) {
+               return weapon == nullptr || weapon->GetType() == WeaponType::NONE;
+            });
+            if ((!HasWeapon(nearbyWeapon) && hasEmptySlot)
+                || !currentState_.ammoPool_.IsFull(nearbyAmmoType))
             {
                WeaponType picked = WeaponType::NONE;
                if (combat.TryPickupDroppedWeapon(sprite_.GetPosition(), 52.0f, picked))
@@ -752,6 +778,7 @@ Player::Shoot()
                                                      .ownerId = GetID(),
                                                      .ownerType = ObjectType::PLAYER,
                                                   });
+   gameHandle->TriggerWeaponCameraShake(spec, shotDir);
 
    if (spriteAnimator_.IsActive() && spriteAnimator_.SetClip("Shoot", true))
    {
@@ -904,27 +931,9 @@ Player::GetWeaponDmg() const
 std::vector< std::string >
 Player::GetWeapons() const
 {
-   std::vector< std::string > weapons{};
-
-   if (configuredInitialSlot_ >= 0 && std::cmp_less(configuredInitialSlot_, weapons_.size())
-       && configuredOwnedWeapons_.at(static_cast< size_t >(configuredInitialSlot_))
-       && weapons_.at(static_cast< size_t >(configuredInitialSlot_)))
-   {
-      weapons.push_back(weapons_.at(static_cast< size_t >(configuredInitialSlot_))->GetName());
-   }
-
-   for (size_t i = 0; i < weapons_.size(); ++i)
-   {
-      if (std::cmp_equal(i, configuredInitialSlot_))
-      {
-         continue;
-      }
-      if (configuredOwnedWeapons_.at(i) && weapons_.at(i))
-      {
-         weapons.push_back(weapons_.at(i)->GetName());
-      }
-   }
-
+   std::vector< std::string > weapons;
+   weapons.reserve(PLAYER_RANGED_WEAPON_SLOTS);
+   std::ranges::transform(configuredSlots_, std::back_inserter(weapons), WeaponTypeToName);
    return weapons;
 }
 

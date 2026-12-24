@@ -12,7 +12,7 @@ namespace {
 constexpr WeaponSpec UNARMED_SPEC = {
    .type = WeaponType::NONE,
    .ammoType = AmmoType::NONE,
-   .name = "Unarmed",
+   .name = "None",
    .spriteSuffix = "",
    .fireMode = FireMode::SEMI_AUTO,
    .range = 0.0f,
@@ -32,6 +32,8 @@ constexpr WeaponSpec UNARMED_SPEC = {
    .muzzleLightStrength = 0.0f,
    .muzzleLightRadius = 0.0f,
    .pickupDrawSize = 0.0f,
+   .cameraShakeIntensity = 0.0f,
+   .cameraShakeDuration = 0.0f,
 };
 
 // Kestrel: semi-auto sidearm matching Relay/Animation/Armed/*Kestrel* (Shoot 24fps/6f = 0.25s,
@@ -59,6 +61,8 @@ constexpr WeaponSpec KESTREL_SPEC = {
    .muzzleLightStrength = 4.5f,
    .muzzleLightRadius = 280.0f,
    .pickupDrawSize = 58.0f,
+   .cameraShakeIntensity = 4.5f,
+   .cameraShakeDuration = 0.085f,
 };
 
 // Mastiff: automatic rifle matching Relay/Animation/Armed/*Mastiff* (Shoot 24fps/6f = 0.25s,
@@ -86,6 +90,8 @@ constexpr WeaponSpec MASTIFF_SPEC = {
    .muzzleLightStrength = 6.0f,
    .muzzleLightRadius = 380.0f,
    .pickupDrawSize = 152.0f,
+   .cameraShakeIntensity = 9.5f,
+   .cameraShakeDuration = 0.135f,
 };
 
 std::string
@@ -113,6 +119,27 @@ GetWeaponSpec(WeaponType type)
       default:
          return UNARMED_SPEC;
    }
+}
+
+std::span< const WeaponType >
+GetAllWeaponTypes()
+{
+   static constexpr std::array< WeaponType, 3 > ALL_TYPES = {
+      WeaponType::NONE,
+      WeaponType::KESTREL,
+      WeaponType::MASTIFF,
+   };
+   return ALL_TYPES;
+}
+
+std::span< const WeaponType >
+GetAllAvailableWeapons()
+{
+   static constexpr std::array< WeaponType, 2 > AVAILABLE_WEAPONS = {
+      WeaponType::KESTREL,
+      WeaponType::MASTIFF,
+   };
+   return AVAILABLE_WEAPONS;
 }
 
 float
