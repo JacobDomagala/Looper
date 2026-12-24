@@ -785,8 +785,8 @@ EditorGUI::RenderWeaponsCatalog()
       const float roundsPerSecond =
          spec.fireInterval > 1e-4f ? (1.0f / spec.fireInterval) : 0.0f;
 
-      CreateRow("Name", std::string{spec.name});
-      CreateRow("Ammo Type", std::string{AmmoTypeToName(spec.ammoType)});
+      CreateRow("Name", spec.name);
+      CreateRow("Ammo Type", AmmoTypeToName(spec.ammoType));
       CreateRow("Fire Mode", (spec.fireMode == FireMode::AUTOMATIC) ? "Automatic" : "Semi-Auto");
       CreateRow("Damage", fmt::format("{}", spec.damage));
       CreateRow("Range", fmt::format("{:.0f}", spec.range));
