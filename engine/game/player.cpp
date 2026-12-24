@@ -72,6 +72,7 @@ Player::Player(Application* game, const glm::vec3& position, const glm::ivec2& s
    currentState_.speed_ = 0.05f;
    currentState_.currentHP_ = maxHP_;
    currentState_.currentWeaponIdx_ = 0;
+   currentState_.ownedWeapons_ = {true, true};
 
    currentState_.weaponStates_.at(0) = weapons_.at(0)->GetState();
    currentState_.weaponStates_.at(1) = weapons_.at(1)->GetState();
@@ -97,6 +98,9 @@ Player::Setup(Application* game, const glm::vec2& position, const glm::ivec2& si
    currentState_.speed_ = 0.05f;
    currentState_.currentHP_ = maxHP_;
    currentState_.currentWeaponIdx_ = 0;
+   currentState_.ownedWeapons_ = {true, true};
+   configuredOwnedWeapons_ = {true, true};
+   configuredInitialSlot_ = 0;
 
    weapons_.at(0) = std::make_unique< Kestrel >();
    weapons_.at(1) = std::make_unique< Mastiff >();
@@ -158,32 +162,118 @@ Player::ConfigureWeapons(const std::vector< std::string >& weaponNames)
    weapons_.at(0) = std::make_unique< Kestrel >();
    weapons_.at(1) = std::make_unique< Mastiff >();
 
-   int32_t initialSlot = 0;
-   if (!weaponNames.empty() && WeaponTypeFromName(weaponNames.front()) == WeaponType::MASTIFF)
+   std::array< bool, 2 > owned = {false, false};
+   int32_t initialSlot = -1;
+
+   for (const auto& rawName : weaponNames)
    {
-      // Keep slot 0 = Kestrel (key 1), slot 1 = Mastiff (key 2), starting with Kestrel by default.
-      initialSlot = 0;
+      const auto type = WeaponTypeFromName(rawName);
+      if (type == WeaponType::KESTREL)
+      {
+         owned.at(0) = true;
+         initialSlot = std::max(initialSlot, 0);
+      }
+      else if (type == WeaponType::MASTIFF)
+      {
+         owned.at(1) = true;
+         if (initialSlot == -1)
+         {
+            initialSlot = 1;
+         }
+      }
    }
 
+   configuredOwnedWeapons_ = owned;
+   configuredInitialSlot_ = initialSlot;
+
+   currentState_.ownedWeapons_ = owned;
    currentState_.currentWeaponIdx_ = initialSlot;
    currentState_.weaponStates_.at(0) = weapons_.at(0)->GetState();
    currentState_.weaponStates_.at(1) = weapons_.at(1)->GetState();
-   currentState_.ammoPool_.ResetToDefaults();
-   currentWeapon_ = weapons_.at(static_cast< size_t >(initialSlot)).get();
+   currentState_.ammoPool_.pistolAmmo =
+      owned.at(0) ? GetWeaponSpec(WeaponType::KESTREL).startingReserveAmmo : 0;
+   currentState_.ammoPool_.rifleAmmo =
+      owned.at(1) ? GetWeaponSpec(WeaponType::MASTIFF).startingReserveAmmo : 0;
+   currentWeapon_ = (initialSlot >= 0) ? weapons_.at(static_cast< size_t >(initialSlot)).get()
+                                       : nullptr;
+
+   if (appHandle_ != nullptr && appHandle_->IsGame())
+   {
+      EquipArmedAnimation();
+   }
+}
+
+void
+Player::SetStartingWeapon(WeaponType weaponType)
+{
+   if (weaponType == WeaponType::KESTREL)
+   {
+      ConfigureWeapons({"Kestrel"});
+   }
+   else if (weaponType == WeaponType::MASTIFF)
+   {
+      ConfigureWeapons({"Mastiff"});
+   }
+   else
+   {
+      ConfigureWeapons({});
+   }
+}
+
+bool
+Player::HasWeapon(WeaponType weaponType) const
+{
+   if (weaponType == WeaponType::KESTREL)
+   {
+      return currentState_.ownedWeapons_.at(0);
+   }
+   if (weaponType == WeaponType::MASTIFF)
+   {
+      return currentState_.ownedWeapons_.at(1);
+   }
+   return false;
+}
+
+bool
+Player::HasWeaponSlot(int32_t idx) const
+{
+   return idx >= 0 && std::cmp_less(idx, currentState_.ownedWeapons_.size())
+          && currentState_.ownedWeapons_.at(static_cast< size_t >(idx));
+}
+
+void
+Player::LootDroppedWeapon(WeaponType weaponType, bool equipWeapon)
+{
+   if (weaponType == WeaponType::NONE)
+   {
+      return;
+   }
+
+   const int32_t slotIdx = (weaponType == WeaponType::MASTIFF) ? 1 : 0;
+   const auto slot = static_cast< size_t >(slotIdx);
+   const bool wasOwned = currentState_.ownedWeapons_.at(slot);
+   if (!wasOwned)
+   {
+      currentState_.ownedWeapons_.at(slot) = true;
+      if (weapons_.at(slot))
+      {
+         weapons_.at(slot)->Reset();
+         currentState_.weaponStates_.at(slot) = weapons_.at(slot)->GetState();
+      }
+   }
+
+   (void)AwardLootAmmo(weaponType);
+
+   if (equipWeapon || currentWeapon_ == nullptr)
+   {
+      ChangeWeapon(slotIdx);
+   }
 }
 
 void
 Player::EquipArmedAnimation()
 {
-   if (appHandle_ == nullptr || !appHandle_->IsGame() || currentWeapon_ == nullptr)
-   {
-      return;
-   }
-
-   const auto baseCharacter = ResolveBaseCharacterName();
-   const auto armedCharacter =
-      ResolveArmedAnimationCharacter(baseCharacter, currentWeapon_->GetType());
-   if (armedCharacter.empty())
+   if (appHandle_ == nullptr || !appHandle_->IsGame())
    {
       return;
    }
@@ -196,6 +286,28 @@ Player::EquipArmedAnimation()
    else if (currentState_.moving_)
    {
       preferredClip = "Walk";
+   }
+
+   const auto baseCharacter = ResolveBaseCharacterName();
+   if (currentWeapon_ == nullptr)
+   {
+      if (!baseCharacter.empty())
+      {
+         constexpr const char* BASE_LOCOMOTION_SHEET = "Relay/Animation/sequences.json";
+         if (SpriteAnimationLibrary::GetAnimationSet(BASE_LOCOMOTION_SHEET, baseCharacter)
+             != nullptr)
+         {
+            SwitchSpriteAnimationSet(BASE_LOCOMOTION_SHEET, baseCharacter, preferredClip, false);
+         }
+      }
+      return;
+   }
+
+   const auto armedCharacter =
+      ResolveArmedAnimationCharacter(baseCharacter, currentWeapon_->GetType());
+   if (armedCharacter.empty())
+   {
+      return;
    }
 
    SwitchSpriteAnimationSet(ARMED_ANIMATION_SHEET, armedCharacter, preferredClip, false);
@@ -299,6 +411,8 @@ Player::Respawn()
    currentState_.hasDeathTransition_ = false;
    currentState_.deathTransitionElapsed_ = 0.0f;
 
+   currentState_.ownedWeapons_ = configuredOwnedWeapons_;
+   currentState_.currentWeaponIdx_ = configuredInitialSlot_;
    for (size_t i = 0; i < weapons_.size(); ++i)
    {
       if (weapons_.at(i))
@@ -307,7 +421,13 @@ Player::Respawn()
          currentState_.weaponStates_.at(i) = weapons_.at(i)->GetState();
       }
    }
-   currentState_.ammoPool_.ResetToDefaults();
+   currentWeapon_ = (configuredInitialSlot_ >= 0)
+                       ? weapons_.at(static_cast< size_t >(configuredInitialSlot_)).get()
+                       : nullptr;
+   currentState_.ammoPool_.pistolAmmo =
+      configuredOwnedWeapons_.at(0) ? GetWeaponSpec(WeaponType::KESTREL).startingReserveAmmo : 0;
+   currentState_.ammoPool_.rifleAmmo =
+      configuredOwnedWeapons_.at(1) ? GetWeaponSpec(WeaponType::MASTIFF).startingReserveAmmo : 0;
 
    sprite_.SetInitialPosition(spawnPosition_);
    sprite_.SetColor({1.0f, 1.0f, 1.0f, 1.0f});
@@ -340,9 +460,7 @@ Player::TriggerInteract()
       if (appHandle_->GetLevel().GetCombatSystem().TryPickupDroppedWeapon(sprite_.GetPosition(),
                                                                           72.0f, picked))
       {
-         (void)AwardLootAmmo(picked);
-         const int32_t slotIdx = (picked == WeaponType::MASTIFF) ? 1 : 0;
-         ChangeWeapon(slotIdx);
+         LootDroppedWeapon(picked, true);
       }
    }
 
@@ -428,12 +546,14 @@ Player::UpdateInternal(bool isReverse)
                weapons_.at(i)->SetState(currentState_.weaponStates_.at(i));
             }
          }
-         const size_t safeIdx =
-            (currentState_.currentWeaponIdx_ >= 0
-             && std::cmp_less(currentState_.currentWeaponIdx_, weapons_.size()))
-               ? static_cast< size_t >(currentState_.currentWeaponIdx_)
-               : 0U;
-         currentWeapon_ = weapons_.at(safeIdx).get();
+         if (HasWeaponSlot(currentState_.currentWeaponIdx_))
+         {
+            currentWeapon_ = weapons_.at(static_cast< size_t >(currentState_.currentWeaponIdx_)).get();
+         }
+         else
+         {
+            currentWeapon_ = nullptr;
+         }
          const int32_t expectedLayer =
             IsAlive() ? STANDING_ACTOR_RENDER_LAYER : FALLEN_ACTOR_RENDER_LAYER;
          if (sprite_.GetRenderInfo().layer != expectedLayer)
@@ -459,18 +579,18 @@ Player::UpdateInternal(bool isReverse)
 
       if (IsAlive())
       {
-         // Auto-loot nearby dropped weapon if the player has room for that ammo type.
+         // Auto-loot nearby dropped weapon if the player doesn't own it yet or has room for ammo.
          auto& combat = gameHandle->GetLevel().GetCombatSystem();
          const auto nearbyWeapon = combat.FindNearbyDroppedWeapon(sprite_.GetPosition(), 52.0f);
          if (nearbyWeapon != WeaponType::NONE)
          {
             const auto nearbyAmmoType = GetWeaponSpec(nearbyWeapon).ammoType;
-            if (!currentState_.ammoPool_.IsFull(nearbyAmmoType))
+            if (!HasWeapon(nearbyWeapon) || !currentState_.ammoPool_.IsFull(nearbyAmmoType))
             {
                WeaponType picked = WeaponType::NONE;
                if (combat.TryPickupDroppedWeapon(sprite_.GetPosition(), 52.0f, picked))
                {
-                  (void)AwardLootAmmo(picked);
+                  LootDroppedWeapon(picked, false);
                }
             }
          }
@@ -686,7 +806,7 @@ Player::GetReloadTime() const
 void
 Player::ChangeWeapon(int32_t idx)
 {
-   if (!IsAlive() || idx < 0 || !std::cmp_less(idx, weapons_.size()))
+   if (!IsAlive() || !HasWeaponSlot(idx))
    {
       return;
    }
@@ -731,8 +851,18 @@ Player::CycleWeapon(int32_t delta)
    }
 
    const auto count = static_cast< int32_t >(weapons_.size());
-   const int32_t nextIdx = (((currentState_.currentWeaponIdx_ + delta) % count) + count) % count;
-   ChangeWeapon(nextIdx);
+   const int32_t step = (delta >= 0) ? 1 : -1;
+   const int32_t startIdx = (currentState_.currentWeaponIdx_ >= 0) ? currentState_.currentWeaponIdx_
+                                                                   : 0;
+   for (int32_t offset = 1; offset <= count; ++offset)
+   {
+      const int32_t candidate = (((startIdx + (step * offset)) % count) + count) % count;
+      if (HasWeaponSlot(candidate))
+      {
+         ChangeWeapon(candidate);
+         return;
+      }
+   }
 }
 
 int32_t
@@ -776,11 +906,22 @@ Player::GetWeapons() const
 {
    std::vector< std::string > weapons{};
 
-   for (const auto& weapon : weapons_)
+   if (configuredInitialSlot_ >= 0 && std::cmp_less(configuredInitialSlot_, weapons_.size())
+       && configuredOwnedWeapons_.at(static_cast< size_t >(configuredInitialSlot_))
+       && weapons_.at(static_cast< size_t >(configuredInitialSlot_)))
    {
-      if (weapon)
+      weapons.push_back(weapons_.at(static_cast< size_t >(configuredInitialSlot_))->GetName());
+   }
+
+   for (size_t i = 0; i < weapons_.size(); ++i)
+   {
+      if (std::cmp_equal(i, configuredInitialSlot_))
       {
-         weapons.push_back(weapon->GetName());
+         continue;
+      }
+      if (configuredOwnedWeapons_.at(i) && weapons_.at(i))
+      {
+         weapons.push_back(weapons_.at(i)->GetName());
       }
    }
 

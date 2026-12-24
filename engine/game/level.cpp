@@ -56,6 +56,34 @@ CollectAnimationSetTextures(const SpriteAnimationSet* animSet,
 }
 
 void
+CollectCombatTexturesForWeapon(const std::string& rawCharacter, WeaponType weaponType,
+                               std::vector< renderer::TextureLoadRequest >& requests)
+{
+   if (rawCharacter.empty())
+   {
+      return;
+   }
+
+   const auto baseCharacter = StripWeaponOrStateSuffix(rawCharacter);
+   if (weaponType != WeaponType::NONE)
+   {
+      const auto armedChar = ResolveArmedAnimationCharacter(baseCharacter, weaponType);
+      if (!armedChar.empty())
+      {
+         CollectAnimationSetTextures(
+            SpriteAnimationLibrary::GetAnimationSet(ARMED_ANIMATION_SHEET, armedChar), requests);
+      }
+   }
+
+   const auto deathChar = ResolveDeathAnimationCharacter(baseCharacter, weaponType);
+   if (!deathChar.empty())
+   {
+      CollectAnimationSetTextures(
+         SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, deathChar), requests);
+   }
+}
+
+void
 CollectCombatTexturesForCharacter(const std::string& rawCharacter, bool loadAllWeapons,
                                   std::vector< renderer::TextureLoadRequest >& requests)
 {
@@ -67,40 +95,15 @@ CollectCombatTexturesForCharacter(const std::string& rawCharacter, bool loadAllW
    const auto baseCharacter = StripWeaponOrStateSuffix(rawCharacter);
    if (loadAllWeapons)
    {
-      for (const auto weaponType : {WeaponType::KESTREL, WeaponType::MASTIFF})
+      for (const auto weaponType : {WeaponType::NONE, WeaponType::KESTREL, WeaponType::MASTIFF})
       {
-         const auto armedChar = ResolveArmedAnimationCharacter(baseCharacter, weaponType);
-         if (!armedChar.empty())
-         {
-            CollectAnimationSetTextures(
-               SpriteAnimationLibrary::GetAnimationSet(ARMED_ANIMATION_SHEET, armedChar), requests);
-         }
-
-         const auto deathChar = ResolveDeathAnimationCharacter(baseCharacter, weaponType);
-         if (!deathChar.empty())
-         {
-            CollectAnimationSetTextures(
-               SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, deathChar),
-               requests);
-         }
+         CollectCombatTexturesForWeapon(baseCharacter, weaponType, requests);
       }
    }
    else
    {
-      const auto weaponType = DefaultEnemyWeaponForCharacter(baseCharacter);
-      const auto armedChar = ResolveArmedAnimationCharacter(baseCharacter, weaponType);
-      if (!armedChar.empty())
-      {
-         CollectAnimationSetTextures(
-            SpriteAnimationLibrary::GetAnimationSet(ARMED_ANIMATION_SHEET, armedChar), requests);
-      }
-
-      const auto deathChar = ResolveDeathAnimationCharacter(baseCharacter, weaponType);
-      if (!deathChar.empty())
-      {
-         CollectAnimationSetTextures(
-            SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, deathChar), requests);
-      }
+      CollectCombatTexturesForWeapon(baseCharacter, DefaultEnemyWeaponForCharacter(baseCharacter),
+                                     requests);
    }
 }
 
@@ -162,7 +165,7 @@ PreloadLevelTextures(const nlohmann::json& json, bool preloadCombatAssets)
    if (const auto enemiesIt = json.find("ENEMIES");
        enemiesIt != json.end() && enemiesIt->is_array())
    {
-      std::set< std::string > enemyCharacters;
+      std::set< std::pair< std::string, WeaponType > > enemyCombatSpecs;
       for (const auto& enemy : *enemiesIt)
       {
          if (enemy.is_object())
@@ -175,16 +178,23 @@ PreloadLevelTextures(const nlohmann::json& json, bool preloadCombatAssets)
                   const auto animConfig = ReadSpriteAnimationConfig(*animIt);
                   if (animConfig.enabled && !animConfig.character.empty())
                   {
-                     enemyCharacters.insert(animConfig.character);
+                     WeaponType enemyWeapon =
+                        DefaultEnemyWeaponForCharacter(StripWeaponOrStateSuffix(animConfig.character));
+                     if (const auto weaponIt = enemy.find("weapon");
+                         weaponIt != enemy.end() && weaponIt->is_string())
+                     {
+                        enemyWeapon = WeaponTypeFromName(weaponIt->get< std::string >());
+                     }
+                     enemyCombatSpecs.emplace(animConfig.character, enemyWeapon);
                   }
                }
             }
          }
       }
 
-      for (const auto& character : enemyCharacters)
+      for (const auto& [character, weaponType] : enemyCombatSpecs)
       {
-         CollectCombatTexturesForCharacter(character, false, requests);
+         CollectCombatTexturesForWeapon(character, weaponType, requests);
       }
    }
    if (const auto objectsIt = json.find("OBJECTS");
@@ -409,7 +419,12 @@ Level::Load(Application* context, const std::string& pathToLevel)
          {
             object.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
          }
-         if (isGameMode)
+         if (const auto weaponIt = enemy.find("weapon");
+             weaponIt != enemy.end() && weaponIt->is_string())
+         {
+            object.EquipWeapon(WeaponTypeFromName(weaponIt->get< std::string >()));
+         }
+         else
          {
             object.EquipDefaultWeapon();
          }
@@ -550,6 +565,7 @@ Level::Save(const std::string& pathToLevel)
                                 });
       enemyJson.emplace("rotation", enemy.GetSprite().GetRotation());
       enemyJson.emplace("texture", enemy.GetBaseTextureName());
+      enemyJson.emplace("weapon", WeaponTypeToName(enemy.GetWeaponType()));
       enemyJson.emplace("render_layer", enemy.GetSprite().GetRenderInfo().layer);
       enemyJson.emplace("editor_group", enemy.editorGroup_);
       enemyJson.emplace("lighting",
@@ -752,9 +768,10 @@ Level::AddGameObject(ObjectType objectType, const glm::vec2& position)
    switch (objectType)
    {
       case ObjectType::ENEMY: {
-         const auto& newEnemy =
+         auto& newEnemy =
             enemies_.emplace_back(contextPointer_, position, defaultSize, defaultTexture,
                                   std::vector< AnimationPoint >{});
+         newEnemy.EquipWeapon(WeaponType::KESTREL);
 
          newObject = newEnemy.GetID();
       }

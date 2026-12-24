@@ -46,6 +46,18 @@ class Player : public GameObject
    ConfigureWeapons(const std::vector< std::string >& weaponNames);
 
    void
+   SetStartingWeapon(WeaponType weaponType);
+
+   [[nodiscard]] bool
+   HasWeapon(WeaponType weaponType) const;
+
+   [[nodiscard]] bool
+   HasWeaponSlot(int32_t idx) const;
+
+   void
+   LootDroppedWeapon(WeaponType weaponType, bool equipWeapon);
+
+   void
    EquipArmedAnimation();
 
    // change player's current weapon (0 = Kestrel, 1 = Mastiff)
@@ -147,7 +159,7 @@ class Player : public GameObject
       float speed_ = {};
 
       // player's current health
-      int32_t currentHP_ = {};
+      int32_t currentHP_ = 100;
 
       // player's velocity
       glm::vec2 velocity_ = {};
@@ -157,6 +169,7 @@ class Player : public GameObject
 
       float hitFlashTimer_ = 0.0f;
       int32_t currentWeaponIdx_ = 0;
+      std::array< bool, 2 > ownedWeapons_ = {true, true};
       std::array< WeaponState, 2 > weaponStates_ = {};
       AmmoPool ammoPool_ = {};
 
@@ -182,6 +195,10 @@ class Player : public GameObject
 
    // current weapon
    Weapon* currentWeapon_ = nullptr;
+
+   // configured level-start loadout (used for serialization and Respawn)
+   std::array< bool, 2 > configuredOwnedWeapons_ = {true, true};
+   int32_t configuredInitialSlot_ = 0;
 
    glm::vec2 spawnPosition_ = {};
    float standingLightingOpacity_ = 0.45f;
