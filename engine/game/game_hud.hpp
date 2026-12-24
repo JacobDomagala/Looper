@@ -2,6 +2,7 @@
 
 #include "renderer/buffer.hpp"
 #include "renderer/vulkan_common.hpp"
+#include "utils/profiler_ui.hpp"
 #include "weapon.hpp"
 
 #include <glm/glm.hpp>
@@ -54,6 +55,9 @@ struct GameHudSnapshot
 
    glm::vec2 cursorPos = {0.0f, 0.0f};
    bool showCrosshair = false;
+   bool leftMouseDown = false;
+   float mouseWheelDelta = 0.0f;
+   uint32_t fps = 0;
 };
 
 [[nodiscard]] float
@@ -100,6 +104,21 @@ class GameHUD
    void
    Shutdown();
 
+   void
+   ToggleProfilerWindow();
+
+   [[nodiscard]] bool
+   IsProfilerWindowOpen() const
+   {
+      return profilerState_.open;
+   }
+
+   [[nodiscard]] bool
+   WantsCaptureMouse() const
+   {
+      return wantsCaptureMouse_;
+   }
+
    [[nodiscard]] bool
    IsInitialized() const
    {
@@ -121,7 +140,9 @@ class GameHUD
 
    bool initialized_ = false;
    bool hasDrawData_ = false;
+   bool wantsCaptureMouse_ = false;
    float uiScale_ = 1.0f;
+   ProfilerUiState profilerState_ = {};
 
    ImGuiContext* imguiContext_ = nullptr;
    ImFont* regularFont_ = nullptr;

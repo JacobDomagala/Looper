@@ -247,6 +247,8 @@ class Game : public Application
 
    bool m_initialized = false;
    bool leftMouseHeld_ = false;
+   bool cursorHidden_ = false;
+   float pendingHudWheelDelta_ = 0.0f;
    std::string lastWindowTitle_;
    GameHUD hud_ = {};
 

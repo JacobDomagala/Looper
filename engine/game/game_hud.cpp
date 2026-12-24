@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstring>
 #include <filesystem>
+#include <limits>
 #include <numbers>
 #include <utility>
 
@@ -375,6 +376,9 @@ GameHUD::Init(float uiScale, float framebufferScale)
    io.IniFilename = nullptr;
    io.LogFilename = nullptr;
 
+   ImGui::StyleColorsDark();
+   ImGui::GetStyle().ScaleAllSizes(uiScale_);
+
    CreateResources(uiScale_, framebufferScale);
    CreatePipeline();
 
@@ -662,6 +666,18 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
    io.DisplayFramebufferScale = {std::max(framebufferScale.x, 1.0f),
                                  std::max(framebufferScale.y, 1.0f)};
    io.DeltaTime = 1.0f / 60.0f;
+   if (profilerState_.open)
+   {
+      io.MousePos = {snapshot.cursorPos.x, snapshot.cursorPos.y};
+      io.MouseDown[0] = snapshot.leftMouseDown;
+      io.MouseWheel = snapshot.mouseWheelDelta;
+   }
+   else
+   {
+      io.MousePos = {-std::numeric_limits< float >::max(), -std::numeric_limits< float >::max()};
+      io.MouseDown[0] = false;
+      io.MouseWheel = 0.0f;
+   }
 
    ImGui::NewFrame();
 
@@ -972,13 +988,33 @@ GameHUD::BuildFrame(const glm::vec2& displaySize, const glm::vec2& framebufferSc
 
    ImGui::End();
 
-   if (snapshot.showCrosshair)
+   if (profilerState_.open)
+   {
+      RenderProfilerWindow(profilerState_, snapshot.fps, scale, "Game Profiler (F3)");
+      wantsCaptureMouse_ = profilerState_.open && io.WantCaptureMouse;
+   }
+   else
+   {
+      wantsCaptureMouse_ = false;
+   }
+
+   if (snapshot.showCrosshair && !wantsCaptureMouse_)
    {
       DrawCrosshair(ImGui::GetForegroundDrawList(), snapshot, scale);
    }
 
    ImGui::Render();
    hasDrawData_ = true;
+}
+
+void
+GameHUD::ToggleProfilerWindow()
+{
+   profilerState_.open = !profilerState_.open;
+   if (!profilerState_.open)
+   {
+      wantsCaptureMouse_ = false;
+   }
 }
 
 void

@@ -22,6 +22,10 @@ Game::~Game()
 void
 Game::MainLoop()
 {
+   const bool previousProfilerPaused = Profiler::IsPaused();
+   Profiler::SetPaused(false);
+   Profiler::ResetSession();
+
    if (currentLevel_)
    {
       const auto& simulation = GetConfig().simulation;
@@ -99,7 +103,10 @@ Game::MainLoop()
          }
       }
    }
+   Profiler::ResetSession();
+   Profiler::SetPaused(previousProfilerPaused);
    window_.SetCursorHidden(false);
+   cursorHidden_ = false;
    InputManager::UnregisterFromInput(window_.GetWindowHandle(), this);
    hud_.Shutdown();
 }
@@ -117,6 +124,7 @@ Game::Init(bool loadLevel)
    window_.Init(display, "Looper");
    window_.MakeFocus();
    window_.SetCursorHidden(true);
+   cursorHidden_ = true;
 
    renderer::Initialize(window_.GetWindowHandle(), renderer::ApplicationType::GAME);
 
@@ -220,8 +228,11 @@ Game::KeyEvents() // NOLINT
          MoveGameObject(player.GetID(), playerMoveBy);
       }
 
+      const bool profilerCapturedMouse =
+         hud_.IsProfilerWindowOpen() && hud_.WantsCaptureMouse();
       const bool triggerHeld =
-         leftMouseHeld_ || InputManager::CheckButtonPressed(GLFW_MOUSE_BUTTON_LEFT);
+         !profilerCapturedMouse
+         && (leftMouseHeld_ || InputManager::CheckButtonPressed(GLFW_MOUSE_BUTTON_LEFT));
       if (triggerHeld && player.GetCurrentWeaponFireMode() == FireMode::AUTOMATIC)
       {
          (void)player.Shoot();
@@ -520,6 +531,11 @@ Game::KeyCallback(KeyEvent& event)
 
          event.handled_ = true;
       }
+      else if (event.key_ == GLFW_KEY_F3)
+      {
+         hud_.ToggleProfilerWindow();
+         event.handled_ = true;
+      }
       else if (event.key_ == GLFW_KEY_E && !m_reverse && currentLevel_)
       {
          currentLevel_->GetPlayer().TriggerInteract();
@@ -566,6 +582,11 @@ Game::MouseButtonCallback(MouseButtonEvent& event)
       if (event.action_ == GLFW_PRESS)
       {
          leftMouseHeld_ = true;
+         if (hud_.IsProfilerWindowOpen() && hud_.WantsCaptureMouse())
+         {
+            event.handled_ = true;
+            return;
+         }
          if (!m_reverse && currentLevel_)
          {
             (void)currentLevel_->GetPlayer().Shoot();
@@ -582,6 +603,13 @@ Game::MouseButtonCallback(MouseButtonEvent& event)
 void
 Game::MouseScrollCallback(MouseScrollEvent& event)
 {
+   if (hud_.IsProfilerWindowOpen() && hud_.WantsCaptureMouse())
+   {
+      pendingHudWheelDelta_ += static_cast< float >(event.yOffset_);
+      event.handled_ = true;
+      return;
+   }
+
    if (currentLevel_ && event.yOffset_ != 0.0)
    {
       camera_.Zoom(static_cast< float >(event.yOffset_));
@@ -639,6 +667,9 @@ Game::BuildHudSnapshot() const
    const auto displaySize = glm::vec2(window_.GetSize());
    snapshot.cursorPos = cursorPos;
    snapshot.showCrosshair = windowInFocus_ && IsCursorInsideViewport(cursorPos, displaySize);
+   snapshot.leftMouseDown = leftMouseHeld_;
+   snapshot.mouseWheelDelta = pendingHudWheelDelta_;
+   snapshot.fps = static_cast< uint32_t >(std::max(framesLastSecond_, 0));
 
    if (!currentLevel_)
    {
@@ -701,7 +732,18 @@ Game::PrepareRender()
 {
    RenderFirstPass();
    RenderSecondPass();
-   hud_.BuildFrame(window_.GetSize(), window_.GetFramebufferScale(), BuildHudSnapshot());
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Game HUD Build", ProfileCategory::UI);
+      hud_.BuildFrame(window_.GetSize(), window_.GetFramebufferScale(), BuildHudSnapshot());
+   }
+   pendingHudWheelDelta_ = 0.0f;
+
+   const bool shouldHideCursor = !(hud_.IsProfilerWindowOpen() && hud_.WantsCaptureMouse());
+   if (shouldHideCursor != cursorHidden_)
+   {
+      window_.SetCursorHidden(shouldHideCursor);
+      cursorHidden_ = shouldHideCursor;
+   }
 }
 
 void
