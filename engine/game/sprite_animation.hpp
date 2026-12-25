@@ -140,6 +140,16 @@ class SpriteAnimator
    [[nodiscard]] const SpriteAnimationSet*
    GetAnimationSet() const;
 
+   [[nodiscard]] const SpriteAnimationSet*
+   GetBaseAnimationSet() const;
+
+   bool
+   SwitchAnimationSet(const std::string& sheetPath, const std::string& characterName,
+                      std::string_view preferredClip = {}, bool restartIfSame = false);
+
+   bool
+   RestoreBaseAnimationSet(std::string_view preferredClip = {}, bool restartIfSame = false);
+
    bool
    SetClip(std::string_view clipName, bool restartIfSame = false);
 
@@ -203,6 +213,7 @@ class SpriteAnimator
 
    struct State
    {
+      const SpriteAnimationSet* animationSet = nullptr;
       size_t clipIndex = 0;
       float elapsedSeconds = 0.0f;
       uint32_t currentFrameInClip = 0;

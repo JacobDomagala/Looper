@@ -3,6 +3,7 @@
 #include "game/animatable.hpp"
 #include "game/object.hpp"
 #include "game/sprite_animation.hpp"
+#include "game/weapon.hpp"
 #include "renderer/lighting.hpp"
 #include "renderer/types.hpp"
 
@@ -72,6 +73,8 @@ struct ObjectSnapshot
    int32_t renderLayer = 2;
    bool hasCollision = false;
    std::string editorGroup = "Default";
+   WeaponType enemyWeapon = WeaponType::NONE;
+   std::vector< std::string > playerWeapons;
    Animatable::ANIMATION_TYPE animationType = Animatable::ANIMATION_TYPE::REVERSABLE;
    AnimationPoint startAnimationPoint{Object::INVALID_ID};
    std::vector< AnimationPoint > animationPoints;
@@ -169,6 +172,7 @@ ObjectSnapshotsEqual(const ObjectSnapshot& a, const ObjectSnapshot& b)
        || a.spriteAnimation.playing != b.spriteAnimation.playing
        || !LightingMaterialsEqual(a.lighting, b.lighting) || a.renderLayer != b.renderLayer
        || a.hasCollision != b.hasCollision || a.editorGroup != b.editorGroup
+       || a.enemyWeapon != b.enemyWeapon || a.playerWeapons != b.playerWeapons
        || a.animationType != b.animationType
        || !AnimationPointsEqual(a.startAnimationPoint, b.startAnimationPoint)
        || a.animationPoints.size() != b.animationPoints.size())

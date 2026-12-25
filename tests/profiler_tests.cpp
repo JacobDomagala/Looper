@@ -130,6 +130,33 @@ TestMultiThreadedAndGpuProfiling()
    }
    Require(Profiler::GetFrameHistory().size() == Profiler::HISTORY_FRAMES,
            "Rolling history must cap at HISTORY_FRAMES");
+
+   // Verify ResetSession completely isolates sessions (e.g. Editor -> Game transition).
+   Profiler::ResetSession();
+   const auto clearedSnap = Profiler::GetLatestSnapshot();
+   Require(Profiler::GetFrameHistory().empty(),
+           "ResetSession must clear frame history");
+   Require(clearedSnap.metrics.frameIndex == 0U && clearedSnap.cpuTracks.empty()
+              && clearedSnap.gpuEvents.empty() && clearedSnap.cpuStats.empty()
+              && clearedSnap.gpuStats.empty(),
+           "ResetSession must clear snapshot, tracks, GPU events, and scope aggregates");
+
+   // Subsequent session frames must contain ONLY scopes from the new session.
+   Profiler::BeginFrame();
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Game Update Only", ProfileCategory::Simulation);
+   }
+   Profiler::EndFrame();
+   const auto gameSnap = Profiler::GetLatestSnapshot();
+   Require(gameSnap.metrics.frameIndex == 1U, "New session frame index must restart at 1");
+   const bool hasGameScope = std::ranges::any_of(gameSnap.cpuStats, [](const auto& stat) {
+      return stat.name != nullptr && std::string_view(stat.name) == "Game Update Only";
+   });
+   const bool hasOldScope = std::ranges::any_of(gameSnap.cpuStats, [](const auto& stat) {
+      return stat.name != nullptr && std::string_view(stat.name) == "Outer Work";
+   });
+   Require(hasGameScope && !hasOldScope,
+           "New session must contain only new-session scopes and zero leaked prior scopes");
 }
 
 } // namespace

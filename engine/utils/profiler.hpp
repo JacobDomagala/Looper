@@ -133,6 +133,11 @@ class Profiler
    static void
    ResetStats();
 
+   // Clears all accumulated scopes, GPU events, history, and latest snapshot (e.g., when
+   // transitioning between Editor and Game sessions so each measures only its own loop).
+   static void
+   ResetSession();
+
    static bool
    ExportChromeTrace(const std::string& filePath);
 

@@ -1,6 +1,7 @@
 #include "camera.hpp"
 #include "game_object.hpp"
 
+#include <algorithm>
 #include <glm/gtx/rotate_vector.hpp>
 #include <glm/gtx/transform.hpp>
 
@@ -135,8 +136,25 @@ Camera::Rotate(float angle, bool cumulative)
 void
 Camera::Zoom(float value)
 {
+   SetZoomLevel(zoomScale_ + (value * zoomSpeed_));
+}
+
+void
+Camera::SetZoomLimits(float minZoomOut, float maxZoomIn)
+{
+   constexpr float safeMinZoom = -1.95f;
+   const float clampedMin = std::max(minZoomOut, safeMinZoom);
+   const float clampedMax = std::max(maxZoomIn, clampedMin);
+   maxZoomOut_ = clampedMin;
+   maxZoomIn_ = clampedMax;
+   SetZoomLevel(zoomScale_);
+}
+
+void
+Camera::SetZoomLevel(float zoomScale)
+{
    const auto oldZoom = zoomScale_;
-   zoomScale_ = glm::clamp(zoomScale_ + (value * zoomSpeed_), maxZoomOut_, maxZoomIn_);
+   zoomScale_ = glm::clamp(zoomScale, maxZoomOut_, maxZoomIn_);
 
    if (oldZoom != zoomScale_)
    {
@@ -144,10 +162,28 @@ Camera::Zoom(float value)
    }
 }
 
+void
+Camera::ResetZoom()
+{
+   SetZoomLevel(0.0f);
+}
+
 float
 Camera::GetZoomLevel() const
 {
    return zoomScale_;
+}
+
+float
+Camera::GetMinZoomOut() const
+{
+   return maxZoomOut_;
+}
+
+float
+Camera::GetMaxZoomIn() const
+{
+   return maxZoomIn_;
 }
 
 const glm::mat4&

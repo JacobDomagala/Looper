@@ -1,6 +1,7 @@
 #pragma once
 
 #include "editor_history.hpp"
+#include "utils/profiler_ui.hpp"
 #include "input/input_listener.hpp"
 #include "object.hpp"
 #include "renderer/buffer.hpp"
@@ -181,6 +182,12 @@ class EditorGUI : public InputListener
    RenderSpriteAnimationControls(GameObject& gameObject);
 
    void
+   RenderInventoryControls(GameObject& gameObject);
+
+   void
+   RenderWeaponsCatalog();
+
+   void
    RenderProfilerWindow();
 
    void
@@ -256,10 +263,8 @@ class EditorGUI : public InputListener
 
    bool createPushed_ = false;
    bool exitPushed_ = false;
-   bool profilerWindowOpen_ = false;
-   bool profilerHideSyncWaits_ = false;
+   ProfilerUiState profilerUi_ = {};
    bool startAnimationPointSelected_ = false;
-   std::string profilerExportStatus_;
 
    struct ObjectInfo
    {
@@ -296,6 +301,7 @@ class EditorGUI : public InputListener
    std::string selectedGroup_ = "";
    std::string filterType_ = "All";
    std::string filterGroup_ = "All";
+   WeaponType selectedWeaponCatalog_ = WeaponType::KESTREL;
 
    // Undo / Redo history & active edit transactions
    EditorHistory history_ = {};

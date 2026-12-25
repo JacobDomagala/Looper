@@ -199,6 +199,16 @@ TestSnapshotEquality()
    copy.lighting.lightElevation = base.lighting.lightElevation;
    CHECK(looper::ObjectSnapshotsEqual(base, copy));
 
+   copy.enemyWeapon = looper::WeaponType::MASTIFF;
+   CHECK(!looper::ObjectSnapshotsEqual(base, copy));
+   copy.enemyWeapon = base.enemyWeapon;
+   CHECK(looper::ObjectSnapshotsEqual(base, copy));
+
+   copy.playerWeapons = {"Mastiff"};
+   CHECK(!looper::ObjectSnapshotsEqual(base, copy));
+   copy.playerWeapons = base.playerWeapons;
+   CHECK(looper::ObjectSnapshotsEqual(base, copy));
+
    const looper::AnimationPoint pt(
       42U, {100.0f, 200.0f}, looper::time::seconds(2.0f), looper::time::seconds(0.5f),
       looper::AnimationPoint::RotationMode::Relative, 90.0f, looper::time::seconds(0.25f));

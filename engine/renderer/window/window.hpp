@@ -94,19 +94,24 @@ class Window
    void
    ShowCursor(bool choice);
 
+   // true -> hide OS cursor while over the window (keeps normal cursor coordinates for custom crosshair)
+   // false -> restore normal OS cursor
+   void
+   SetCursorHidden(bool hidden);
+
    // update and get cursor position <-1, 1>
    // with positive 'y' is up
-   glm::vec2
-   GetCursorScreenPosition(const glm::mat4& projectionMatrix);
+   [[nodiscard]] glm::vec2
+   GetCursorScreenPosition(const glm::mat4& projectionMatrix) const;
 
    // update and get cursor position <-1, 1>
    // with positive 'y' is down
-   glm::vec2
-   GetCursorNormalized();
+   [[nodiscard]] glm::vec2
+   GetCursorNormalized() const;
 
    // return current cursor position on window
-   glm::vec2
-   GetCursor();
+   [[nodiscard]] glm::vec2
+   GetCursor() const;
 
    GLFWwindow*
    GetWindowHandle()

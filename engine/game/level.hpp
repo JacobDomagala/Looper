@@ -1,9 +1,10 @@
 #pragma once
 
 #include "collision.hpp"
+#include "combat.hpp"
+#include "enemy.hpp"
 #include "path_finder.hpp"
 #include "player.hpp"
-#include "enemy.hpp"
 
 #include <glm/glm.hpp>
 #include <optional>
@@ -14,6 +15,23 @@ namespace looper {
 class Application;
 class GameObject;
 class Game;
+
+struct FallenBodyPlacement
+{
+   glm::vec2 position = {};
+   float angle = 0.0f;
+};
+
+[[nodiscard]] bool
+DoesBoxOverlapOccupiedCells(const PathFinder& pathFinder, const glm::ivec2& levelSize,
+                            uint32_t tileSize, const glm::vec2& center, const glm::vec2& size,
+                            float angle);
+
+[[nodiscard]] std::optional< FallenBodyPlacement >
+FindFreeFallenBodyPlacementOnGrid(const PathFinder& pathFinder, const glm::ivec2& levelSize,
+                                  uint32_t tileSize, const glm::vec2& origin,
+                                  const glm::vec2& bodyBoxSize, float preferredAngle,
+                                  float maxSearchRadius = 256.0f);
 
 class Level
 {
@@ -163,6 +181,13 @@ class Level
                            Object::ID ignoreObjectID = Object::INVALID_ID,
                            float maxDistance = 32.0f) const;
 
+   [[nodiscard]] bool
+   DoesBoxOverlapOccupiedCell(const glm::vec2& center, const glm::vec2& size, float angle) const;
+
+   [[nodiscard]] std::optional< FallenBodyPlacement >
+   FindFreeFallenBodyPlacement(const glm::vec2& origin, const glm::vec2& bodyBoxSize,
+                               float preferredAngle, float maxSearchRadius = 256.0f) const;
+
    /**
     * \brief Get collided position along the line (from-to) with smooth wall sliding.
     *
@@ -186,6 +211,10 @@ class Level
     */
    [[nodiscard]] bool
    CheckCollisionAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toPos) const;
+
+   [[nodiscard]] bool
+   RaycastSolid(const glm::vec2& fromPos, const glm::vec2& toPos, glm::vec2& hitPosition,
+                float& hitT) const;
 
    /**
     * \brief Get tiles along the line (fromPos - toPos)
@@ -261,6 +290,12 @@ class Level
    void
    SetLightingSettings(const renderer::LightingSettings& settings);
 
+   [[nodiscard]] CombatSystem&
+   GetCombatSystem();
+
+   [[nodiscard]] const CombatSystem&
+   GetCombatSystem() const;
+
  private:
    renderer::LightingSettings lighting_;
    bool previewDynamicLights_ = true;
@@ -283,6 +318,7 @@ class Level
    std::vector< Enemy > enemies_ = {};
    std::unordered_map< Object::ID, size_t > objectToIdx_ = {};
    std::vector< GameObject > objects_ = {};
+   CombatSystem combatSystem_ = {};
 };
 
 } // namespace looper

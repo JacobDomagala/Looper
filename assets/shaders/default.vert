@@ -5,6 +5,7 @@ layout(set = 0, binding = 0) uniform UniformBufferObject
    mat4 u_viewProjMat;
    vec4 u_lighting; // enabled, ambient, intensity, coverage scale
    vec4 u_viewport; // viewport size, lighting capture UV offset
+   vec4 u_postFx;   // rewind intensity, rewind time (s), smear dir X, smear dir Y
 }
 ubo;
 

@@ -28,6 +28,86 @@ namespace looper {
 namespace {
 
 void
+CollectAnimationSetTextures(const SpriteAnimationSet* animSet,
+                            std::vector< renderer::TextureLoadRequest >& requests)
+{
+   if (animSet == nullptr)
+   {
+      return;
+   }
+
+   if (!animSet->albedoTexture.empty())
+   {
+      requests.push_back(
+         {.type = renderer::TextureType::DIFFUSE_MAP, .name = animSet->albedoTexture});
+   }
+   if (!animSet->normalTexture.empty()
+       && std::filesystem::exists(IMAGES_DIR / animSet->normalTexture))
+   {
+      requests.push_back(
+         {.type = renderer::TextureType::NORMAL_MAP, .name = animSet->normalTexture});
+   }
+   if (!animSet->heightTexture.empty()
+       && std::filesystem::exists(IMAGES_DIR / animSet->heightTexture))
+   {
+      requests.push_back(
+         {.type = renderer::TextureType::HEIGHT_MAP, .name = animSet->heightTexture});
+   }
+}
+
+void
+CollectCombatTexturesForWeapon(const std::string& rawCharacter, WeaponType weaponType,
+                               std::vector< renderer::TextureLoadRequest >& requests)
+{
+   if (rawCharacter.empty())
+   {
+      return;
+   }
+
+   const auto baseCharacter = StripWeaponOrStateSuffix(rawCharacter);
+   if (weaponType != WeaponType::NONE)
+   {
+      const auto armedChar = ResolveArmedAnimationCharacter(baseCharacter, weaponType);
+      if (!armedChar.empty())
+      {
+         CollectAnimationSetTextures(
+            SpriteAnimationLibrary::GetAnimationSet(ARMED_ANIMATION_SHEET, armedChar), requests);
+      }
+   }
+
+   const auto deathChar = ResolveDeathAnimationCharacter(baseCharacter, weaponType);
+   if (!deathChar.empty())
+   {
+      CollectAnimationSetTextures(
+         SpriteAnimationLibrary::GetAnimationSet(COLLAPSE_ANIMATION_SHEET, deathChar), requests);
+   }
+}
+
+void
+CollectCombatTexturesForCharacter(const std::string& rawCharacter, bool loadAllWeapons,
+                                  std::vector< renderer::TextureLoadRequest >& requests)
+{
+   if (rawCharacter.empty())
+   {
+      return;
+   }
+
+   const auto baseCharacter = StripWeaponOrStateSuffix(rawCharacter);
+   if (loadAllWeapons)
+   {
+      for (const auto weaponType : {WeaponType::NONE, WeaponType::KESTREL, WeaponType::MASTIFF})
+      {
+         CollectCombatTexturesForWeapon(baseCharacter, weaponType, requests);
+      }
+   }
+   else
+   {
+      CollectCombatTexturesForWeapon(baseCharacter, DefaultEnemyWeaponForCharacter(baseCharacter),
+                                     requests);
+   }
+}
+
+void
 CollectEntityTextures(const nlohmann::json& entry,
                       std::vector< renderer::TextureLoadRequest >& requests)
 {
@@ -50,34 +130,15 @@ CollectEntityTextures(const nlohmann::json& entry,
       const auto animConfig = ReadSpriteAnimationConfig(*animIt);
       if (animConfig.enabled)
       {
-         if (const auto* animSet =
-                SpriteAnimationLibrary::GetAnimationSet(animConfig.sheetPath, animConfig.character);
-             animSet != nullptr)
-         {
-            if (!animSet->albedoTexture.empty())
-            {
-               requests.push_back(
-                  {.type = renderer::TextureType::DIFFUSE_MAP, .name = animSet->albedoTexture});
-            }
-            if (!animSet->normalTexture.empty()
-                && std::filesystem::exists(IMAGES_DIR / animSet->normalTexture))
-            {
-               requests.push_back(
-                  {.type = renderer::TextureType::NORMAL_MAP, .name = animSet->normalTexture});
-            }
-            if (!animSet->heightTexture.empty()
-                && std::filesystem::exists(IMAGES_DIR / animSet->heightTexture))
-            {
-               requests.push_back(
-                  {.type = renderer::TextureType::HEIGHT_MAP, .name = animSet->heightTexture});
-            }
-         }
+         CollectAnimationSetTextures(
+            SpriteAnimationLibrary::GetAnimationSet(animConfig.sheetPath, animConfig.character),
+            requests);
       }
    }
 }
 
 void
-PreloadLevelTextures(const nlohmann::json& json)
+PreloadLevelTextures(const nlohmann::json& json, bool preloadCombatAssets)
 {
    std::vector< renderer::TextureLoadRequest > requests;
    requests.push_back({.type = renderer::TextureType::DIFFUSE_MAP, .name = "white.png"});
@@ -89,16 +150,51 @@ PreloadLevelTextures(const nlohmann::json& json)
    if (const auto playerIt = json.find("PLAYER"); playerIt != json.end() && playerIt->is_object())
    {
       CollectEntityTextures(*playerIt, requests);
+      if (preloadCombatAssets)
+      {
+         if (const auto animIt = playerIt->find("sprite_animation"); animIt != playerIt->end())
+         {
+            const auto animConfig = ReadSpriteAnimationConfig(*animIt);
+            if (animConfig.enabled)
+            {
+               CollectCombatTexturesForCharacter(animConfig.character, true, requests);
+            }
+         }
+      }
    }
    if (const auto enemiesIt = json.find("ENEMIES");
        enemiesIt != json.end() && enemiesIt->is_array())
    {
+      std::set< std::pair< std::string, WeaponType > > enemyCombatSpecs;
       for (const auto& enemy : *enemiesIt)
       {
          if (enemy.is_object())
          {
             CollectEntityTextures(enemy, requests);
+            if (preloadCombatAssets)
+            {
+               if (const auto animIt = enemy.find("sprite_animation"); animIt != enemy.end())
+               {
+                  const auto animConfig = ReadSpriteAnimationConfig(*animIt);
+                  if (animConfig.enabled && !animConfig.character.empty())
+                  {
+                     WeaponType enemyWeapon =
+                        DefaultEnemyWeaponForCharacter(StripWeaponOrStateSuffix(animConfig.character));
+                     if (const auto weaponIt = enemy.find("weapon");
+                         weaponIt != enemy.end() && weaponIt->is_string())
+                     {
+                        enemyWeapon = WeaponTypeFromName(weaponIt->get< std::string >());
+                     }
+                     enemyCombatSpecs.emplace(animConfig.character, enemyWeapon);
+                  }
+               }
+            }
          }
+      }
+
+      for (const auto& [character, weaponType] : enemyCombatSpecs)
+      {
+         CollectCombatTexturesForWeapon(character, weaponType, requests);
       }
    }
    if (const auto objectsIt = json.find("OBJECTS");
@@ -109,6 +205,28 @@ PreloadLevelTextures(const nlohmann::json& json)
          if (object.is_object())
          {
             CollectEntityTextures(object, requests);
+         }
+      }
+   }
+
+   if (preloadCombatAssets)
+   {
+      for (const auto* bloodName : {"BloodBurst", "BloodFan", "BloodSpray", "BloodPool"})
+      {
+         CollectAnimationSetTextures(
+            SpriteAnimationLibrary::GetAnimationSet(BLOOD_ANIMATION_SHEET, bloodName), requests);
+      }
+      for (const auto* pickupName : {"Kestrel", "Mastiff"})
+      {
+         CollectAnimationSetTextures(
+            SpriteAnimationLibrary::GetAnimationSet(PICKUP_ANIMATION_SHEET, pickupName), requests);
+      }
+      for (const auto* iconTex :
+           {"Relay/Albedo/Kestrel_Albedo.png", "Relay/Albedo/Mastiff_Albedo.png"})
+      {
+         if (std::filesystem::exists(IMAGES_DIR / iconTex))
+         {
+            requests.push_back({.type = renderer::TextureType::DIFFUSE_MAP, .name = iconTex});
          }
       }
    }
@@ -178,7 +296,8 @@ Level::Load(Application* context, const std::string& pathToLevel)
    SetLightingSettings(
       renderer::ReadLightingSettings(json.value("LIGHTING", nlohmann::json::object())));
 
-   PreloadLevelTextures(json);
+   const bool isGameMode = context != nullptr && context->IsGame();
+   PreloadLevelTextures(json, isGameMode);
 
    // BACKGROUND
    {
@@ -219,9 +338,27 @@ Level::Load(Application* context, const std::string& pathToLevel)
       {
          player_.SetAtlasFrame(ReadAtlasFrame(*atlasIt));
       }
+      if (const auto weaponsIt = player.find("weapons");
+          weaponsIt != player.end() && weaponsIt->is_array())
+      {
+         std::vector< std::string > weaponNames;
+         weaponNames.reserve(weaponsIt->size());
+         for (const auto& entry : *weaponsIt)
+         {
+            if (entry.is_string())
+            {
+               weaponNames.push_back(entry.get< std::string >());
+            }
+         }
+         player_.ConfigureWeapons(weaponNames);
+      }
       if (const auto animIt = player.find("sprite_animation"); animIt != player.end())
       {
          player_.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
+      }
+      if (isGameMode)
+      {
+         player_.EquipArmedAnimation();
       }
       player_.SyncCollision();
    }
@@ -281,6 +418,15 @@ Level::Load(Application* context, const std::string& pathToLevel)
          if (const auto animIt = enemy.find("sprite_animation"); animIt != enemy.end())
          {
             object.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
+         }
+         if (const auto weaponIt = enemy.find("weapon");
+             weaponIt != enemy.end() && weaponIt->is_string())
+         {
+            object.EquipWeapon(WeaponTypeFromName(weaponIt->get< std::string >()));
+         }
+         else
+         {
+            object.EquipDefaultWeapon();
          }
          object.SetAnimationStartRotation(object.GetSprite().GetRotation()
                                           + object.GetForwardAngleOffset());
@@ -355,6 +501,11 @@ Level::Load(Application* context, const std::string& pathToLevel)
          gameObject.SyncCollision();
       }
    }
+
+   if (isGameMode)
+   {
+      combatSystem_.Initialize(true);
+   }
 }
 
 void
@@ -414,6 +565,7 @@ Level::Save(const std::string& pathToLevel)
                                 });
       enemyJson.emplace("rotation", enemy.GetSprite().GetRotation());
       enemyJson.emplace("texture", enemy.GetBaseTextureName());
+      enemyJson.emplace("weapon", WeaponTypeToName(enemy.GetWeaponType()));
       enemyJson.emplace("render_layer", enemy.GetSprite().GetRenderInfo().layer);
       enemyJson.emplace("editor_group", enemy.editorGroup_);
       enemyJson.emplace("lighting",
@@ -524,9 +676,22 @@ Level::SetLightingSettings(const renderer::LightingSettings& settings)
    renderer::GetRenderData().lighting = lighting_;
 }
 
+CombatSystem&
+Level::GetCombatSystem()
+{
+   return combatSystem_;
+}
+
+const CombatSystem&
+Level::GetCombatSystem() const
+{
+   return combatSystem_;
+}
+
 void
 Level::Quit()
 {
+   combatSystem_.Shutdown();
    objects_.clear();
    enemies_.clear();
 }
@@ -603,9 +768,10 @@ Level::AddGameObject(ObjectType objectType, const glm::vec2& position)
    switch (objectType)
    {
       case ObjectType::ENEMY: {
-         const auto& newEnemy =
+         auto& newEnemy =
             enemies_.emplace_back(contextPointer_, position, defaultSize, defaultTexture,
                                   std::vector< AnimationPoint >{});
+         newEnemy.EquipWeapon(WeaponType::KESTREL);
 
          newObject = newEnemy.GetID();
       }
@@ -1118,6 +1284,187 @@ Level::FindNearestFreePosition(const SpriteCollisionShape& shape, Object::ID ign
    return std::nullopt;
 }
 
+bool
+DoesBoxOverlapOccupiedCells(const PathFinder& pathFinder, const glm::ivec2& levelSize,
+                            uint32_t tileSize, const glm::vec2& center, const glm::vec2& size,
+                            float angle)
+{
+   const auto inBounds = [&levelSize](const glm::vec2& pos) {
+      return pos.x >= 0.0f && pos.x < static_cast< float >(levelSize.x) && pos.y >= 0.0f
+             && pos.y < static_cast< float >(levelSize.y);
+   };
+
+   if (size.x <= 0.0f || size.y <= 0.0f)
+   {
+      return !inBounds(center);
+   }
+
+   const SpriteCollisionShape boxShape = {
+      .position = center,
+      .size = size,
+      .angle = angle,
+      .uvRect = {0.0f, 0.0f, 1.0f, 1.0f},
+      .alpha = 1.0f,
+      .alphaMask = nullptr,
+   };
+
+   const auto [worldMin, worldMax] = boxShape.GetWorldAabb();
+   if (!inBounds(worldMin) || !inBounds(worldMax))
+   {
+      return true;
+   }
+
+   if (!pathFinder.IsInitialized() || tileSize == 0U)
+   {
+      return false;
+   }
+
+   const auto tileF = static_cast< float >(tileSize);
+   const int32_t maxTileX = pathFinder.GetGridWidth() - 1;
+   const int32_t maxTileY = pathFinder.GetGridHeight() - 1;
+   const int32_t minX =
+      std::clamp(static_cast< int32_t >(std::floor(worldMin.x / tileF)), 0, maxTileX);
+   const int32_t maxX =
+      std::clamp(static_cast< int32_t >(std::floor(worldMax.x / tileF)), 0, maxTileX);
+   const int32_t minY =
+      std::clamp(static_cast< int32_t >(std::floor(worldMin.y / tileF)), 0, maxTileY);
+   const int32_t maxY =
+      std::clamp(static_cast< int32_t >(std::floor(worldMax.y / tileF)), 0, maxTileY);
+
+   for (int32_t ty = minY; ty <= maxY; ++ty)
+   {
+      const float y0 = static_cast< float >(ty) * tileF;
+      const float y1 = y0 + tileF;
+      for (int32_t tx = minX; tx <= maxX; ++tx)
+      {
+         const auto& node = pathFinder.GetNodeFromTile({tx, ty});
+         if (!node.occupied_)
+         {
+            continue;
+         }
+
+         const float x0 = static_cast< float >(tx) * tileF;
+         const float x1 = x0 + tileF;
+         if (boxShape.OverlapsAabb({x0, y0}, {x1, y1}))
+         {
+            return true;
+         }
+      }
+   }
+
+   return false;
+}
+
+std::optional< FallenBodyPlacement >
+FindFreeFallenBodyPlacementOnGrid(const PathFinder& pathFinder, const glm::ivec2& levelSize,
+                                  uint32_t tileSize, const glm::vec2& origin,
+                                  const glm::vec2& bodyBoxSize, float preferredAngle,
+                                  float maxSearchRadius)
+{
+   static constexpr std::array< float, 8 > angleOffsets = {
+      0.0f,
+      std::numbers::pi_v< float > * 0.25f,
+      -std::numbers::pi_v< float > * 0.25f,
+      std::numbers::pi_v< float > * 0.5f,
+      -std::numbers::pi_v< float > * 0.5f,
+      std::numbers::pi_v< float > * 0.75f,
+      -std::numbers::pi_v< float > * 0.75f,
+      std::numbers::pi_v< float >,
+   };
+
+   const auto normalizeAngle = [](float angle) {
+      return std::remainder(angle, 2.0f * std::numbers::pi_v< float >);
+   };
+
+   // 1. Try staying right at the death spot first (preferred angle, then rotated angles).
+   for (const float offset : angleOffsets)
+   {
+      const float candidateAngle = normalizeAngle(preferredAngle + offset);
+      if (!DoesBoxOverlapOccupiedCells(pathFinder, levelSize, tileSize, origin, bodyBoxSize,
+                                       candidateAngle))
+      {
+         return FallenBodyPlacement{.position = origin, .angle = candidateAngle};
+      }
+   }
+
+   // 2. Expand outward in concentric rings, prioritizing minimal shift and minimal rotation.
+   constexpr uint32_t numDirections = 16U;
+   static constexpr std::array< float, 11 > probeRadii = {16.0f,  32.0f,  48.0f,  64.0f,
+                                                          80.0f,  96.0f,  128.0f, 160.0f,
+                                                          192.0f, 224.0f, 256.0f};
+
+   float prevRadius = 0.0f;
+   for (const float rawRadius : probeRadii)
+   {
+      const float radius = std::min(rawRadius, maxSearchRadius);
+      if (radius <= prevRadius)
+      {
+         continue;
+      }
+
+      for (const float offset : angleOffsets)
+      {
+         const float candidateAngle = normalizeAngle(preferredAngle + offset);
+         for (uint32_t d = 0; d < numDirections; ++d)
+         {
+            const float theta = (static_cast< float >(d) * 2.0f * std::numbers::pi_v< float >)
+                                / static_cast< float >(numDirections);
+            const glm::vec2 dir{std::cos(theta), std::sin(theta)};
+            const glm::vec2 candidatePos = origin + (dir * radius);
+
+            if (!DoesBoxOverlapOccupiedCells(pathFinder, levelSize, tileSize, candidatePos,
+                                             bodyBoxSize, candidateAngle))
+            {
+               // Refine radially so the body sits as close to the death point as possible
+               // while keeping its bounding box completely clear of every occupied cell.
+               float lo = prevRadius;
+               float hi = radius;
+               for (int32_t iter = 0; iter < 4; ++iter)
+               {
+                  const float mid = 0.5f * (lo + hi);
+                  if (DoesBoxOverlapOccupiedCells(pathFinder, levelSize, tileSize,
+                                                  origin + (dir * mid), bodyBoxSize,
+                                                  candidateAngle))
+                  {
+                     lo = mid;
+                  }
+                  else
+                  {
+                     hi = mid;
+                  }
+               }
+               return FallenBodyPlacement{
+                  .position = origin + (dir * hi),
+                  .angle = candidateAngle,
+               };
+            }
+         }
+      }
+
+      prevRadius = radius;
+      if (radius >= maxSearchRadius)
+      {
+         break;
+      }
+   }
+
+   return std::nullopt;
+}
+
+bool
+Level::DoesBoxOverlapOccupiedCell(const glm::vec2& center, const glm::vec2& size, float angle) const
+{
+   return DoesBoxOverlapOccupiedCells(pathFinder_, levelSize_, tileWidth_, center, size, angle);
+}
+
+std::optional< FallenBodyPlacement >
+Level::FindFreeFallenBodyPlacement(const glm::vec2& origin, const glm::vec2& bodyBoxSize,
+                                   float preferredAngle, float maxSearchRadius) const
+{
+   return FindFreeFallenBodyPlacementOnGrid(pathFinder_, levelSize_, tileWidth_, origin,
+                                            bodyBoxSize, preferredAngle, maxSearchRadius);
+}
+
 glm::vec2
 Level::GetCollidedPosition(const glm::vec2& fromPos, const glm::vec2& toPos, float collisionRadius)
 {
@@ -1296,6 +1643,64 @@ Level::CheckCollisionAlongTheLine(const glm::vec2& fromPos, const glm::vec2& toP
    }
 
    return true;
+}
+
+bool
+Level::RaycastSolid(const glm::vec2& fromPos, const glm::vec2& toPos, glm::vec2& hitPosition,
+                    float& hitT) const
+{
+   const glm::vec2 delta = toPos - fromPos;
+   const float distance = glm::length(delta);
+   if (distance < 1e-4f)
+   {
+      if (IsPointBlocked(fromPos))
+      {
+         hitPosition = fromPos;
+         hitT = 0.0f;
+         return true;
+      }
+      return false;
+   }
+
+   if (IsPointBlocked(fromPos))
+   {
+      hitPosition = fromPos;
+      hitT = 0.0f;
+      return true;
+   }
+
+   constexpr float stepSize = 2.0f;
+   const uint32_t numSteps =
+      std::max< uint32_t >(1U, static_cast< uint32_t >(std::ceil(distance / stepSize)));
+
+   float prevT = 0.0f;
+   for (uint32_t i = 1U; i <= numSteps; ++i)
+   {
+      const float curT = static_cast< float >(i) / static_cast< float >(numSteps);
+      if (IsPointBlocked(fromPos + (delta * curT)))
+      {
+         float lo = prevT;
+         float hi = curT;
+         for (int32_t iter = 0; iter < 5; ++iter)
+         {
+            const float mid = 0.5f * (lo + hi);
+            if (IsPointBlocked(fromPos + (delta * mid)))
+            {
+               hi = mid;
+            }
+            else
+            {
+               lo = mid;
+            }
+         }
+         hitT = hi;
+         hitPosition = fromPos + (delta * hi);
+         return true;
+      }
+      prevT = curT;
+   }
+
+   return false;
 }
 
 std::vector< Tile >
@@ -1585,6 +1990,11 @@ void
 Level::Update(bool isReverse)
 {
    LOOPER_PROFILE_SCOPE_CAT("Level::Update", ProfileCategory::Simulation);
+   if (!isReverse)
+   {
+      combatSystem_.ClearFrameEvents();
+   }
+
    background_.Update(isReverse);
 
    {
@@ -1613,6 +2023,13 @@ Level::Update(bool isReverse)
             enemy.Update(isReverse);
          }
       }
+   }
+
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Combat System Update", ProfileCategory::Simulation);
+      const auto dt =
+         contextPointer_ != nullptr ? contextPointer_->GetDeltaTime() : time::milliseconds(0);
+      combatSystem_.Update(*this, dt, isReverse);
    }
 }
 
@@ -1727,6 +2144,7 @@ Level::RenderGameObjects()
    }
 
    player_.Render();
+   combatSystem_.Render();
 }
 
 void

@@ -106,6 +106,13 @@ class GameObject : public Object, public Animatable
    bool
    SetSpriteAnimation(const SpriteAnimationConfig& config);
 
+   bool
+   SwitchSpriteAnimationSet(const std::string& sheetPath, const std::string& characterName,
+                            std::string_view preferredClip = {}, bool restartIfSame = false);
+
+   bool
+   RestoreBaseSpriteAnimationSet(std::string_view preferredClip = {}, bool restartIfSame = false);
+
    void
    ClearSpriteAnimation();
 
@@ -181,6 +188,9 @@ class GameObject : public Object, public Animatable
    UpdateInternal(bool /*isReverse*/)
    {
    }
+
+   void
+   ApplyAnimationSetToSprite(const SpriteAnimationSet& animSet);
 
    void
    UpdateCollision();

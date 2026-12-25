@@ -229,6 +229,37 @@ GameObject::GetAtlasFrame() const
    return atlasFrame_;
 }
 
+void
+GameObject::ApplyAnimationSetToSprite(const SpriteAnimationSet& animSet)
+{
+   sprite_.SetTextureFromFile(animSet.albedoTexture);
+
+   if (!animSet.normalTexture.empty()
+       && std::filesystem::exists(IMAGES_DIR / animSet.normalTexture))
+   {
+      const auto* normalTex = renderer::TextureLibrary::GetTexture(
+         renderer::TextureType::NORMAL_MAP, animSet.normalTexture);
+      if (normalTex != nullptr)
+      {
+         sprite_.SetTextureID(renderer::TextureType::NORMAL_MAP, normalTex->GetID());
+      }
+   }
+   if (!animSet.heightTexture.empty()
+       && std::filesystem::exists(IMAGES_DIR / animSet.heightTexture))
+   {
+      const auto* heightTex = renderer::TextureLibrary::GetTexture(
+         renderer::TextureType::HEIGHT_MAP, animSet.heightTexture);
+      if (heightTex != nullptr)
+      {
+         sprite_.SetTextureID(renderer::TextureType::HEIGHT_MAP, heightTex->GetID());
+      }
+   }
+
+   sprite_.SetModifiers({.scale = {animSet.sizeMultiplier, animSet.sizeMultiplier}});
+   sprite_.SetSheetFrame(spriteAnimator_.GetCurrentSheetFrame());
+   updateCollision_ = true;
+}
+
 bool
 GameObject::SetSpriteAnimation(const SpriteAnimationConfig& config)
 {
@@ -240,33 +271,7 @@ GameObject::SetSpriteAnimation(const SpriteAnimationConfig& config)
    const bool active = spriteAnimator_.Configure(config);
    if (active)
    {
-      const auto* animSet = spriteAnimator_.GetAnimationSet();
-      sprite_.SetTextureFromFile(animSet->albedoTexture);
-
-      if (!animSet->normalTexture.empty()
-          && std::filesystem::exists(IMAGES_DIR / animSet->normalTexture))
-      {
-         const auto* normalTex = renderer::TextureLibrary::GetTexture(
-            renderer::TextureType::NORMAL_MAP, animSet->normalTexture);
-         if (normalTex != nullptr)
-         {
-            sprite_.SetTextureID(renderer::TextureType::NORMAL_MAP, normalTex->GetID());
-         }
-      }
-      if (!animSet->heightTexture.empty()
-          && std::filesystem::exists(IMAGES_DIR / animSet->heightTexture))
-      {
-         const auto* heightTex = renderer::TextureLibrary::GetTexture(
-            renderer::TextureType::HEIGHT_MAP, animSet->heightTexture);
-         if (heightTex != nullptr)
-         {
-            sprite_.SetTextureID(renderer::TextureType::HEIGHT_MAP, heightTex->GetID());
-         }
-      }
-
-      sprite_.SetModifiers({.scale = {animSet->sizeMultiplier, animSet->sizeMultiplier}});
-      sprite_.SetSheetFrame(spriteAnimator_.GetCurrentSheetFrame());
-      updateCollision_ = true;
+      ApplyAnimationSetToSprite(*spriteAnimator_.GetAnimationSet());
       return true;
    }
 
@@ -278,6 +283,54 @@ GameObject::SetSpriteAnimation(const SpriteAnimationConfig& config)
    sprite_.SetSheetFrame(atlasFrame_);
    updateCollision_ = true;
    return false;
+}
+
+bool
+GameObject::SwitchSpriteAnimationSet(const std::string& sheetPath, const std::string& characterName,
+                                     std::string_view preferredClip, bool restartIfSame)
+{
+   if (baseTextureName_.empty())
+   {
+      baseTextureName_ = sprite_.GetTextureName();
+   }
+
+   const auto* prevSet = spriteAnimator_.GetAnimationSet();
+   if (!spriteAnimator_.SwitchAnimationSet(sheetPath, characterName, preferredClip, restartIfSame))
+   {
+      return false;
+   }
+
+   const auto* newSet = spriteAnimator_.GetAnimationSet();
+   if (newSet != nullptr && newSet != prevSet)
+   {
+      ApplyAnimationSetToSprite(*newSet);
+   }
+   else
+   {
+      ApplySpriteAnimationFrame();
+   }
+   return true;
+}
+
+bool
+GameObject::RestoreBaseSpriteAnimationSet(std::string_view preferredClip, bool restartIfSame)
+{
+   const auto* prevSet = spriteAnimator_.GetAnimationSet();
+   if (!spriteAnimator_.RestoreBaseAnimationSet(preferredClip, restartIfSame))
+   {
+      return false;
+   }
+
+   const auto* newSet = spriteAnimator_.GetAnimationSet();
+   if (newSet != nullptr && newSet != prevSet)
+   {
+      ApplyAnimationSetToSprite(*newSet);
+   }
+   else
+   {
+      ApplySpriteAnimationFrame();
+   }
+   return true;
 }
 
 void

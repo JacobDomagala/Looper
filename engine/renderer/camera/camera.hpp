@@ -51,8 +51,23 @@ class Camera
    void
    Zoom(float value);
 
+   void
+   SetZoomLimits(float minZoomOut, float maxZoomIn);
+
+   void
+   SetZoomLevel(float zoomScale);
+
+   void
+   ResetZoom();
+
    [[nodiscard]] float
    GetZoomLevel() const;
+
+   [[nodiscard]] float
+   GetMinZoomOut() const;
+
+   [[nodiscard]] float
+   GetMaxZoomIn() const;
 
    [[nodiscard]] const glm::mat4&
    GetViewMatrix() const;

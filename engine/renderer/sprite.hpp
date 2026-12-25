@@ -190,7 +190,7 @@ class Sprite
    }
 
    void
-   ChangeRenderLayer(int32_t newLayer);
+   ChangeRenderLayer(int32_t newLayer, bool deferBufferUpload = false);
 
    static constexpr std::pair< float, float > ROTATION_RANGE = {glm::radians(-360.0f),
                                                                 glm::radians(360.0f)};
@@ -228,13 +228,13 @@ class Sprite
 
       Modifiers modifiers = {};
       SpriteSheetFrame sheetFrame_ = {};
+
+      // sprite's texture (stored in State so time rewind restores runtime sprite-set switches)
+      TextureIDs textures_ = {0, -1, -1, -1};
    };
 
    StateList< State > statesQueue_ = {};
    State currentState_ = {};
-
-   // sprite's texture
-   TextureIDs textures_ = {};
 
    // width and height
    glm::vec2 size_ = {};

@@ -5,6 +5,8 @@
 #undef min
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -69,8 +71,22 @@ struct SimulationConfig
    // Fixed simulation/frame rate for the game and editor loops.
    float targetFps = 144.0f;
 
-   // Number of frames stored for the game's rewind mode.
+   // Maximum rewind capacity in seconds (default 3.0s, independent of TargetFPS).
+   float rewindSeconds = 3.0f;
+
+   // Seconds of rewind charge regained per second of forward gameplay (< 1.0 recharges slower).
+   float rewindRechargeRate = 0.35f;
+
+   // Legacy frame-based rewind setting kept for backwards compatibility with older configs.
    int32_t rewindFrames = 500;
+
+   [[nodiscard]] int32_t
+   MaxRewindFrames() const
+   {
+      const float safeFps = std::max(targetFps, 1.0f);
+      const float safeSeconds = std::max(rewindSeconds, 0.5f);
+      return std::max(static_cast< int32_t >(std::ceil(safeSeconds * safeFps)) + 1, 2);
+   }
 
    [[nodiscard]] float
    TargetTimeS() const

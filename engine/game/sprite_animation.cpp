@@ -499,6 +499,7 @@ SpriteAnimator::Configure(const SpriteAnimationConfig& config)
    }
 
    const auto clipIndex = animationSet_->FindClipIndex(config_.clip).value_or(0U);
+   currentState_.animationSet = animationSet_;
    currentState_.clipIndex = clipIndex;
    currentState_.elapsedSeconds = 0.0f;
    currentState_.currentFrameInClip = 0;
@@ -520,7 +521,8 @@ SpriteAnimator::Clear()
 bool
 SpriteAnimator::IsActive() const
 {
-   return config_.enabled && animationSet_ != nullptr && !animationSet_->clips.empty();
+   const auto* activeSet = GetAnimationSet();
+   return config_.enabled && activeSet != nullptr && !activeSet->clips.empty();
 }
 
 const SpriteAnimationConfig&
@@ -532,18 +534,94 @@ SpriteAnimator::GetConfig() const
 const SpriteAnimationSet*
 SpriteAnimator::GetAnimationSet() const
 {
+   return currentState_.animationSet != nullptr ? currentState_.animationSet : animationSet_;
+}
+
+const SpriteAnimationSet*
+SpriteAnimator::GetBaseAnimationSet() const
+{
    return animationSet_;
+}
+
+bool
+SpriteAnimator::SwitchAnimationSet(const std::string& sheetPath, const std::string& characterName,
+                                   std::string_view preferredClip, bool restartIfSame)
+{
+   const auto* newSet = SpriteAnimationLibrary::GetAnimationSet(sheetPath, characterName);
+   if (newSet == nullptr || newSet->clips.empty())
+   {
+      return false;
+   }
+
+   if (!config_.enabled)
+   {
+      config_.enabled = true;
+      config_.sheetPath = newSet->sheetPath;
+      config_.character = newSet->characterName;
+      config_.clip = newSet->GetDefaultClipName();
+      animationSet_ = newSet;
+   }
+
+   if (statesQueue_ == nullptr)
+   {
+      statesQueue_ = std::make_unique< StateList< State > >();
+   }
+
+   std::optional< size_t > clipIndex;
+   if (!preferredClip.empty())
+   {
+      clipIndex = newSet->FindClipIndex(preferredClip);
+   }
+   if (!clipIndex.has_value())
+   {
+      if (const auto* currentClip = GetCurrentClip(); currentClip != nullptr)
+      {
+         clipIndex = newSet->FindClipIndex(currentClip->name);
+      }
+   }
+   if (!clipIndex.has_value())
+   {
+      clipIndex = newSet->FindClipIndex(newSet->GetDefaultClipName());
+   }
+   const size_t resolvedClipIndex = clipIndex.value_or(0U);
+
+   if (GetAnimationSet() == newSet && currentState_.clipIndex == resolvedClipIndex
+       && !restartIfSame)
+   {
+      return true;
+   }
+
+   currentState_.animationSet = newSet;
+   currentState_.clipIndex = resolvedClipIndex;
+   currentState_.elapsedSeconds = 0.0f;
+   currentState_.currentFrameInClip = 0;
+   currentState_.finished = false;
+   currentState_.playing = true;
+   return true;
+}
+
+bool
+SpriteAnimator::RestoreBaseAnimationSet(std::string_view preferredClip, bool restartIfSame)
+{
+   if (animationSet_ == nullptr)
+   {
+      return false;
+   }
+
+   return SwitchAnimationSet(animationSet_->sheetPath, animationSet_->characterName, preferredClip,
+                             restartIfSame);
 }
 
 bool
 SpriteAnimator::SetClip(std::string_view clipName, bool restartIfSame)
 {
-   if (!IsActive())
+   const auto* activeSet = GetAnimationSet();
+   if (!IsActive() || activeSet == nullptr)
    {
       return false;
    }
 
-   const auto clipIndex = animationSet_->FindClipIndex(clipName);
+   const auto clipIndex = activeSet->FindClipIndex(clipName);
    if (!clipIndex.has_value())
    {
       return false;
@@ -742,15 +820,16 @@ SpriteAnimator::UpdatePreview(time::milliseconds deltaTime)
 renderer::SpriteSheetFrame
 SpriteAnimator::GetCurrentSheetFrame() const
 {
+   const auto* activeSet = GetAnimationSet();
    const auto* clip = GetCurrentClip();
-   if (clip == nullptr || animationSet_ == nullptr)
+   if (clip == nullptr || activeSet == nullptr)
    {
       return {};
    }
 
    return {
-      .columns = animationSet_->columns,
-      .rows = animationSet_->rows,
+      .columns = activeSet->columns,
+      .rows = activeSet->rows,
       .frameIndex = clip->startFrame + currentState_.currentFrameInClip,
    };
 }
@@ -758,11 +837,12 @@ SpriteAnimator::GetCurrentSheetFrame() const
 const SpriteAnimationClip*
 SpriteAnimator::GetCurrentClip() const
 {
-   if (!IsActive() || currentState_.clipIndex >= animationSet_->clips.size())
+   const auto* activeSet = GetAnimationSet();
+   if (!IsActive() || activeSet == nullptr || currentState_.clipIndex >= activeSet->clips.size())
    {
       return nullptr;
    }
-   return &animationSet_->clips.at(currentState_.clipIndex);
+   return &activeSet->clips.at(currentState_.clipIndex);
 }
 
 uint32_t
@@ -786,13 +866,15 @@ SpriteAnimator::IsFinished() const
 float
 SpriteAnimator::GetSizeMultiplier() const
 {
-   return IsActive() ? animationSet_->sizeMultiplier : 1.0f;
+   const auto* activeSet = GetAnimationSet();
+   return (IsActive() && activeSet != nullptr) ? activeSet->sizeMultiplier : 1.0f;
 }
 
 float
 SpriteAnimator::GetForwardAngleOffset() const
 {
-   return IsActive() ? animationSet_->forwardAngleOffset : 0.0f;
+   const auto* activeSet = GetAnimationSet();
+   return (IsActive() && activeSet != nullptr) ? activeSet->forwardAngleOffset : 0.0f;
 }
 
 } // namespace looper

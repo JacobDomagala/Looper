@@ -105,29 +105,14 @@ vk_check_error(VkResult vkResult, std::string_view errorMessage)
    }
 }
 
-
-inline constexpr uint32_t NUM_LAYERS = 11;
-inline constexpr float LAYER_0 = 0.00f;
-inline constexpr float LAYER_1 = 0.05f;
-inline constexpr float LAYER_2 = 0.10f;
-inline constexpr float LAYER_3 = 0.15f;
-inline constexpr float LAYER_4 = 0.20f;
-inline constexpr float LAYER_5 = 0.25f;
-inline constexpr float LAYER_6 = 0.30f;
-inline constexpr float LAYER_7 = 0.35f;
-inline constexpr float LAYER_8 = 0.40f;
-inline constexpr float LAYER_9 = 0.45f;
-inline constexpr float LAYER_10 = 0.50f;
-inline constexpr std::array< float, NUM_LAYERS > LAYERS = {LAYER_0, LAYER_1, LAYER_2, LAYER_3,
-                                                           LAYER_4, LAYER_5, LAYER_6, LAYER_7,
-                                                           LAYER_8, LAYER_9, LAYER_10};
-
 static constexpr uint32_t VERTICES_PER_SPRITE = 4;
 static constexpr uint32_t INDICES_PER_SPRITE = 6;
-static constexpr uint32_t MAX_SPRITES_PER_LAYER = 100000;
+static constexpr uint32_t MAX_SPRITES_PER_LAYER = 80000;
 static constexpr size_t MAX_NUM_VERTICES_PER_LAYER = MAX_SPRITES_PER_LAYER * VERTICES_PER_SPRITE;
 static constexpr size_t MAX_NUM_INDICES_PER_LAYER = MAX_SPRITES_PER_LAYER * INDICES_PER_SPRITE;
 static constexpr size_t MAX_NUM_SPRITES = MAX_SPRITES_PER_LAYER * NUM_LAYERS;
+static_assert(MAX_NUM_SPRITES * sizeof(PerInstanceBuffer) <= (128ULL * 1024ULL * 1024ULL),
+              "PerInstanceBuffer SSBO must fit within 128 MiB");
 static constexpr uint32_t MAX_NUM_TEXTURES = 512;
 static constexpr uint32_t INDICES_PER_LINE = 2;
 static constexpr uint32_t VERTICES_PER_LINE = 2;
@@ -234,6 +219,7 @@ struct RenderData
    glm::mat4 viewMat = {};
    glm::mat4 projMat = {};
    glm::mat4 projNoZoomMat = {};
+   glm::vec4 postFx = {};
 };
 
 /*

@@ -10,6 +10,7 @@
 #include <cmath>
 #include <filesystem>
 #include <glm/gtx/transform.hpp>
+#include <utility>
 
 namespace looper::renderer {
 
@@ -109,8 +110,8 @@ Sprite::ClearData() const
 {
    const auto transformMat = ComputeModelMat();
 
-   renderer::SubmitMeshData(static_cast< uint32_t >(renderInfo_.idx), textures_, transformMat,
-                            {0.0f, 0.0f, 0.0f, 0.0f});
+   renderer::SubmitMeshData(static_cast< uint32_t >(renderInfo_.idx), currentState_.textures_,
+                            transformMat, {0.0f, 0.0f, 0.0f, 0.0f});
 
    renderer::MeshDeleted(renderInfo_);
 }
@@ -132,8 +133,14 @@ Sprite::ComputeModelMat() const
 }
 
 void
-Sprite::ChangeRenderLayer(int32_t newLayer)
+Sprite::ChangeRenderLayer(int32_t newLayer, bool deferBufferUpload)
 {
+   if (!hasVertices_ || newLayer < 0 || std::cmp_greater_equal(newLayer, NUM_LAYERS)
+       || renderInfo_.layer == newLayer)
+   {
+      return;
+   }
+
    renderer::MeshDeleted(renderInfo_);
 
    for (auto& vertex : vertices_)
@@ -144,13 +151,16 @@ Sprite::ChangeRenderLayer(int32_t newLayer)
    const auto transformMat = ComputeModelMat();
    const auto oldLayer = renderInfo_.layer;
 
-   renderInfo_ = MeshLoaded(vertices_, textures_, transformMat, currentState_.color_,
+   renderInfo_ = MeshLoaded(vertices_, currentState_.textures_, transformMat, currentState_.color_,
                             currentState_.lighting, currentState_.sheetFrame_,
                             currentState_.lightTime_);
    changed_ = true;
 
-   SetupVertexBuffer(oldLayer);
-   SetupVertexBuffer(newLayer);
+   if (!deferBufferUpload)
+   {
+      SetupVertexBuffer(oldLayer);
+      SetupVertexBuffer(newLayer);
+   }
 }
 
 void
@@ -204,7 +214,7 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
    const auto transformMat = ComputeModelMat();
    ComputeBoundingBox(transformMat);
 
-   textures_ = {
+   currentState_.textures_ = {
       TextureLibrary::GetTexture(fileName)->GetID(),
       -1,
       ResolveNormalMapID(fileName),
@@ -212,7 +222,7 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
    };
 
 
-   renderInfo_ = MeshLoaded(vertices_, textures_, transformMat, currentState_.color_,
+   renderInfo_ = MeshLoaded(vertices_, currentState_.textures_, transformMat, currentState_.color_,
                             currentState_.lighting, currentState_.sheetFrame_,
                             currentState_.lightTime_);
 }
@@ -222,9 +232,11 @@ Sprite::Update(bool isReverse)
 {
    if (isReverse)
    {
-      currentState_ = statesQueue_.GetLastState();
-
-      changed_ = true;
+      if (statesQueue_.GetNumFrames() > 0)
+      {
+         currentState_ = statesQueue_.GetLastState();
+         changed_ = true;
+      }
    }
    else
    {
@@ -252,8 +264,8 @@ Sprite::Render()
       const auto transformMat = ComputeModelMat();
       ComputeBoundingBox(transformMat);
 
-      renderer::SubmitMeshData(static_cast< uint32_t >(renderInfo_.idx), textures_, transformMat,
-                               currentState_.color_, currentState_.lighting,
+      renderer::SubmitMeshData(static_cast< uint32_t >(renderInfo_.idx), currentState_.textures_,
+                               transformMat, currentState_.color_, currentState_.lighting,
                                currentState_.sheetFrame_, currentState_.lightTime_);
 
       changed_ = false;
@@ -294,7 +306,7 @@ Sprite::GetOriginalSize() const
 std::string
 Sprite::GetTextureName() const
 {
-   return renderer::TextureLibrary::GetTexture(textures_.at(0))->GetName();
+   return renderer::TextureLibrary::GetTexture(currentState_.textures_.at(0))->GetName();
 }
 
 glm::vec2
@@ -386,9 +398,9 @@ Sprite::SetColor(const glm::vec4& color)
 void
 Sprite::SetTextureFromFile(const std::string& filePath)
 {
-   textures_.at(0) = renderer::TextureLibrary::GetTexture(filePath)->GetID();
-   textures_.at(2) = ResolveNormalMapID(filePath);
-   textures_.at(3) = ResolveHeightMapID(filePath);
+   currentState_.textures_.at(0) = renderer::TextureLibrary::GetTexture(filePath)->GetID();
+   currentState_.textures_.at(2) = ResolveNormalMapID(filePath);
+   currentState_.textures_.at(3) = ResolveHeightMapID(filePath);
    changed_ = true;
 }
 
@@ -417,19 +429,19 @@ Sprite::SetTextureID(TextureType type, TextureID newID)
    switch (type)
    {
       case TextureType::DIFFUSE_MAP: {
-         textures_.at(0) = newID;
+         currentState_.textures_.at(0) = newID;
       }
       break;
       case TextureType::MASK_MAP: {
-         textures_.at(1) = newID;
+         currentState_.textures_.at(1) = newID;
       }
       break;
       case TextureType::NORMAL_MAP: {
-         textures_.at(2) = newID;
+         currentState_.textures_.at(2) = newID;
       }
       break;
       case TextureType::HEIGHT_MAP: {
-         textures_.at(3) = newID;
+         currentState_.textures_.at(3) = newID;
       }
       break;
       default: {
@@ -442,7 +454,7 @@ Sprite::SetTextureID(TextureType type, TextureID newID)
 const renderer::Texture*
 Sprite::GetTexture() const
 {
-   return renderer::TextureLibrary::GetTexture(textures_.at(0));
+   return renderer::TextureLibrary::GetTexture(currentState_.textures_.at(0));
 }
 
 void

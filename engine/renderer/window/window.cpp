@@ -294,12 +294,27 @@ Window::MakeFocus()
 void
 Window::ShowCursor(bool choice)
 {
+   if (window_ == nullptr)
+   {
+      return;
+   }
    const int mode = choice ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED;
    glfwSetInputMode(window_, GLFW_CURSOR, mode);
 }
 
+void
+Window::SetCursorHidden(bool hidden)
+{
+   if (window_ == nullptr)
+   {
+      return;
+   }
+   const int mode = hidden ? GLFW_CURSOR_HIDDEN : GLFW_CURSOR_NORMAL;
+   glfwSetInputMode(window_, GLFW_CURSOR, mode);
+}
+
 glm::vec2
-Window::GetCursorScreenPosition([[maybe_unused]] const glm::mat4& projectionMatrix)
+Window::GetCursorScreenPosition([[maybe_unused]] const glm::mat4& projectionMatrix) const
 {
    auto cursorPos = GetCursor();
 
@@ -311,7 +326,7 @@ Window::GetCursorScreenPosition([[maybe_unused]] const glm::mat4& projectionMatr
 }
 
 glm::vec2
-Window::GetCursorNormalized()
+Window::GetCursorNormalized() const
 {
    if (size_.x <= 0 || size_.y <= 0)
    {
@@ -330,9 +345,14 @@ Window::GetCursorNormalized()
 }
 
 glm::vec2
-Window::GetCursor()
+Window::GetCursor() const
 {
-   glm::dvec2 cursorPos;
+   if (window_ == nullptr)
+   {
+      return {0.0f, 0.0f};
+   }
+
+   glm::dvec2 cursorPos = {};
    glfwGetCursorPos(window_, &cursorPos.x, &cursorPos.y);
 
    return cursorPos;

@@ -343,6 +343,32 @@ ParseConfig(const nlohmann::json& json)
             warnings.emplace_back("Simulation.TargetFPS must be a number in [30, 1000]");
          }
       }
+      if (simulation.contains("RewindSeconds"))
+      {
+         const auto& value = simulation.at("RewindSeconds");
+         if (value.is_number() && std::isfinite(value.get< float >())
+             && value.get< float >() >= 0.5f && value.get< float >() <= 30.0f)
+         {
+            config.simulation.rewindSeconds = value.get< float >();
+         }
+         else
+         {
+            warnings.emplace_back("Simulation.RewindSeconds must be a number in [0.5, 30]");
+         }
+      }
+      if (simulation.contains("RewindRechargeRate"))
+      {
+         const auto& value = simulation.at("RewindRechargeRate");
+         if (value.is_number() && std::isfinite(value.get< float >())
+             && value.get< float >() >= 0.05f && value.get< float >() <= 1.0f)
+         {
+            config.simulation.rewindRechargeRate = value.get< float >();
+         }
+         else
+         {
+            warnings.emplace_back("Simulation.RewindRechargeRate must be a number in [0.05, 1.0]");
+         }
+      }
       if (simulation.contains("RewindFrames"))
       {
          const auto& value = simulation.at("RewindFrames");

@@ -6,15 +6,26 @@
 #include "utils/file_manager.hpp"
 #include "utils/profiler.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <string>
 #include <thread>
 
 namespace looper {
 
+Game::~Game()
+{
+   window_.SetCursorHidden(false);
+   hud_.Shutdown();
+}
+
 void
 Game::MainLoop()
 {
+   const bool previousProfilerPaused = Profiler::IsPaused();
+   Profiler::SetPaused(false);
+   Profiler::ResetSession();
+
    if (currentLevel_)
    {
       const auto& simulation = GetConfig().simulation;
@@ -92,7 +103,12 @@ Game::MainLoop()
          }
       }
    }
+   Profiler::ResetSession();
+   Profiler::SetPaused(previousProfilerPaused);
+   window_.SetCursorHidden(false);
+   cursorHidden_ = false;
    InputManager::UnregisterFromInput(window_.GetWindowHandle(), this);
+   hud_.Shutdown();
 }
 
 
@@ -107,8 +123,15 @@ Game::Init(bool loadLevel)
 
    window_.Init(display, "Looper");
    window_.MakeFocus();
+   window_.SetCursorHidden(true);
+   cursorHidden_ = true;
 
    renderer::Initialize(window_.GetWindowHandle(), renderer::ApplicationType::GAME);
+
+   const auto fbScale = window_.GetFramebufferScale();
+   const float uiScale = ComputeUIScale(window_.GetSize(), window_.GetContentScale(), fbScale,
+                                        display.uiScale);
+   hud_.Init(uiScale, std::max(fbScale.x, fbScale.y));
 
    InputManager::Init(window_.GetWindowHandle());
    InputManager::RegisterForInput(window_.GetWindowHandle(), this);
@@ -138,10 +161,11 @@ Game::MoveGameObject(Object::ID gameObject, const glm::vec2& moveBy) const
    const auto fromPosition = object.GetCenteredPosition();
    const auto destination = fromPosition + moveBy;
 
+   const auto shape = (Object::GetTypeFromID(gameObject) == ObjectType::PLAYER)
+                         ? currentLevel_->GetPlayer().GetMovementCollisionShape()
+                         : object.GetSprite().GetCollisionShape();
    const auto actualMoveBy =
-      currentLevel_->GetCollidedPosition(object.GetSprite().GetCollisionShape(), destination,
-                                         gameObject)
-      - fromPosition;
+      currentLevel_->GetCollidedPosition(shape, destination, gameObject) - fromPosition;
    object.Move(actualMoveBy);
 }
 
@@ -161,31 +185,19 @@ Game::KeyEvents() // NOLINT
 
    if (!m_reverse)
    {
-      if (InputManager::CheckKeyPressed(GLFW_KEY_LEFT))
+      auto& player = currentLevel_->GetPlayer();
+
+      if (InputManager::CheckKeyPressed(GLFW_KEY_SPACE))
       {
-         currentLevel_->MoveObjs(glm::vec2(2.0f, 0.0f));
+         CenterCameraOnPlayer();
       }
-      if (InputManager::CheckKeyPressed(GLFW_KEY_RIGHT))
+
+      if (!player.IsAlive())
       {
-         currentLevel_->MoveObjs(glm::vec2(-2.0f, 0.0f));
+         player.SetMovementState(false, false);
+         return;
       }
-      if (InputManager::CheckKeyPressed(GLFW_KEY_O))
-      {
-         // glEnable(GL_BLEND);
-         // glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-      }
-      if (InputManager::CheckKeyPressed(GLFW_KEY_1))
-      {
-         window_.ShowCursor(true);
-      }
-      if (InputManager::CheckKeyPressed(GLFW_KEY_2))
-      {
-         window_.ShowCursor(false);
-      }
-      if (InputManager::CheckKeyPressed(GLFW_KEY_P))
-      {
-         // glDisable(GL_BLEND);
-      }
+
       if (InputManager::CheckKeyPressed(GLFW_KEY_W))
       {
          playerMoveBy += glm::vec2(0, playerMovement);
@@ -206,26 +218,24 @@ Game::KeyEvents() // NOLINT
          playerMoveBy += glm::vec2(playerMovement, 0);
          cameraMoveBy += glm::vec2(-cameraMovement, 0);
       }
-      if (InputManager::CheckKeyPressed(GLFW_KEY_R))
-      {
-         time::Timer::PauseAllTimers();
-      }
-      if (InputManager::CheckKeyPressed(GLFW_KEY_T))
-      {
-         time::Timer::ResumeAllTimers();
-      }
-      if (InputManager::CheckKeyPressed(GLFW_KEY_SPACE))
-      {
-         CenterCameraOnPlayer();
-      }
 
       const bool playerMoved = glm::length(playerMoveBy) > 0.0f;
-      currentLevel_->GetPlayer().SetMovementState(playerMoved, sprinting);
+      player.SetMovementState(playerMoved, sprinting);
 
       if (playerMoved)
       {
          camera_.Move(glm::vec3{cameraMoveBy, 0.0f});
-         MoveGameObject(currentLevel_->GetPlayer().GetID(), playerMoveBy);
+         MoveGameObject(player.GetID(), playerMoveBy);
+      }
+
+      const bool profilerCapturedMouse =
+         hud_.IsProfilerWindowOpen() && hud_.WantsCaptureMouse();
+      const bool triggerHeld =
+         !profilerCapturedMouse
+         && (leftMouseHeld_ || InputManager::CheckButtonPressed(GLFW_MOUSE_BUTTON_LEFT));
+      if (triggerHeld && player.GetCurrentWeaponFireMode() == FireMode::AUTOMATIC)
+      {
+         (void)player.Shoot();
       }
    }
 }
@@ -287,16 +297,69 @@ Game::UpdateGameState()
    if (!m_reverse)
    {
       auto& player = currentLevel_->GetPlayer();
-      const auto playerShape = player.GetSprite().GetCollisionShape();
-      if (currentLevel_->IsShapeBlocked(playerShape, player.GetID()))
+      if (player.IsAlive())
       {
-         if (const auto freePos =
-                currentLevel_->FindNearestFreePosition(playerShape, player.GetID(), 32.0f);
-             freePos.has_value())
+         const auto playerShape = player.GetMovementCollisionShape();
+         if (currentLevel_->IsShapeBlocked(playerShape, player.GetID()))
          {
-            player.Move(*freePos - playerShape.position);
+            if (const auto freePos =
+                   currentLevel_->FindNearestFreePosition(playerShape, player.GetID(), 32.0f);
+                freePos.has_value())
+            {
+               player.Move(*freePos - playerShape.position);
+            }
          }
       }
+   }
+
+   UpdateWindowTitle();
+}
+
+void
+Game::UpdateWindowTitle()
+{
+   if (!currentLevel_ || window_.GetWindowHandle() == nullptr)
+   {
+      return;
+   }
+
+   const auto& player = currentLevel_->GetPlayer();
+   std::string title;
+   if (!player.IsAlive())
+   {
+      title = "Looper | DOWN - Hold Left Ctrl to Rewind or Press Enter to Respawn";
+   }
+   else
+   {
+      const auto* weapon = player.GetCurrentWeapon();
+      const auto aliveEnemies = std::ranges::count_if(
+         currentLevel_->GetEnemies(), [](const Enemy& enemy) { return enemy.IsAlive(); });
+
+      if (weapon != nullptr)
+      {
+         if (weapon->IsReloading())
+         {
+            title = fmt::format("Looper | {} [RELOADING] | HP {}/{} | Enemies {}",
+                                weapon->GetName(), player.GetHP(), player.GetMaxHP(), aliveEnemies);
+         }
+         else
+         {
+            title = fmt::format("Looper | {} [{}/{}] | HP {}/{} | Enemies {}", weapon->GetName(),
+                                weapon->GetAmmoInMag(), player.GetCurrentReserveAmmo(),
+                                player.GetHP(), player.GetMaxHP(), aliveEnemies);
+         }
+      }
+      else
+      {
+         title = fmt::format("Looper | HP {}/{} | Enemies {}", player.GetHP(), player.GetMaxHP(),
+                             aliveEnemies);
+      }
+   }
+
+   if (title != lastWindowTitle_)
+   {
+      lastWindowTitle_ = std::move(title);
+      glfwSetWindowTitle(window_.GetWindowHandle(), lastWindowTitle_.c_str());
    }
 }
 
@@ -332,7 +395,14 @@ Game::LoadLevel(const std::string& pathToLevel)
    camera_.Create(glm::vec3(currentLevel_->GetPlayer().GetCenteredPosition(), 0.0f),
                   window_.GetSize(), renderer::Camera::originalLookAt,
                   renderer::Camera::originalUpVec, 5.0f, GetConfig().gameDisplay.viewHeight);
+   camera_.SetZoomLimits(GAME_MIN_ZOOM_OUT, GAME_MAX_ZOOM_IN);
    camera_.SetLevelSize(currentLevel_->GetSize());
+   rewindResource_.Reset();
+   cameraShake_.Reset();
+   currentShakeOffset_ = {0.0f, 0.0f};
+   rewindEffectIntensity_ = 0.0f;
+   rewindEffectTime_ = 0.0f;
+   hud_.RefreshWeaponIcons();
 
    workQueue_.PushWorkUnit([this] { return windowInFocus_; },
                            [] { renderer::RecreateQuadPipeline(); });
@@ -363,13 +433,13 @@ Game::GetZoomLevel() const
 }
 
 glm::vec2
-Game::GetCursor()
+Game::GetCursor() const
 {
    return window_.GetCursor();
 }
 
 glm::vec2
-Game::GetCursorScreenPosition()
+Game::GetCursorScreenPosition() const
 {
    return window_.GetCursorScreenPosition(camera_.GetProjectionMatrix());
 }
@@ -390,15 +460,68 @@ Game::ProcessInput(time::milliseconds deltaTime)
    HandleReverseLogic();
    UpdateGameState();
 
+   const float dtSeconds = static_cast< float >(deltaTime_.count()) / 1000.0f;
+   if (m_reverse)
+   {
+      cameraShake_.Reset();
+      currentShakeOffset_ = {0.0f, 0.0f};
+      rewindEffectIntensity_ = std::min(1.0f, rewindEffectIntensity_ + (dtSeconds * 10.0f));
+   }
+   else
+   {
+      currentShakeOffset_ = cameraShake_.Update(dtSeconds);
+      rewindEffectIntensity_ = std::max(0.0f, rewindEffectIntensity_ - (dtSeconds * 8.0f));
+   }
+
+   if (rewindEffectIntensity_ > 1e-4f)
+   {
+      rewindEffectTime_ += dtSeconds;
+   }
+
    auto& renderData =
       renderer::Data::renderData_.at(renderer::GetCurrentlyBoundType());
-   renderData.viewMat = camera_.GetViewMatrix();
+   renderData.viewMat =
+      glm::translate(glm::mat4(1.0f), glm::vec3(-currentShakeOffset_, 0.0f))
+      * camera_.GetViewMatrix();
    renderData.projMat = camera_.GetProjectionMatrix();
+   renderData.postFx = {rewindEffectIntensity_, rewindEffectTime_, 1.0f, 0.0f};
+}
+
+void
+Game::TriggerWeaponCameraShake(const WeaponSpec& spec, const glm::vec2& shotDirection)
+{
+   if (m_reverse)
+   {
+      return;
+   }
+   cameraShake_.Trigger(spec.cameraShakeIntensity, spec.cameraShakeDuration, -shotDirection);
 }
 
 void
 Game::KeyCallback(KeyEvent& event)
 {
+   if (event.action_ == GLFW_PRESS || event.action_ == GLFW_REPEAT)
+   {
+      if (currentLevel_ && (event.key_ == GLFW_KEY_EQUAL || event.key_ == GLFW_KEY_KP_ADD))
+      {
+         camera_.Zoom(1.0f);
+         event.handled_ = true;
+         return;
+      }
+      if (currentLevel_ && (event.key_ == GLFW_KEY_MINUS || event.key_ == GLFW_KEY_KP_SUBTRACT))
+      {
+         camera_.Zoom(-1.0f);
+         event.handled_ = true;
+         return;
+      }
+      if (currentLevel_ && (event.key_ == GLFW_KEY_0 || event.key_ == GLFW_KEY_KP_0))
+      {
+         camera_.ResetZoom();
+         event.handled_ = true;
+         return;
+      }
+   }
+
    if (event.action_ == GLFW_PRESS)
    {
       if (event.key_ == GLFW_KEY_ESCAPE)
@@ -408,11 +531,89 @@ Game::KeyCallback(KeyEvent& event)
 
          event.handled_ = true;
       }
+      else if (event.key_ == GLFW_KEY_F3)
+      {
+         hud_.ToggleProfilerWindow();
+         event.handled_ = true;
+      }
       else if (event.key_ == GLFW_KEY_E && !m_reverse && currentLevel_)
       {
          currentLevel_->GetPlayer().TriggerInteract();
          event.handled_ = true;
       }
+      else if (event.key_ == GLFW_KEY_1 && !m_reverse && currentLevel_)
+      {
+         currentLevel_->GetPlayer().ChangeWeapon(0);
+         event.handled_ = true;
+      }
+      else if (event.key_ == GLFW_KEY_2 && !m_reverse && currentLevel_)
+      {
+         currentLevel_->GetPlayer().ChangeWeapon(1);
+         event.handled_ = true;
+      }
+      else if (event.key_ == GLFW_KEY_Q && !m_reverse && currentLevel_)
+      {
+         currentLevel_->GetPlayer().CycleWeapon(1);
+         event.handled_ = true;
+      }
+      else if (event.key_ == GLFW_KEY_R && !m_reverse && currentLevel_)
+      {
+         (void)currentLevel_->GetPlayer().Reload();
+         event.handled_ = true;
+      }
+      else if (event.key_ == GLFW_KEY_ENTER && !m_reverse && currentLevel_)
+      {
+         auto& player = currentLevel_->GetPlayer();
+         if (!player.IsAlive())
+         {
+            player.Respawn();
+            CenterCameraOnPlayer();
+            event.handled_ = true;
+         }
+      }
+   }
+}
+
+void
+Game::MouseButtonCallback(MouseButtonEvent& event)
+{
+   if (event.button_ == GLFW_MOUSE_BUTTON_LEFT)
+   {
+      if (event.action_ == GLFW_PRESS)
+      {
+         leftMouseHeld_ = true;
+         if (hud_.IsProfilerWindowOpen() && hud_.WantsCaptureMouse())
+         {
+            event.handled_ = true;
+            return;
+         }
+         if (!m_reverse && currentLevel_)
+         {
+            (void)currentLevel_->GetPlayer().Shoot();
+            event.handled_ = true;
+         }
+      }
+      else if (event.action_ == GLFW_RELEASE)
+      {
+         leftMouseHeld_ = false;
+      }
+   }
+}
+
+void
+Game::MouseScrollCallback(MouseScrollEvent& event)
+{
+   if (hud_.IsProfilerWindowOpen() && hud_.WantsCaptureMouse())
+   {
+      pendingHudWheelDelta_ += static_cast< float >(event.yOffset_);
+      event.handled_ = true;
+      return;
+   }
+
+   if (currentLevel_ && event.yOffset_ != 0.0)
+   {
+      camera_.Zoom(static_cast< float >(event.yOffset_));
+      event.handled_ = true;
    }
 }
 
@@ -425,29 +626,105 @@ Game::IsReverse() const
 void
 Game::HandleReverseLogic()
 {
+   const auto& sim = GetConfig().simulation;
+   const float dtSeconds = static_cast< float >(deltaTime_.count()) / 1000.0f;
+
    if (m_reverse)
    {
-      if (m_frameCount == 0)
+      if (!rewindResource_.TryStepReverse(dtSeconds))
       {
          m_reverse = false;
       }
       else
       {
-         --m_frameCount;
-         auto const pos = cameraPositions_.GetLastState();
-
+         const auto pos = cameraPositions_.GetLastState();
          camera_.SetCameraAtPosition(pos);
       }
    }
    else
    {
-      if (m_frameCount < (GetConfig().simulation.rewindFrames - 1))
-      {
-         ++m_frameCount;
-      }
-
+      const int32_t maxHistoryFrames = std::max(sim.MaxRewindFrames() - 1, 1);
+      rewindResource_.StepForward(dtSeconds, maxHistoryFrames, sim.targetFps, sim.rewindSeconds,
+                                  sim.rewindRechargeRate);
       cameraPositions_.PushState(camera_.GetPosition());
    }
+}
+
+GameHudSnapshot
+Game::BuildHudSnapshot() const
+{
+   GameHudSnapshot snapshot;
+   const auto& sim = GetConfig().simulation;
+   const float maxRewindSeconds = std::max(sim.rewindSeconds, 0.5f);
+
+   snapshot.rewindSeconds = std::clamp(rewindResource_.chargeSeconds, 0.0f, maxRewindSeconds);
+   snapshot.maxRewindSeconds = maxRewindSeconds;
+   snapshot.rewinding = m_reverse;
+   snapshot.rewindEffectIntensity = rewindEffectIntensity_;
+   snapshot.rewindEffectTime = rewindEffectTime_;
+
+   const auto cursorPos = window_.GetCursor();
+   const auto displaySize = glm::vec2(window_.GetSize());
+   snapshot.cursorPos = cursorPos;
+   snapshot.showCrosshair = windowInFocus_ && IsCursorInsideViewport(cursorPos, displaySize);
+   snapshot.leftMouseDown = leftMouseHeld_;
+   snapshot.mouseWheelDelta = pendingHudWheelDelta_;
+   snapshot.fps = static_cast< uint32_t >(std::max(framesLastSecond_, 0));
+
+   if (!currentLevel_)
+   {
+      return snapshot;
+   }
+
+   const auto& player = currentLevel_->GetPlayer();
+   snapshot.hp = player.GetHP();
+   snapshot.maxHp = player.GetMaxHP();
+   snapshot.alive = player.IsAlive();
+
+   snapshot.activeWeaponSlot = player.GetCurrentWeaponIndex();
+   for (size_t i = 0; i < PLAYER_RANGED_WEAPON_SLOTS; ++i)
+   {
+      const auto slotType = player.GetRangedWeaponSlot(i);
+      const auto& spec = GetWeaponSpec(slotType);
+      snapshot.weaponSlots.at(i) = {
+         .type = slotType,
+         .name = std::string{spec.name},
+         .reserveAmmo =
+            (slotType != WeaponType::NONE) ? player.GetReserveAmmo(spec.ammoType) : 0,
+      };
+   }
+   if (const auto* weapon = player.GetCurrentWeapon(); weapon != nullptr)
+   {
+      snapshot.weaponType = weapon->GetType();
+      snapshot.weaponName = weapon->GetName();
+      snapshot.ammoTypeName = std::string{AmmoTypeToName(weapon->GetAmmoType())};
+      snapshot.fireMode = weapon->GetFireMode();
+      snapshot.ammoInMag = weapon->GetAmmoInMag();
+      snapshot.magazineSize = weapon->GetMagazineSize();
+      snapshot.reserveAmmo = player.GetCurrentReserveAmmo();
+      snapshot.reloading = weapon->IsReloading();
+      snapshot.reloadRemaining = weapon->GetReloadRemaining();
+      snapshot.reloadDuration = weapon->GetReloadTime();
+   }
+   else
+   {
+      snapshot.weaponType = WeaponType::NONE;
+      snapshot.weaponName = "Unarmed";
+      snapshot.ammoTypeName = "None";
+      snapshot.ammoInMag = 0;
+      snapshot.magazineSize = 0;
+      snapshot.reserveAmmo = 0;
+      snapshot.reloading = false;
+      snapshot.reloadRemaining = 0.0f;
+      snapshot.reloadDuration = 0.0f;
+   }
+
+   const auto& enemies = currentLevel_->GetEnemies();
+   snapshot.totalEnemies = static_cast< int32_t >(enemies.size());
+   snapshot.aliveEnemies = static_cast< int32_t >(
+      std::ranges::count_if(enemies, [](const Enemy& enemy) { return enemy.IsAlive(); }));
+
+   return snapshot;
 }
 
 void
@@ -455,6 +732,18 @@ Game::PrepareRender()
 {
    RenderFirstPass();
    RenderSecondPass();
+   {
+      LOOPER_PROFILE_SCOPE_CAT("Game HUD Build", ProfileCategory::UI);
+      hud_.BuildFrame(window_.GetSize(), window_.GetFramebufferScale(), BuildHudSnapshot());
+   }
+   pendingHudWheelDelta_ = 0.0f;
+
+   const bool shouldHideCursor = !(hud_.IsProfilerWindowOpen() && hud_.WantsCaptureMouse());
+   if (shouldHideCursor != cursorHidden_)
+   {
+      window_.SetCursorHidden(shouldHideCursor);
+      cursorHidden_ = shouldHideCursor;
+   }
 }
 
 void
@@ -462,39 +751,43 @@ Game::Render(VkCommandBuffer cmdBuffer)
 {
    auto& renderData =
       renderer::Data::renderData_.at(renderer::GetCurrentlyBoundType());
-   const renderer::GpuProfiler::ScopedPass spritesPass(
-      &renderData.gpuProfiler, cmdBuffer, renderer::Data::currentFrame_, "Scene Sprites");
-
-   vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipeline);
-
-
-   auto offsets = std::to_array< const VkDeviceSize >({0});
-
-   vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipelineLayout, 0,
-                           1, &renderData.descriptorSets.at(renderer::Data::currentFrame_), 0,
-                           nullptr);
-
-   for (int32_t layer = renderer::NUM_LAYERS - 1; layer >= 0; --layer)
    {
-      const auto idx = static_cast< size_t >(layer);
+      const renderer::GpuProfiler::ScopedPass spritesPass(
+         &renderData.gpuProfiler, cmdBuffer, renderer::Data::currentFrame_, "Scene Sprites");
 
-      const auto& numObjects = renderData.numMeshes.at(idx);
-      if (numObjects == 0)
+      vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipeline);
+
+      auto offsets = std::to_array< const VkDeviceSize >({0});
+
+      vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderData.pipelineLayout,
+                              0, 1, &renderData.descriptorSets.at(renderer::Data::currentFrame_), 0,
+                              nullptr);
+
+      for (const uint32_t layer : renderer::LAYER_DRAW_ORDER)
       {
-         continue;
+         const auto idx = static_cast< size_t >(layer);
+
+         const auto& numObjects = renderData.numMeshes.at(idx);
+         if (numObjects == 0)
+         {
+            continue;
+         }
+
+         vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &renderData.vertexBuffer.at(idx).buffer_,
+                                offsets.data());
+
+         vkCmdBindIndexBuffer(cmdBuffer, renderData.indexBuffer.at(idx).buffer_, 0,
+                              VK_INDEX_TYPE_UINT32);
+
+         vkCmdDrawIndexed(cmdBuffer, renderData.numMeshes.at(idx) * renderer::INDICES_PER_SPRITE, 1,
+                          0, 0, 0);
       }
+   }
 
-      vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &renderData.vertexBuffer.at(idx).buffer_,
-                             offsets.data());
-
-      vkCmdBindIndexBuffer(cmdBuffer, renderData.indexBuffer.at(idx).buffer_, 0,
-                           VK_INDEX_TYPE_UINT32);
-
-      // const auto numObjects =
-      // renderer::GetNumMeshes(renderer::ApplicationType::GAME); numObjects_ =
-      // numObjects.second - numObjects.first;
-      vkCmdDrawIndexed(cmdBuffer, renderData.numMeshes.at(idx) * renderer::INDICES_PER_SPRITE, 1, 0,
-                       0, 0);
+   {
+      const renderer::GpuProfiler::ScopedPass hudPass(&renderData.gpuProfiler, cmdBuffer,
+                                                      renderer::Data::currentFrame_, "Game HUD");
+      hud_.Render(cmdBuffer);
    }
 }
 

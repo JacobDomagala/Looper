@@ -28,6 +28,7 @@
 #include <string>
 #include <thread>
 #include <unordered_set>
+#include <utility>
 
 namespace looper {
 
@@ -1330,13 +1331,13 @@ Editor::Render(VkCommandBuffer cmdBuffer)
                                  nullptr);
 
          const auto renderAllLayers = renderLayerToDraw_ == -1;
-         for (int32_t layer = renderer::NUM_LAYERS - 1; layer >= 0; --layer)
+         for (const uint32_t layer : renderer::LAYER_DRAW_ORDER)
          {
             const auto idx = static_cast< size_t >(layer);
             const auto& numObjects = renderData.numMeshes.at(idx);
 
             const auto renderThisLayer =
-               (renderAllLayers or layer == 0) ? true : renderLayerToDraw_ == layer;
+               (renderAllLayers or layer == 0U) ? true : std::cmp_equal(renderLayerToDraw_, layer);
 
             if (numObjects == 0 or !renderThisLayer)
             {
@@ -1817,6 +1818,11 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       if (spriteAnimation.enabled || !spriteAnimation.sheetPath.empty())
       {
          newObject.SetSpriteAnimation(spriteAnimation);
+      }
+      if (Object::GetTypeFromID(objectToCopy) == ObjectType::ENEMY)
+      {
+         dynamic_cast< Enemy& >(newObject)
+            .EquipWeapon(dynamic_cast< const Enemy& >(object).GetWeaponType());
       }
       newObject.Rotate(rotation);
 

@@ -2,10 +2,12 @@
 #include "animatable.hpp"
 #include "core/config.hpp"
 #include "editor.hpp"
+#include "enemy.hpp"
 #include "game_object.hpp"
 #include "helpers.hpp"
 #include "icons.hpp"
 #include "input/input_manager.hpp"
+#include "player.hpp"
 #include "renderer/renderer.hpp"
 #include "renderer/shader.hpp"
 #include "renderer/texture.hpp"
@@ -772,6 +774,14 @@ EditorGUI::CaptureObjectSnapshot(Object::ID id) const
    snap.renderLayer = gameObject.GetSprite().GetRenderInfo().layer;
    snap.hasCollision = gameObject.GetHasCollision();
    snap.editorGroup = gameObject.editorGroup_;
+   if (gameObject.GetType() == ObjectType::ENEMY)
+   {
+      snap.enemyWeapon = dynamic_cast< const Enemy& >(gameObject).GetWeaponType();
+   }
+   else if (gameObject.GetType() == ObjectType::PLAYER)
+   {
+      snap.playerWeapons = dynamic_cast< const Player& >(gameObject).GetWeapons();
+   }
    return snap;
 }
 
@@ -858,6 +868,23 @@ EditorGUI::ApplyObjectSnapshot(const ObjectSnapshot& snapshot)
    if (gameObject.GetHasCollision() != snapshot.hasCollision)
    {
       gameObject.SetHasCollision(snapshot.hasCollision);
+   }
+
+   if (gameObject.GetType() == ObjectType::ENEMY)
+   {
+      auto& enemy = dynamic_cast< Enemy& >(gameObject);
+      if (enemy.GetWeaponType() != snapshot.enemyWeapon)
+      {
+         enemy.EquipWeapon(snapshot.enemyWeapon);
+      }
+   }
+   else if (gameObject.GetType() == ObjectType::PLAYER)
+   {
+      auto& player = dynamic_cast< Player& >(gameObject);
+      if (player.GetWeapons() != snapshot.playerWeapons)
+      {
+         player.ConfigureWeapons(snapshot.playerWeapons);
+      }
    }
 
    if (gameObject.editorGroup_ != snapshot.editorGroup)

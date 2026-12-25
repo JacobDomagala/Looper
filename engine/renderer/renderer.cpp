@@ -847,6 +847,7 @@ UpdateUniformBuffer()
    tmpUBO.viewport = {static_cast< float >(renderData.swapChainExtent.width),
                       static_cast< float >(renderData.swapChainExtent.height), capture.uvOffset.x,
                       capture.uvOffset.y};
+   tmpUBO.postFx = renderData.postFx;
 
    auto& ubo = renderData.uniformBuffers.at(frame);
    if (!ubo.mapped_)
@@ -1031,7 +1032,7 @@ MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
 {
    auto* renderData = &Data::renderData_[boundApplication_];
    // convert from depth value to render layer
-   const auto layer = static_cast< int32_t >(vertices_in.front().position_.z * 20.0f);
+   const auto layer = LayerIndexFromDepth(vertices_in.front().position_.z);
    int32_t idx = 0;
 
    const auto layerIdxKey = static_cast< size_t >(layer);

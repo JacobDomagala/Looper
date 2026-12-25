@@ -513,6 +513,41 @@ Profiler::ResetStats()
    state.historyWriteIdx = 0;
 }
 
+void
+Profiler::ResetSession()
+{
+   auto& state = GetProfilerState();
+
+   std::vector< std::shared_ptr< ThreadBuffer > > buffers;
+   {
+      const std::scoped_lock regLock(state.registryMutex);
+      buffers.reserve(state.threadBuffers.size());
+      std::ranges::transform(state.threadBuffers, std::back_inserter(buffers),
+                             [](const std::shared_ptr< void >& erased) {
+                                return std::static_pointer_cast< ThreadBuffer >(erased);
+                             });
+   }
+
+   for (const auto& buf : buffers)
+   {
+      const std::scoped_lock bufLock(buf->mutex);
+      buf->count = 0;
+      buf->idleFrames = 0;
+   }
+
+   {
+      const std::scoped_lock lock(state.snapshotMutex);
+      state.cpuAggregates.clear();
+      state.gpuAggregates.clear();
+      state.pendingGpuEvents.clear();
+      state.latestSnapshot = {};
+      state.historyCount = 0;
+      state.historyWriteIdx = 0;
+      state.frameCounter = 0;
+      state.frameActive = false;
+   }
+}
+
 bool
 Profiler::ExportChromeTrace(const std::string& filePath)
 {

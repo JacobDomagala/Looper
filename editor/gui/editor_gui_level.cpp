@@ -1,6 +1,7 @@
 #include "animatable.hpp"
 #include "editor.hpp"
 #include "editor_gui.hpp"
+#include "game/weapon.hpp"
 #include "game_object.hpp"
 #include "helpers.hpp"
 #include "icons.hpp"
@@ -141,7 +142,7 @@ EditorGUI::RenderMainPanel()
          [this] {
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.0f, 0.5f, 0.0f, 0.8f});
             ImGui::BeginDisabled(currentLevel_ == nullptr);
-            if (ImGui::Button(ICON_FA_PLAY "Play", ImVec2(-FLT_MIN, -FLT_MIN)))
+            if (ImGui::Button(ICON_FA_PLAY "Play", ImVec2(-FLT_MIN, 0.0f)))
             {
                parent_.AddToWorkQueue([this] { parent_.PlayLevel(); });
             }
@@ -150,7 +151,7 @@ EditorGUI::RenderMainPanel()
          },
 
          [this] {
-            if (ImGui::Button("Save", ImVec2(-FLT_MIN, -FLT_MIN)))
+            if (ImGui::Button("Save", ImVec2(-FLT_MIN, 0.0f)))
             {
                parent_.AddToWorkQueue([this] {
                   auto const levelName =
@@ -168,7 +169,7 @@ EditorGUI::RenderMainPanel()
          },
 
          [this] {
-            if (ImGui::Button("Load", ImVec2(-FLT_MIN, -FLT_MIN)))
+            if (ImGui::Button("Load", ImVec2(-FLT_MIN, 0.0f)))
             {
                parent_.AddToWorkQueue([this] {
                   auto const levelName =
@@ -185,7 +186,7 @@ EditorGUI::RenderMainPanel()
          },
 
          [this] {
-            if (ImGui::Button("Create", ImVec2(-FLT_MIN, -FLT_MIN)) or createPushed_)
+            if (ImGui::Button("Create", ImVec2(-FLT_MIN, 0.0f)) or createPushed_)
             {
                createPushed_ = true;
                RenderCreateNewLevelWindow();
@@ -677,6 +678,9 @@ EditorGUI::RenderLevelMenu() // NOLINT
       ImGui::EndTable();
    }
 
+   BlankLine();
+   RenderWeaponsCatalog();
+
    ImGui::SetNextItemOpen(true);
    if (ImGui::CollapsingHeader("Debug") && ImGui::BeginTable("DebugTable", 2))
 
@@ -698,8 +702,8 @@ EditorGUI::RenderLevelMenu() // NOLINT
                 fmt::format("{:.2f}ms", parent_.GetRenderTime().GetMilliseconds().count()));
       CreateRow("UI Render", fmt::format("{:.2f}ms", uiRenderTime.GetMilliseconds().count()));
       CreateActionRowLabel("Profiler", [this] {
-         if (ImGui::Button(profilerWindowOpen_ ? "Hide (F3)##ToggleProf"
-                                               : "Open (F3)##ToggleProf"))
+         if (ImGui::Button(IsProfilerWindowOpen() ? "Hide (F3)##ToggleProf"
+                                                  : "Open (F3)##ToggleProf"))
          {
             ToggleProfilerWindow();
          }
@@ -734,6 +738,68 @@ EditorGUI::RenderLevelMenu() // NOLINT
 
 
    ImGui::End();
+}
+
+void
+EditorGUI::RenderWeaponsCatalog()
+{
+   if (!ImGui::CollapsingHeader("Weapons"))
+   {
+      return;
+   }
+
+   const auto availableWeapons = GetAllAvailableWeapons();
+   if (availableWeapons.empty())
+   {
+      ImGui::TextDisabled("No weapons registered.");
+      return;
+   }
+
+   const bool selectionValid =
+      std::ranges::any_of(availableWeapons, [this](WeaponType type) {
+         return type == selectedWeaponCatalog_;
+      });
+   if (!selectionValid)
+   {
+      selectedWeaponCatalog_ = availableWeapons.front();
+   }
+
+   ImGui::BeginChild("WeaponsCatalogList", {0.0f, 90.0f * uiScale_}, true);
+   for (const auto weaponType : availableWeapons)
+   {
+      const auto name = WeaponTypeToName(weaponType);
+      if (ImGui::Selectable(name.c_str(), selectedWeaponCatalog_ == weaponType))
+      {
+         selectedWeaponCatalog_ = weaponType;
+      }
+   }
+   ImGui::EndChild();
+
+   const auto& spec = GetWeaponSpec(selectedWeaponCatalog_);
+   if (ImGui::BeginTable("WeaponSpecsTable", 2, ImGuiTableFlags_RowBg))
+   {
+      const auto totalWidth = ImGui::GetContentRegionAvail().x;
+      ImGui::TableSetupColumn("Stat", ImGuiTableColumnFlags_WidthStretch, 0.50f * totalWidth);
+      ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.50f * totalWidth);
+
+      const float roundsPerSecond =
+         spec.fireInterval > 1e-4f ? (1.0f / spec.fireInterval) : 0.0f;
+
+      CreateRow("Name", spec.name);
+      CreateRow("Ammo Type", AmmoTypeToName(spec.ammoType));
+      CreateRow("Fire Mode", (spec.fireMode == FireMode::AUTOMATIC) ? "Automatic" : "Semi-Auto");
+      CreateRow("Damage", fmt::format("{}", spec.damage));
+      CreateRow("Range", fmt::format("{:.0f}", spec.range));
+      CreateRow("Rounds / Mag", fmt::format("{}", spec.magazineSize));
+      CreateRow("Fire Rate", fmt::format("{:.1f} /s ({:.2f}s)", roundsPerSecond, spec.fireInterval));
+      CreateRow("Reload Time", fmt::format("{:.2f}s", spec.reloadTime));
+      CreateRow("Projectile Speed", fmt::format("{:.0f}", spec.projectileSpeed));
+      CreateRow("Reserve (Start/Max)",
+                fmt::format("{} / {}", spec.startingReserveAmmo, spec.maxReserveAmmo));
+      CreateRow("Loot Ammo", fmt::format("+{}", spec.lootAmmoAward));
+
+      ImGui::EndTable();
+   }
 }
 
 } // namespace looper
