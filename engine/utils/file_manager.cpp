@@ -218,6 +218,93 @@ FileManager::FileDialog(const std::filesystem::path& defaultPath,
                        NULL, NULL);
 
    return result;
+#elif defined(__APPLE__)
+   auto const shellSingleQuote = [](const std::string& value) {
+      std::string quoted = "'";
+      for (const char ch : value)
+      {
+         if (ch == '\'')
+         {
+            quoted.append("'\\''");
+         }
+         else
+         {
+            quoted.push_back(ch);
+         }
+      }
+      quoted.push_back('\'');
+      return quoted;
+   };
+
+   auto const appleScriptQuote = [](const std::string& value) {
+      std::string quoted = "\"";
+      for (const char ch : value)
+      {
+         if (ch == '\\' || ch == '"')
+         {
+            quoted.push_back('\\');
+         }
+         quoted.push_back(ch);
+      }
+      quoted.push_back('"');
+      return quoted;
+   };
+
+   std::filesystem::path initialDir = defaultPath;
+   std::string defaultName;
+   if (!std::filesystem::is_directory(defaultPath))
+   {
+      initialDir = defaultPath.parent_path();
+      defaultName = defaultPath.filename().string();
+   }
+
+   std::string script = save ? "POSIX path of (choose file name" : "POSIX path of (choose file";
+
+   if (!save && !fileTypes.empty())
+   {
+      script.append(" of type {");
+      for (size_t i = 0; i < fileTypes.size(); ++i)
+      {
+         if (i > 0U)
+         {
+            script.append(", ");
+         }
+         script.append(appleScriptQuote(fileTypes.at(i).second));
+      }
+      script.push_back('}');
+   }
+
+   if (!initialDir.empty() && std::filesystem::exists(initialDir))
+   {
+      script.append(fmt::format(" default location POSIX file {}", appleScriptQuote(initialDir.string())));
+   }
+
+   if (save && !defaultName.empty())
+   {
+      script.append(fmt::format(" default name {}", appleScriptQuote(defaultName)));
+   }
+
+   script.push_back(')');
+
+   const auto cmd = fmt::format("osascript -e {} 2>/dev/null", shellSingleQuote(script));
+
+   // NOLINTNEXTLINE
+   auto* output = popen(cmd.c_str(), "r");
+   assert(output); // NOLINT
+
+   std::string buffer(FILE_DIALOG_MAX_BUFFER, 0);
+   if (fgets(buffer.data(), FILE_DIALOG_MAX_BUFFER, output))
+   {
+      buffer.resize(strcspn(buffer.c_str(), "\n"));
+   }
+   else
+   {
+      buffer = "";
+   }
+
+   pclose(output);
+
+   return buffer;
 #else
 
 
