@@ -122,6 +122,7 @@ inline constexpr uint32_t MAX_NUM_LINES = 100000;
 static constexpr bool ENABLE_VALIDATION = true;
 static constexpr std::array< const char*, 1 > VALIDATION_LAYERS = {"VK_LAYER_KHRONOS_validation"};
 static constexpr std::array< const char*, 1 > DEVICE_EXTENSIONS = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+inline constexpr const char* PORTABILITY_SUBSET_EXTENSION = "VK_KHR_portability_subset";
 
 struct Vertex;
 

@@ -178,6 +178,14 @@ CreateInstance()
    const auto extensions = GetRequiredExtensions(enableValidation);
    createInfo.enabledExtensionCount = static_cast< uint32_t >(extensions.size());
    createInfo.ppEnabledExtensionNames = extensions.data();
+#ifdef VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME
+   if (std::ranges::any_of(extensions, [](const char* extension) {
+          return std::string_view(extension) == VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
+       }))
+   {
+      createInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+   }
+#endif
 
    if (enableValidation)
    {
@@ -280,8 +288,9 @@ CreateDevice()
 
    createInfo.pEnabledFeatures = &deviceFeatures;
 
-   createInfo.enabledExtensionCount = static_cast< uint32_t >(DEVICE_EXTENSIONS.size());
-   createInfo.ppEnabledExtensionNames = DEVICE_EXTENSIONS.data();
+   const auto deviceExtensions = GetRequiredDeviceExtensions(Data::vk_physicalDevice);
+   createInfo.enabledExtensionCount = static_cast< uint32_t >(deviceExtensions.size());
+   createInfo.ppEnabledExtensionNames = deviceExtensions.data();
 
    vk_check_error(vkCreateDevice(Data::vk_physicalDevice, &createInfo, nullptr, &Data::vk_device),
                   "failed to create logical device!");

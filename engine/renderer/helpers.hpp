@@ -113,6 +113,13 @@ GetRequiredExtensions(bool enableValidation)
       extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
    }
 
+#ifdef VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME
+   if (GetSupportedExtensions().contains(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME))
+   {
+      extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+   }
+#endif
+
    return extensions;
 }
 
@@ -264,6 +271,32 @@ CheckDeviceExtensionSupport(VkPhysicalDevice device)
    }
 
    return requiredExtensions.empty();
+}
+
+inline bool
+HasDeviceExtension(VkPhysicalDevice device, std::string_view extensionName)
+{
+   uint32_t extensionCount = {};
+   vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr);
+
+   std::vector< VkExtensionProperties > availableExtensions(extensionCount);
+   vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount,
+                                        availableExtensions.data());
+
+   return std::ranges::any_of(availableExtensions, [extensionName](const auto& extension) {
+      return std::string_view(std::data(extension.extensionName)) == extensionName;
+   });
+}
+
+inline std::vector< const char* >
+GetRequiredDeviceExtensions(VkPhysicalDevice device)
+{
+   std::vector< const char* > extensions(DEVICE_EXTENSIONS.begin(), DEVICE_EXTENSIONS.end());
+   if (HasDeviceExtension(device, PORTABILITY_SUBSET_EXTENSION))
+   {
+      extensions.push_back(PORTABILITY_SUBSET_EXTENSION);
+   }
+   return extensions;
 }
 
 inline bool
