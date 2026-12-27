@@ -1,8 +1,9 @@
 [![Windows](https://github.com/JacobDomagala/Looper/actions/workflows/windows.yml/badge.svg)](https://github.com/JacobDomagala/Looper/actions/workflows/windows.yml?query=branch%3Amaster)
 [![Ubuntu](https://github.com/JacobDomagala/Looper/actions/workflows/ubuntu.yml/badge.svg)](https://github.com/JacobDomagala/Looper/actions/workflows/ubuntu.yml?query=branch%3Amaster)
+[![macOS](https://github.com/JacobDomagala/Looper/actions/workflows/macos.yml/badge.svg)](https://github.com/JacobDomagala/Looper/actions/workflows/macos.yml?query=branch%3Amaster)
 
 # Looper
-Looper is a top-down 2D game engine and integrated level editor written in modern C++20, using Vulkan for rendering and Dear ImGui / GLFW for UI and input. Compatible with Ubuntu and Windows.
+Looper is a top-down 2D game engine and integrated level editor written in modern C++20, using Vulkan for rendering and Dear ImGui / GLFW for UI and input. Compatible with Ubuntu, Windows, and macOS.
 
 ![2D Radiance Cascades lighting in the editor](https://raw.githubusercontent.com/wiki/JacobDomagala/Looper/lighting.webp)
 ****
@@ -78,7 +79,7 @@ Display, lighting, and simulation settings live in `assets/config.json` (overrid
 ## Usage
 Run the editor or standalone game from the repository root:
 
-- **Linux:** `./build/Editor` or `./build/Looper` (add `--config path/to/config.json` to override settings)
+- **Linux / macOS:** `./build/Editor` or `./build/Looper` (add `--config path/to/config.json` to override settings)
 - **Windows:** `build\Editor.exe` or `build\Looper.exe`
 
 On Linux, when CMake finds the Vulkan SDK validation layer, it generates launchers at `build/Editor` and `build/Looper` that respect existing `VK_LAYER_PATH` and `VK_ADD_LAYER_PATH` settings. If the Khronos validation layer is missing, they log a warning and continue without validation. For native debugging, source the SDK environment and open `build/Editor.bin` or `build/Looper.bin`.
