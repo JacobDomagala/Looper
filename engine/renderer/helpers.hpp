@@ -333,7 +333,7 @@ IsDeviceSuitable(VkPhysicalDevice device, VkSurfaceKHR surface)
    vkGetPhysicalDeviceFeatures2(device, &supportedFeatures);
 
    return queueFamilies.IsComplete() && extensionsSupported && swapChainAdequate
-          && supportedFeatures.features.samplerAnisotropy && supportedFeatures.features.wideLines
+          && supportedFeatures.features.samplerAnisotropy
           && supportedFeatures.features.independentBlend
           && features12.descriptorBindingPartiallyBound
           && features12.descriptorBindingSampledImageUpdateAfterBind

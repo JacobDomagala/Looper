@@ -101,7 +101,7 @@ CreatePipeline(std::string_view vertexShader, std::string_view fragmentShader, P
 
    if (type == PrimitiveType::LINE)
    {
-      builder.SetLineWidth(2.0f);
+      builder.SetLineWidth(Data::wideLinesSupported_ ? 2.0f : 1.0f);
    }
 
    pipeline = builder.Build(Data::vk_device, renderData.pipelineCache);
@@ -274,9 +274,13 @@ CreateDevice()
    deviceFeatures_11.pNext = &deviceFeatures_12;
    deviceFeatures_11.shaderDrawParameters = VK_TRUE;
 
+   VkPhysicalDeviceFeatures supportedDeviceFeatures = {};
+   vkGetPhysicalDeviceFeatures(Data::vk_physicalDevice, &supportedDeviceFeatures);
+   Data::wideLinesSupported_ = supportedDeviceFeatures.wideLines == VK_TRUE;
+
    VkPhysicalDeviceFeatures deviceFeatures = {};
    deviceFeatures.samplerAnisotropy = VK_TRUE;
-   deviceFeatures.wideLines = VK_TRUE;
+   deviceFeatures.wideLines = Data::wideLinesSupported_ ? VK_TRUE : VK_FALSE;
    deviceFeatures.independentBlend = VK_TRUE;
 
    VkDeviceCreateInfo createInfo = {};

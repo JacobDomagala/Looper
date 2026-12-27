@@ -236,6 +236,7 @@ struct Data
    inline static VkPhysicalDevice vk_physicalDevice = VK_NULL_HANDLE;
    inline static VkQueue vk_graphicsQueue = VK_NULL_HANDLE;
    inline static VkSampleCountFlagBits msaaSamples = VK_SAMPLE_COUNT_1_BIT;
+   inline static bool wideLinesSupported_ = false;
    inline static uint32_t vulkanApiVersion_ = VK_API_VERSION_1_3;
 
    inline static VkCommandPool commandPool = VK_NULL_HANDLE;
