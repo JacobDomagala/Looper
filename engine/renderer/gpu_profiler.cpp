@@ -126,6 +126,10 @@ GpuProfiler::ResolveFrame(uint32_t frameIndex)
 
       const uint64_t startTicks = rawTimestamps.at(pass.startQuery);
       const uint64_t endTicks = rawTimestamps.at(pass.endQuery);
+      if (startTicks == 0U || endTicks == 0U)
+      {
+         continue;
+      }
       const uint64_t deltaTicks = endTicks >= startTicks ? (endTicks - startTicks) : 0U;
 
       resolved.push_back({
