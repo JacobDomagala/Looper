@@ -1485,14 +1485,23 @@ try
       info.pfnUserCallback = ValidationCallback;
       messenger = CreateDebugUtilsMessenger(Data::vk_instance, info);
    }
-   vkEnumeratePhysicalDevices(Data::vk_instance, &count, nullptr);
-   if (count == 0)
+   count = 0;
+   if (vkEnumeratePhysicalDevices(Data::vk_instance, &count, nullptr) != VK_SUCCESS || count == 0)
    {
+      DestroyDebugUtilsMessenger(Data::vk_instance, messenger);
+      vkDestroyInstance(Data::vk_instance, nullptr);
       std::cout << "SKIP: No Vulkan device\n";
       return 77;
    }
    std::vector< VkPhysicalDevice > devices(count);
-   vkEnumeratePhysicalDevices(Data::vk_instance, &count, devices.data());
+   if (vkEnumeratePhysicalDevices(Data::vk_instance, &count, devices.data()) != VK_SUCCESS
+       || devices.empty() || devices.front() == VK_NULL_HANDLE)
+   {
+      DestroyDebugUtilsMessenger(Data::vk_instance, messenger);
+      vkDestroyInstance(Data::vk_instance, nullptr);
+      std::cout << "SKIP: No Vulkan device\n";
+      return 77;
+   }
    Data::vk_physicalDevice = devices.front();
    vkGetPhysicalDeviceQueueFamilyProperties(Data::vk_physicalDevice, &count, nullptr);
    std::vector< VkQueueFamilyProperties > queues(count);
