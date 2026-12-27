@@ -37,7 +37,6 @@ bool initialized_ = false;
 bool updateVertexBuffer_ = false;
 std::bitset< NUM_LAYERS > renderLayersChanged_ = {};
 
-VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo_ = {};
 VkDebugUtilsMessengerEXT debugMessenger_ = VK_NULL_HANDLE;
 
 VkQueue presentQueue_ = {};
@@ -157,10 +156,15 @@ CreateIndexBuffer(const size_t numObjects)
 void
 CreateInstance()
 {
-   const bool enableValidation = ENABLE_VALIDATION && CheckValidationLayerSupport();
-   if (ENABLE_VALIDATION && !enableValidation)
+   bool enableValidation = false;
+   [[maybe_unused]] VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo = {};
+   if constexpr (ENABLE_VALIDATION)
    {
-      Logger::Warn("VK_LAYER_KHRONOS_validation unavailable. Continuing without Vulkan validation.");
+      enableValidation = CheckValidationLayerSupport();
+      if (!enableValidation)
+      {
+         Logger::Warn("VK_LAYER_KHRONOS_validation unavailable. Continuing without Vulkan validation.");
+      }
    }
 
    const uint32_t instanceApiVersion = QueryInstanceApiVersion();
@@ -187,22 +191,28 @@ CreateInstance()
    }
 #endif
 
-   if (enableValidation)
+   if constexpr (ENABLE_VALIDATION)
    {
-      createInfo.enabledLayerCount = static_cast< uint32_t >(VALIDATION_LAYERS.size());
-      createInfo.ppEnabledLayerNames = VALIDATION_LAYERS.data();
+      if (enableValidation)
+      {
+         createInfo.enabledLayerCount = static_cast< uint32_t >(VALIDATION_LAYERS.size());
+         createInfo.ppEnabledLayerNames = VALIDATION_LAYERS.data();
 
-      PopulateDebugMessengerCreateInfo(debugCreateInfo_);
-      createInfo.pNext = static_cast< void* >(&debugCreateInfo_);
+         PopulateDebugMessengerCreateInfo(debugCreateInfo);
+         createInfo.pNext = static_cast< void* >(&debugCreateInfo);
+      }
    }
 
    vk_check_error(vkCreateInstance(&createInfo, nullptr, &Data::vk_instance),
                   "instance not created properly!");
 
    Data::vulkanApiVersion_ = instanceApiVersion;
-   if (enableValidation)
+   if constexpr (ENABLE_VALIDATION)
    {
-      debugMessenger_ = CreateDebugUtilsMessenger(Data::vk_instance, debugCreateInfo_);
+      if (enableValidation)
+      {
+         debugMessenger_ = CreateDebugUtilsMessenger(Data::vk_instance, debugCreateInfo);
+      }
    }
 }
 
