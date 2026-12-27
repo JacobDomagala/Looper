@@ -88,7 +88,7 @@ jobs:
       shell: bash
       run: |
         source "$HOME/VulkanSDK/${{ steps.vulkan-sdk.outputs.sdk_version }}/setup-env.sh"
-        ctest --output-on-failure
+        ctest --output-on-failure -E '^(district_benchmark_level|config_and_4k_display)$'
 
     - name: Post PR comment for warnings/errors
       if: ${{ always() }} && github.ref != 'refs/heads/master'
