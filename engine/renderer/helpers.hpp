@@ -419,13 +419,18 @@ ChooseSwapSurfaceFormat(const std::vector< VkSurfaceFormatKHR >& availableFormat
 inline VkPresentModeKHR
 ChooseSwapPresentMode(const std::vector< VkPresentModeKHR >& availablePresentModes)
 {
-   const auto mode =
-      std::ranges::find_if(availablePresentModes, [](const auto& availablePresentMode) {
-         return availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR;
-      });
+   if (const auto mode = std::ranges::find(availablePresentModes, VK_PRESENT_MODE_MAILBOX_KHR);
+       mode != availablePresentModes.end())
+   {
+      return *mode;
+   }
+   if (const auto mode = std::ranges::find(availablePresentModes, VK_PRESENT_MODE_IMMEDIATE_KHR);
+       mode != availablePresentModes.end())
+   {
+      return *mode;
+   }
 
-
-   return mode != availablePresentModes.end() ? *mode : VK_PRESENT_MODE_FIFO_KHR;
+   return VK_PRESENT_MODE_FIFO_KHR;
 }
 
 inline VkExtent2D
