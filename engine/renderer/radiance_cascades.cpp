@@ -193,7 +193,8 @@ RadianceCascades::CreateScenePipeline(const RenderData& renderData)
 
 VkPipeline
 RadianceCascades::CreateComputePipeline(const char* shader, VkPipelineLayout layout,
-                                        VkPipelineCache pipelineCache) const
+                                        VkPipelineCache pipelineCache,
+                                        const VkSpecializationInfo* specializationInfo) const
 {
    auto* const module = VulkanShader::CreateShaderModule(Data::vk_device, shader);
    const VkComputePipelineCreateInfo info = {
@@ -208,7 +209,7 @@ RadianceCascades::CreateComputePipeline(const char* shader, VkPipelineLayout lay
             .stage = VK_SHADER_STAGE_COMPUTE_BIT,
             .module = module,
             .pName = "main",
-            .pSpecializationInfo = {},
+            .pSpecializationInfo = specializationInfo,
          },
       .layout = layout,
       .basePipelineHandle = {},
@@ -387,8 +388,22 @@ RadianceCascades::Create(const RenderData& renderData)
       CreateComputePipeline("radiance_distance.comp.spv", computeLayout_, renderData.pipelineCache);
    sdfPipeline_ =
       CreateComputePipeline("radiance_sdf.comp.spv", computeLayout_, renderData.pipelineCache);
-   cascadePipeline_ =
-      CreateComputePipeline("radiance_cascade.comp.spv", computeLayout_, renderData.pipelineCache);
+   for (int32_t mode = 0; mode < static_cast< int32_t >(cascadePipelines_.size()); ++mode)
+   {
+      const VkSpecializationMapEntry entry = {
+         .constantID = 0,
+         .offset = 0,
+         .size = sizeof(mode),
+      };
+      const VkSpecializationInfo specInfo = {
+         .mapEntryCount = 1,
+         .pMapEntries = &entry,
+         .dataSize = sizeof(mode),
+         .pData = &mode,
+      };
+      cascadePipelines_.at(static_cast< size_t >(mode)) = CreateComputePipeline(
+         "radiance_cascade.comp.spv", computeLayout_, renderData.pipelineCache, &specInfo);
+   }
    resolvePipeline_ =
       CreateComputePipeline("radiance_resolve.comp.spv", computeLayout_, renderData.pipelineCache);
 
@@ -859,7 +874,6 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
          "RC: Cascade 0", "RC: Cascade 1", "RC: Cascade 2",
          "RC: Cascade 3", "RC: Cascade 4", "RC: Cascade 5",
       };
-      vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, cascadePipeline_);
       VkImage prevImage = frame.sdf.image;
       for (uint32_t cascade = layout_.count; cascade-- > 0;)
       {
@@ -868,6 +882,20 @@ RadianceCascades::Record(VkCommandBuffer commandBuffer, const RenderData& render
          const GpuProfiler::ScopedPass levelPass(
             gpuProfiler, commandBuffer, frameIndex,
             cascadePassNames.at(std::min< size_t >(cascade, cascadePassNames.size() - 1U)));
+         size_t mode = 3U;
+         if ((cascade + 1U) >= layout_.count)
+         {
+            mode = 0U;
+         }
+         else if (cascade == 0U)
+         {
+            mode = 1U;
+         }
+         else if (cascade <= 2U)
+         {
+            mode = 2U;
+         }
+         vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, cascadePipelines_.at(mode));
          push.cascade = static_cast< int32_t >(cascade);
          const auto spacing = 2u << cascade;
          const auto width = (((layout_.width + spacing - 1u) / spacing) + 2u) * spacing;
@@ -1181,8 +1209,12 @@ RadianceCascades::Destroy()
       }
       frame.directLightBuffer.Destroy();
    }
-   for (auto* const pipeline : {scenePipeline_, distancePipeline_, sdfPipeline_, cascadePipeline_,
-                                resolvePipeline_, directPipeline_})
+   for (auto* const pipeline :
+        {scenePipeline_, distancePipeline_, sdfPipeline_, resolvePipeline_, directPipeline_})
+   {
+      vkDestroyPipeline(Data::vk_device, pipeline, nullptr);
+   }
+   for (auto* const pipeline : cascadePipelines_)
    {
       vkDestroyPipeline(Data::vk_device, pipeline, nullptr);
    }
