@@ -28,4 +28,4 @@ conan install .. --output-folder=build --build=missing \
 
 cmake -S .. -B . -DCMAKE_TOOLCHAIN_FILE=build/conan_toolchain.cmake \
     -DCMAKE_BUILD_TYPE="$build_type"
-cmake --build . --config "$build_type"
+cmake --build . --config "$build_type" --parallel
