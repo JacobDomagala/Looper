@@ -18,10 +18,14 @@ mkdir -p build
 cd build
 
 build_type=${BUILD_TYPE:-Release}
+cppstd="gnu20"
+if [[ $(uname -s) == "Darwin" ]]; then
+    cppstd="20"
+fi
 conan profile detect --exist-ok
 conan install .. --output-folder=build --build=missing \
-    --settings=build_type="$build_type" --settings=compiler.cppstd=gnu20
+    --settings=build_type="$build_type" --settings=compiler.cppstd="$cppstd"
 
 cmake -S .. -B . -DCMAKE_TOOLCHAIN_FILE=build/conan_toolchain.cmake \
     -DCMAKE_BUILD_TYPE="$build_type"
-cmake --build . --config "$build_type"
+cmake --build . --config "$build_type" --parallel

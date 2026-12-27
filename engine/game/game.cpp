@@ -29,7 +29,6 @@ Game::MainLoop()
    if (currentLevel_)
    {
       const auto& simulation = GetConfig().simulation;
-      const float targetTimeS = simulation.TargetTimeS();
       const float targetTimeMs = simulation.TargetTimeMs();
       const float targetTimeMicro = simulation.TargetTimeMicro();
 
@@ -39,12 +38,14 @@ Game::MainLoop()
       while (IsRunning())
       {
          timer_.ToggleTimer();
-         singleFrameTimer += timer_.GetMicroDeltaTime();
+         const auto elapsedMicro = timer_.GetMicroDeltaTime();
+         singleFrameTimer += elapsedMicro;
+         frameTimer_ += static_cast< float >(elapsedMicro.count()) * 1e-6f;
 
-         const float maxAccumulatedMicro = targetTimeMicro * 4.0f;
+         const float maxAccumulatedMicro = std::max(targetTimeMicro * 4.0f, 100000.0f);
          if (singleFrameTimer.count() > maxAccumulatedMicro)
          {
-            singleFrameTimer = time::microseconds(targetTimeMicro);
+            singleFrameTimer = time::microseconds(maxAccumulatedMicro);
          }
 
          if (singleFrameTimer.count() < targetTimeMicro)
@@ -62,15 +63,16 @@ Game::MainLoop()
             continue;
          }
 
+         Profiler::BeginFrame();
+         {
+            LOOPER_PROFILE_SCOPE_CAT("Input Poll", ProfileCategory::General);
+            InputManager::PollEvents();
+         }
+
+         const auto dt = time::milliseconds(
+            targetTimeMs * static_cast< float >(time::Timer::AreTimersRunning()));
          while (IsRunning() and (singleFrameTimer.count() >= targetTimeMicro))
          {
-            Profiler::BeginFrame();
-            const auto dt = time::milliseconds(
-               targetTimeMs * static_cast< float >(time::Timer::AreTimersRunning()));
-            {
-               LOOPER_PROFILE_SCOPE_CAT("Input Poll", ProfileCategory::General);
-               InputManager::PollEvents();
-            }
             {
                LOOPER_PROFILE_SCOPE_CAT("Game Update", ProfileCategory::Simulation);
                ProcessInput(dt);
@@ -80,27 +82,25 @@ Game::MainLoop()
                LOOPER_PROFILE_SCOPE_CAT("Work Queue", ProfileCategory::General);
                workQueue_.RunWorkUnits();
             }
-            if (windowInFocus_)
-            {
-               renderer::Render(this);
-            }
 
-            if (frameTimer_ > 1.0f)
-            {
-               framesLastSecond_ = frames_;
-               frameTimer_ = 0.0f;
-               frames_ = 0;
-            }
-
-            // Increment frame count and frame timer
-            ++frames_;
-            frameTimer_ += targetTimeS;
-
-            // Decrement frame timer for next frame
+            // Decrement frame timer for next simulation step
             singleFrameTimer -= time::microseconds(targetTimeMicro);
-
-            Profiler::EndFrame();
          }
+
+         if (IsRunning() && windowInFocus_)
+         {
+            renderer::Render(this);
+         }
+
+         ++frames_;
+         if (frameTimer_ >= 1.0f)
+         {
+            framesLastSecond_ = frames_;
+            frameTimer_ = 0.0f;
+            frames_ = 0;
+         }
+
+         Profiler::EndFrame();
       }
    }
    Profiler::ResetSession();

@@ -37,7 +37,6 @@ bool initialized_ = false;
 bool updateVertexBuffer_ = false;
 std::bitset< NUM_LAYERS > renderLayersChanged_ = {};
 
-VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo_ = {};
 VkDebugUtilsMessengerEXT debugMessenger_ = VK_NULL_HANDLE;
 
 VkQueue presentQueue_ = {};
@@ -101,7 +100,7 @@ CreatePipeline(std::string_view vertexShader, std::string_view fragmentShader, P
 
    if (type == PrimitiveType::LINE)
    {
-      builder.SetLineWidth(2.0f);
+      builder.SetLineWidth(Data::wideLinesSupported_ ? 2.0f : 1.0f);
    }
 
    pipeline = builder.Build(Data::vk_device, renderData.pipelineCache);
@@ -157,10 +156,15 @@ CreateIndexBuffer(const size_t numObjects)
 void
 CreateInstance()
 {
-   const bool enableValidation = ENABLE_VALIDATION && CheckValidationLayerSupport();
-   if (ENABLE_VALIDATION && !enableValidation)
+   bool enableValidation = false;
+   [[maybe_unused]] VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo = {};
+   if constexpr (ENABLE_VALIDATION)
    {
-      Logger::Warn("VK_LAYER_KHRONOS_validation unavailable. Continuing without Vulkan validation.");
+      enableValidation = CheckValidationLayerSupport();
+      if (!enableValidation)
+      {
+         Logger::Warn("VK_LAYER_KHRONOS_validation unavailable. Continuing without Vulkan validation.");
+      }
    }
 
    const uint32_t instanceApiVersion = QueryInstanceApiVersion();
@@ -178,23 +182,37 @@ CreateInstance()
    const auto extensions = GetRequiredExtensions(enableValidation);
    createInfo.enabledExtensionCount = static_cast< uint32_t >(extensions.size());
    createInfo.ppEnabledExtensionNames = extensions.data();
-
-   if (enableValidation)
+#ifdef VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME
+   if (std::ranges::any_of(extensions, [](const char* extension) {
+          return std::string_view(extension) == VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
+       }))
    {
-      createInfo.enabledLayerCount = static_cast< uint32_t >(VALIDATION_LAYERS.size());
-      createInfo.ppEnabledLayerNames = VALIDATION_LAYERS.data();
+      createInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+   }
+#endif
 
-      PopulateDebugMessengerCreateInfo(debugCreateInfo_);
-      createInfo.pNext = static_cast< void* >(&debugCreateInfo_);
+   if constexpr (ENABLE_VALIDATION)
+   {
+      if (enableValidation)
+      {
+         createInfo.enabledLayerCount = static_cast< uint32_t >(VALIDATION_LAYERS.size());
+         createInfo.ppEnabledLayerNames = VALIDATION_LAYERS.data();
+
+         PopulateDebugMessengerCreateInfo(debugCreateInfo);
+         createInfo.pNext = static_cast< void* >(&debugCreateInfo);
+      }
    }
 
    vk_check_error(vkCreateInstance(&createInfo, nullptr, &Data::vk_instance),
                   "instance not created properly!");
 
    Data::vulkanApiVersion_ = instanceApiVersion;
-   if (enableValidation)
+   if constexpr (ENABLE_VALIDATION)
    {
-      debugMessenger_ = CreateDebugUtilsMessenger(Data::vk_instance, debugCreateInfo_);
+      if (enableValidation)
+      {
+         debugMessenger_ = CreateDebugUtilsMessenger(Data::vk_instance, debugCreateInfo);
+      }
    }
 }
 
@@ -266,9 +284,13 @@ CreateDevice()
    deviceFeatures_11.pNext = &deviceFeatures_12;
    deviceFeatures_11.shaderDrawParameters = VK_TRUE;
 
+   VkPhysicalDeviceFeatures supportedDeviceFeatures = {};
+   vkGetPhysicalDeviceFeatures(Data::vk_physicalDevice, &supportedDeviceFeatures);
+   Data::wideLinesSupported_ = supportedDeviceFeatures.wideLines == VK_TRUE;
+
    VkPhysicalDeviceFeatures deviceFeatures = {};
    deviceFeatures.samplerAnisotropy = VK_TRUE;
-   deviceFeatures.wideLines = VK_TRUE;
+   deviceFeatures.wideLines = Data::wideLinesSupported_ ? VK_TRUE : VK_FALSE;
    deviceFeatures.independentBlend = VK_TRUE;
 
    VkDeviceCreateInfo createInfo = {};
@@ -280,8 +302,9 @@ CreateDevice()
 
    createInfo.pEnabledFeatures = &deviceFeatures;
 
-   createInfo.enabledExtensionCount = static_cast< uint32_t >(DEVICE_EXTENSIONS.size());
-   createInfo.ppEnabledExtensionNames = DEVICE_EXTENSIONS.data();
+   const auto deviceExtensions = GetRequiredDeviceExtensions(Data::vk_physicalDevice);
+   createInfo.enabledExtensionCount = static_cast< uint32_t >(deviceExtensions.size());
+   createInfo.ppEnabledExtensionNames = deviceExtensions.data();
 
    vk_check_error(vkCreateDevice(Data::vk_physicalDevice, &createInfo, nullptr, &Data::vk_device),
                   "failed to create logical device!");

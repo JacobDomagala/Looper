@@ -1,0 +1,99 @@
+name: macOS
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Cache Relay archives
+      uses: actions/cache@v4
+      with:
+        path: .cache/looper-assets/*.zip
+        key: relay-${{ runner.os }}-${{ hashFiles('assets/manifest.json') }}
+
+    - name: Resolve Vulkan SDK version
+      id: vulkan-sdk
+      run: |
+        echo "sdk_version=$(curl -fsSL https://vulkan.lunarg.com/sdk/latest/mac.txt)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Vulkan SDK
+      id: cache-vulkan-sdk
+      uses: actions/cache@v4
+      with:
+        path: ~/VulkanSDK/${{ steps.vulkan-sdk.outputs.sdk_version }}
+        key: vulkan-sdk-${{ runner.os }}-${{ steps.vulkan-sdk.outputs.sdk_version }}
+
+    - name: Download and install Vulkan SDK
+      if: steps.cache-vulkan-sdk.outputs.cache-hit != 'true'
+      run: |
+        SDK_VERSION="${{ steps.vulkan-sdk.outputs.sdk_version }}"
+        curl -fL --retry 3 "https://sdk.lunarg.com/sdk/download/${SDK_VERSION}/mac/vulkan_sdk.zip" -o vulkan_sdk.zip
+        mkdir -p vulkan_sdk_installer
+        unzip -q vulkan_sdk.zip -d vulkan_sdk_installer
+        INSTALLER=$(find vulkan_sdk_installer -path '*/Contents/MacOS/*' -type f -perm +111 | head -n 1)
+        "$INSTALLER" \
+          --root "$HOME/VulkanSDK/${SDK_VERSION}" \
+          --accept-licenses \
+          --default-answer \
+          --confirm-command install
+        rm -rf vulkan_sdk.zip vulkan_sdk_installer
+
+    - name: Setup Environment
+      run: |
+        brew install conan ninja
+        cmake -E make_directory ${{ runner.workspace }}/build
+
+    - name: Cache Conan packages
+      id: cache-conan
+      uses: actions/cache@v4
+      with:
+        path: ~/.conan2
+        key: conan-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/conanfile.txt') }}
+
+    - name: Install dependencies with Conan
+      working-directory: ${{ runner.workspace }}/build
+      run: |
+        conan profile detect --exist-ok
+        conan install "$GITHUB_WORKSPACE" --output-folder=build --build=missing --settings=build_type="$BUILD_TYPE" -s compiler.cppstd=20
+
+    - name: Run CMake
+      shell: bash
+      working-directory: ${{ runner.workspace }}/build
+      run: |
+        source "$HOME/VulkanSDK/${{ steps.vulkan-sdk.outputs.sdk_version }}/setup-env.sh"
+        cmake -G Ninja "$GITHUB_WORKSPACE" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" -DWARNINGS_AS_ERRORS=ON \
+          -DENABLE_INCLUDE_WHAT_YOU_USE=OFF -DUNITY_BUILD=ON \
+          -DCMAKE_TOOLCHAIN_FILE=build/conan_toolchain.cmake
+
+    - name: Build
+      working-directory: ${{ runner.workspace }}/build
+      shell: bash
+      run: |
+        source "$HOME/VulkanSDK/${{ steps.vulkan-sdk.outputs.sdk_version }}/setup-env.sh"
+        cmake --build . --config "$BUILD_TYPE" 2> >(tee "output.txt")
+
+    - name: Run tests
+      working-directory: ${{ runner.workspace }}/build
+      shell: bash
+      run: |
+        source "$HOME/VulkanSDK/${{ steps.vulkan-sdk.outputs.sdk_version }}/setup-env.sh"
+        ctest --output-on-failure -E '^(district_benchmark_level|config_and_4k_display)$'
+
+    - name: Post PR comment for warnings/errors
+      if: ${{ always() }} && github.ref != 'refs/heads/master'
+      uses: JacobDomagala/CompileResultAction@master
+      with:
+        comment_title: MACOS COMPILE RESULT
+        compile_result_file: ${{ runner.workspace }}/build/output.txt
+        exclude_dir: ${{ github.workspace }}/dependencies

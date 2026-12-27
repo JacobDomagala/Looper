@@ -1442,14 +1442,26 @@ try
    const bool validation = std::ranges::any_of(layers, [&](const auto& layer) {
       return strcmp(std::data(layer.layerName), validationLayer) == 0;
    });
-   const char* debugExtension = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+   std::vector< const char* > instanceExtensions;
+   if (validation)
+   {
+      instanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+   }
    VkInstanceCreateInfo instanceInfo = {};
    instanceInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
    instanceInfo.pApplicationInfo = &application;
+#ifdef VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME
+   if (GetSupportedExtensions().contains(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME))
+   {
+      instanceExtensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+      instanceInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+   }
+#endif
    instanceInfo.enabledLayerCount = validation ? 1u : 0u;
    instanceInfo.ppEnabledLayerNames = &validationLayer;
-   instanceInfo.enabledExtensionCount = validation ? 1u : 0u;
-   instanceInfo.ppEnabledExtensionNames = &debugExtension;
+   instanceInfo.enabledExtensionCount = static_cast< uint32_t >(instanceExtensions.size());
+   instanceInfo.ppEnabledExtensionNames =
+      instanceExtensions.empty() ? nullptr : instanceExtensions.data();
    VkValidationFeatureEnableEXT const sync =
       VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT;
    VkValidationFeaturesEXT validationFeatures = {};
@@ -1473,14 +1485,23 @@ try
       info.pfnUserCallback = ValidationCallback;
       messenger = CreateDebugUtilsMessenger(Data::vk_instance, info);
    }
-   vkEnumeratePhysicalDevices(Data::vk_instance, &count, nullptr);
-   if (count == 0)
+   count = 0;
+   if (vkEnumeratePhysicalDevices(Data::vk_instance, &count, nullptr) != VK_SUCCESS || count == 0)
    {
+      DestroyDebugUtilsMessenger(Data::vk_instance, messenger);
+      vkDestroyInstance(Data::vk_instance, nullptr);
       std::cout << "SKIP: No Vulkan device\n";
       return 77;
    }
    std::vector< VkPhysicalDevice > devices(count);
-   vkEnumeratePhysicalDevices(Data::vk_instance, &count, devices.data());
+   if (vkEnumeratePhysicalDevices(Data::vk_instance, &count, devices.data()) != VK_SUCCESS
+       || devices.empty() || devices.front() == VK_NULL_HANDLE)
+   {
+      DestroyDebugUtilsMessenger(Data::vk_instance, messenger);
+      vkDestroyInstance(Data::vk_instance, nullptr);
+      std::cout << "SKIP: No Vulkan device\n";
+      return 77;
+   }
    Data::vk_physicalDevice = devices.front();
    vkGetPhysicalDeviceQueueFamilyProperties(Data::vk_physicalDevice, &count, nullptr);
    std::vector< VkQueueFamilyProperties > queues(count);
@@ -1515,12 +1536,21 @@ try
    VkPhysicalDeviceFeatures deviceFeatures = {};
    deviceFeatures.independentBlend = VK_TRUE;
 
+   std::vector< const char* > deviceExtensions;
+   if (HasDeviceExtension(Data::vk_physicalDevice, PORTABILITY_SUBSET_EXTENSION))
+   {
+      deviceExtensions.push_back(PORTABILITY_SUBSET_EXTENSION);
+   }
+
    VkDeviceCreateInfo deviceInfo = {};
    deviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
    deviceInfo.pNext = &vulkan12Features;
    deviceInfo.queueCreateInfoCount = 1;
    deviceInfo.pQueueCreateInfos = &queueInfo;
    deviceInfo.pEnabledFeatures = &deviceFeatures;
+   deviceInfo.enabledExtensionCount = static_cast< uint32_t >(deviceExtensions.size());
+   deviceInfo.ppEnabledExtensionNames =
+      deviceExtensions.empty() ? nullptr : deviceExtensions.data();
    vk_check_error(vkCreateDevice(Data::vk_physicalDevice, &deviceInfo, nullptr, &Data::vk_device),
                   "Create test device");
    vkGetDeviceQueue(Data::vk_device, family, 0, &Data::vk_graphicsQueue);

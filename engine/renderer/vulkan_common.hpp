@@ -119,9 +119,14 @@ static constexpr uint32_t VERTICES_PER_LINE = 2;
 inline constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 inline constexpr uint32_t MAX_NUM_LINES = 100000;
 
+#ifdef NDEBUG
+static constexpr bool ENABLE_VALIDATION = false;
+#else
 static constexpr bool ENABLE_VALIDATION = true;
+#endif
 static constexpr std::array< const char*, 1 > VALIDATION_LAYERS = {"VK_LAYER_KHRONOS_validation"};
 static constexpr std::array< const char*, 1 > DEVICE_EXTENSIONS = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+inline constexpr const char* PORTABILITY_SUBSET_EXTENSION = "VK_KHR_portability_subset";
 
 struct Vertex;
 
@@ -235,6 +240,7 @@ struct Data
    inline static VkPhysicalDevice vk_physicalDevice = VK_NULL_HANDLE;
    inline static VkQueue vk_graphicsQueue = VK_NULL_HANDLE;
    inline static VkSampleCountFlagBits msaaSamples = VK_SAMPLE_COUNT_1_BIT;
+   inline static bool wideLinesSupported_ = false;
    inline static uint32_t vulkanApiVersion_ = VK_API_VERSION_1_3;
 
    inline static VkCommandPool commandPool = VK_NULL_HANDLE;

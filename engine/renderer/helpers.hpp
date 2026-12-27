@@ -113,6 +113,13 @@ GetRequiredExtensions(bool enableValidation)
       extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
    }
 
+#ifdef VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME
+   if (GetSupportedExtensions().contains(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME))
+   {
+      extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+   }
+#endif
+
    return extensions;
 }
 
@@ -267,6 +274,32 @@ CheckDeviceExtensionSupport(VkPhysicalDevice device)
 }
 
 inline bool
+HasDeviceExtension(VkPhysicalDevice device, std::string_view extensionName)
+{
+   uint32_t extensionCount = {};
+   vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr);
+
+   std::vector< VkExtensionProperties > availableExtensions(extensionCount);
+   vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount,
+                                        availableExtensions.data());
+
+   return std::ranges::any_of(availableExtensions, [extensionName](const auto& extension) {
+      return std::string_view(std::data(extension.extensionName)) == extensionName;
+   });
+}
+
+inline std::vector< const char* >
+GetRequiredDeviceExtensions(VkPhysicalDevice device)
+{
+   std::vector< const char* > extensions(DEVICE_EXTENSIONS.begin(), DEVICE_EXTENSIONS.end());
+   if (HasDeviceExtension(device, PORTABILITY_SUBSET_EXTENSION))
+   {
+      extensions.push_back(PORTABILITY_SUBSET_EXTENSION);
+   }
+   return extensions;
+}
+
+inline bool
 IsDeviceSuitable(VkPhysicalDevice device, VkSurfaceKHR surface)
 {
    VkPhysicalDeviceProperties physicalDeviceProperties = {};
@@ -300,7 +333,7 @@ IsDeviceSuitable(VkPhysicalDevice device, VkSurfaceKHR surface)
    vkGetPhysicalDeviceFeatures2(device, &supportedFeatures);
 
    return queueFamilies.IsComplete() && extensionsSupported && swapChainAdequate
-          && supportedFeatures.features.samplerAnisotropy && supportedFeatures.features.wideLines
+          && supportedFeatures.features.samplerAnisotropy
           && supportedFeatures.features.independentBlend
           && features12.descriptorBindingPartiallyBound
           && features12.descriptorBindingSampledImageUpdateAfterBind
@@ -386,13 +419,18 @@ ChooseSwapSurfaceFormat(const std::vector< VkSurfaceFormatKHR >& availableFormat
 inline VkPresentModeKHR
 ChooseSwapPresentMode(const std::vector< VkPresentModeKHR >& availablePresentModes)
 {
-   const auto mode =
-      std::ranges::find_if(availablePresentModes, [](const auto& availablePresentMode) {
-         return availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR;
-      });
+   if (const auto mode = std::ranges::find(availablePresentModes, VK_PRESENT_MODE_MAILBOX_KHR);
+       mode != availablePresentModes.end())
+   {
+      return *mode;
+   }
+   if (const auto mode = std::ranges::find(availablePresentModes, VK_PRESENT_MODE_IMMEDIATE_KHR);
+       mode != availablePresentModes.end())
+   {
+      return *mode;
+   }
 
-
-   return mode != availablePresentModes.end() ? *mode : VK_PRESENT_MODE_FIFO_KHR;
+   return VK_PRESENT_MODE_FIFO_KHR;
 }
 
 inline VkExtent2D
