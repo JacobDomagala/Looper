@@ -388,8 +388,9 @@ RadianceCascades::Create(const RenderData& renderData)
       CreateComputePipeline("radiance_distance.comp.spv", computeLayout_, renderData.pipelineCache);
    sdfPipeline_ =
       CreateComputePipeline("radiance_sdf.comp.spv", computeLayout_, renderData.pipelineCache);
-   for (int32_t mode = 0; mode < static_cast< int32_t >(cascadePipelines_.size()); ++mode)
+   for (size_t idx = 0; idx < cascadePipelines_.size(); ++idx)
    {
+      const auto mode = static_cast< int32_t >(idx);
       const VkSpecializationMapEntry entry = {
          .constantID = 0,
          .offset = 0,
@@ -401,7 +402,7 @@ RadianceCascades::Create(const RenderData& renderData)
          .dataSize = sizeof(mode),
          .pData = &mode,
       };
-      cascadePipelines_.at(static_cast< size_t >(mode)) = CreateComputePipeline(
+      cascadePipelines_.at(idx) = CreateComputePipeline(
          "radiance_cascade.comp.spv", computeLayout_, renderData.pipelineCache, &specInfo);
    }
    resolvePipeline_ =
