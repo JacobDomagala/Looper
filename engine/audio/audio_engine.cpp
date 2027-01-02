@@ -333,7 +333,7 @@ AudioEngine::GetListenerPosition()
 }
 
 void
-AudioEngine::Update(float /*dtSeconds*/)
+AudioEngine::Update([[maybe_unused]] float dtSeconds)
 {
    auto& rt = GetRuntime();
    if (!rt.initialized || !rt.hasDevice || rt.oneShots.empty())
@@ -423,7 +423,7 @@ void
 AudioEngine::StopAllOneShots()
 {
    auto& rt = GetRuntime();
-   for (auto& voice : rt.oneShots)
+   for (const auto& voice : rt.oneShots)
    {
       if (voice.sound)
       {
@@ -453,7 +453,7 @@ SoundVoiceSlot::~SoundVoiceSlot()
    Release();
 }
 
-SoundVoiceSlot::SoundVoiceSlot(const SoundVoiceSlot& /*other*/) : SoundVoiceSlot()
+SoundVoiceSlot::SoundVoiceSlot([[maybe_unused]] const SoundVoiceSlot& other) : SoundVoiceSlot()
 {
 }
 
