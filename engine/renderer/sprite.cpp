@@ -151,9 +151,9 @@ Sprite::ChangeRenderLayer(int32_t newLayer, bool deferBufferUpload)
    const auto transformMat = ComputeModelMat();
    const auto oldLayer = renderInfo_.layer;
 
-   renderInfo_ = MeshLoaded(vertices_, currentState_.textures_, transformMat, currentState_.color_,
-                            currentState_.lighting, currentState_.sheetFrame_,
-                            currentState_.lightTime_);
+   renderInfo_ = MeshLoaded(vertices_, currentState_.textures_, transformMat,
+                            GetEffectiveRenderColor(), currentState_.lighting,
+                            currentState_.sheetFrame_, currentState_.lightTime_);
    changed_ = true;
 
    if (!deferBufferUpload)
@@ -178,6 +178,7 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
    currentState_.angle_ = 0.0f;
    currentState_.scaleVal_ = glm::vec2(1.0f, 1.0f);
    currentState_.color_ = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
+   renderOpacityMultiplier_ = 1.0f;
 
 
    /*                          y -1
@@ -222,9 +223,9 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
    };
 
 
-   renderInfo_ = MeshLoaded(vertices_, currentState_.textures_, transformMat, currentState_.color_,
-                            currentState_.lighting, currentState_.sheetFrame_,
-                            currentState_.lightTime_);
+   renderInfo_ = MeshLoaded(vertices_, currentState_.textures_, transformMat,
+                            GetEffectiveRenderColor(), currentState_.lighting,
+                            currentState_.sheetFrame_, currentState_.lightTime_);
 }
 
 void
@@ -265,7 +266,7 @@ Sprite::Render()
       ComputeBoundingBox(transformMat);
 
       renderer::SubmitMeshData(static_cast< uint32_t >(renderInfo_.idx), currentState_.textures_,
-                               transformMat, currentState_.color_, currentState_.lighting,
+                               transformMat, GetEffectiveRenderColor(), currentState_.lighting,
                                currentState_.sheetFrame_, currentState_.lightTime_);
 
       changed_ = false;
@@ -393,6 +394,30 @@ Sprite::SetColor(const glm::vec4& color)
       currentState_.color_ = color;
       changed_ = true;
    }
+}
+
+void
+Sprite::SetRenderOpacityMultiplier(float multiplier)
+{
+   const float clamped = std::isfinite(multiplier) ? std::clamp(multiplier, 0.0f, 1.0f) : 1.0f;
+   if (std::abs(renderOpacityMultiplier_ - clamped) > 1e-4f)
+   {
+      renderOpacityMultiplier_ = clamped;
+      changed_ = true;
+   }
+}
+
+float
+Sprite::GetRenderOpacityMultiplier() const
+{
+   return renderOpacityMultiplier_;
+}
+
+glm::vec4
+Sprite::GetEffectiveRenderColor() const
+{
+   return {currentState_.color_.x, currentState_.color_.y, currentState_.color_.z,
+           currentState_.color_.w * renderOpacityMultiplier_};
 }
 
 void

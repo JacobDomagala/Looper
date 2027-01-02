@@ -5,6 +5,7 @@
 #include "game/object.hpp"
 #include "game/sprite_animation.hpp"
 #include "game/weapon.hpp"
+#include "renderer/fog_of_war.hpp"
 #include "renderer/lighting.hpp"
 #include "renderer/types.hpp"
 
@@ -266,7 +267,8 @@ struct EditorAction
       CreateObjects,
       DeleteObjects,
       Groups,
-      LevelLighting
+      LevelLighting,
+      LevelFogOfWar
    };
 
    Kind kind = Kind::EditObjects;
@@ -277,6 +279,8 @@ struct EditorAction
    GroupSnapshot afterGroups;
    renderer::LightingSettings beforeLighting = {};
    renderer::LightingSettings afterLighting = {};
+   renderer::FogOfWarSettings beforeFogOfWar = {};
+   renderer::FogOfWarSettings afterFogOfWar = {};
 };
 
 class EditorHistory

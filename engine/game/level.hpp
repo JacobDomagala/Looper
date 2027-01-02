@@ -6,6 +6,7 @@
 #include "enemy.hpp"
 #include "path_finder.hpp"
 #include "player.hpp"
+#include "renderer/fog_of_war.hpp"
 
 #include <glm/glm.hpp>
 #include <optional>
@@ -348,6 +349,18 @@ class Level
    void
    SetLightingSettings(const renderer::LightingSettings& settings);
 
+   [[nodiscard]] const renderer::FogOfWarSettings&
+   GetFogOfWarSettings() const;
+
+   void
+   SetFogOfWarSettings(const renderer::FogOfWarSettings& settings);
+
+   [[nodiscard]] bool
+   IsPointInPlayerFOV(const glm::vec2& worldPoint) const;
+
+   void
+   UpdateFogOfWarVisibility(float dtSeconds, bool active);
+
    [[nodiscard]] CombatSystem&
    GetCombatSystem();
 
@@ -356,6 +369,7 @@ class Level
 
  private:
    renderer::LightingSettings lighting_;
+   renderer::FogOfWarSettings fogOfWar_;
    bool previewDynamicLights_ = true;
    Application* contextPointer_ = nullptr;
    renderer::Sprite background_ = {};

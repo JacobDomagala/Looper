@@ -320,6 +320,14 @@ EditorGUI::RenderLevelMenu() // NOLINT
          }
       });
 
+      CreateActionRowLabel("Preview fog of war", [this] {
+         auto previewFog = parent_.GetPreviewFogOfWar();
+         if (ImGui::Checkbox("##Preview fog of war", &previewFog))
+         {
+            parent_.SetPreviewFogOfWar(previewFog);
+         }
+      });
+
       CreateActionRowLabel(
          "RenderLayer", [this] {
             const auto items = std::to_array< std::string >(
@@ -437,6 +445,142 @@ EditorGUI::RenderLevelMenu() // NOLINT
       }
       ImGui::TextWrapped(
          "Add a standalone Light Emitter or attach one to any Game Object in its Emitters panel.");
+   }
+
+   if (ImGui::CollapsingHeader("Fog of War"))
+   {
+      auto settings = currentLevel_->GetFogOfWarSettings();
+      const auto beginFogWidget = [this](const renderer::FogOfWarSettings& before,
+                                         std::string_view label, uint32_t widgetID) {
+         if (hasPendingFogOfWarEdit_ && pendingFogOfWarWidgetID_ == widgetID)
+         {
+            return;
+         }
+         FlushPendingUIEdits();
+         pendingBeforeFogOfWar_ = before;
+         pendingFogOfWarLabel_ = std::string(label);
+         pendingFogOfWarWidgetID_ = widgetID;
+         hasPendingFogOfWarEdit_ = true;
+      };
+
+      const auto finishFogWidgetIfDiscrete = [this] {
+         if (hasPendingFogOfWarEdit_ && !ImGui::IsItemActive())
+         {
+            FlushPendingUIEdits();
+         }
+      };
+
+      const auto beforeEnabled = settings;
+      if (ImGui::Checkbox("Enable fog of war", &settings.enabled))
+      {
+         currentLevel_->SetFogOfWarSettings(settings);
+         RecordLevelFogOfWarEdit(beforeEnabled, currentLevel_->GetFogOfWarSettings(),
+                                 "Toggle Fog of War");
+      }
+
+      const auto beforeMemory = settings;
+      if (ImGui::Checkbox("Explore memory", &settings.exploreMemory))
+      {
+         currentLevel_->SetFogOfWarSettings(settings);
+         RecordLevelFogOfWarEdit(beforeMemory, currentLevel_->GetFogOfWarSettings(),
+                                 "Toggle Fog Explore Memory");
+      }
+      if (ImGui::IsItemHovered())
+      {
+         ImGui::SetTooltip(
+            "Unexplored areas remain pitch black; previously seen areas stay dimly visible\n"
+            "as static map memory while enemies remain hidden outside line of sight.");
+      }
+
+      const auto beforeHideEnemies = settings;
+      if (ImGui::Checkbox("Hide enemies outside FOV", &settings.hideEnemiesOutsideFov))
+      {
+         currentLevel_->SetFogOfWarSettings(settings);
+         RecordLevelFogOfWarEdit(beforeHideEnemies, currentLevel_->GetFogOfWarSettings(),
+                                 "Toggle Hide Enemies Outside FOV");
+      }
+
+      const auto beforeDist = settings;
+      if (ImGui::SliderFloat("View distance", &settings.viewDistance, 0.0f, 4000.0f,
+                             settings.viewDistance <= 1.0f ? "Full screen" : "%.0f"))
+      {
+         beginFogWidget(beforeDist, "Change View Distance", ImGui::GetItemID());
+         currentLevel_->SetFogOfWarSettings(settings);
+         finishFogWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+
+      const auto beforeBrightness = settings;
+      if (ImGui::SliderFloat("Explored brightness", &settings.exploredBrightness, 0.0f, 1.0f,
+                             "%.2f"))
+      {
+         beginFogWidget(beforeBrightness, "Change Explored Brightness", ImGui::GetItemID());
+         currentLevel_->SetFogOfWarSettings(settings);
+         finishFogWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+
+      const auto beforeDesat = settings;
+      if (ImGui::SliderFloat("Explored desaturation", &settings.exploredDesaturation, 0.0f, 1.0f,
+                             "%.2f"))
+      {
+         beginFogWidget(beforeDesat, "Change Explored Desaturation", ImGui::GetItemID());
+         currentLevel_->SetFogOfWarSettings(settings);
+         finishFogWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+
+      const auto beforeWallReveal = settings;
+      if (ImGui::SliderFloat("Wall reveal depth", &settings.wallRevealDepth, 0.0f, 200.0f,
+                             "%.0f"))
+      {
+         beginFogWidget(beforeWallReveal, "Change Wall Reveal Depth", ImGui::GetItemID());
+         currentLevel_->SetFogOfWarSettings(settings);
+         finishFogWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+
+      const auto beforeWallOp = settings;
+      if (ImGui::SliderFloat("Wall opacity threshold", &settings.wallOpacityThreshold, 0.1f, 1.0f,
+                             "%.2f"))
+      {
+         beginFogWidget(beforeWallOp, "Change Wall Opacity Threshold", ImGui::GetItemID());
+         currentLevel_->SetFogOfWarSettings(settings);
+         finishFogWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+
+      const auto beforeSoft = settings;
+      if (ImGui::SliderFloat("Shadow softness", &settings.shadowSoftness, 0.0f, 1.0f, "%.2f"))
+      {
+         beginFogWidget(beforeSoft, "Change Shadow Softness", ImGui::GetItemID());
+         currentLevel_->SetFogOfWarSettings(settings);
+         finishFogWidgetIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+
+      if (ImGui::Button("Reset explored fog"))
+      {
+         renderer::GetRenderData().fogOfWarPass.ResetExplored();
+      }
    }
 
    if (ImGui::CollapsingHeader("Audio"))

@@ -1891,6 +1891,10 @@ Editor::FreeLevelData()
       selectingObjects_ = false;
       gizmoActive_ = false;
       renderPathfinderNodes_ = false;
+      previewFogOfWar_ = false;
+      auto& editorRenderData = renderer::GetRenderData();
+      editorRenderData.fogOfWar.active = false;
+      editorRenderData.fogOfWarPass.ResetExplored();
 
       pathAnimationController_.Clear();
       gui_.LevelUnloaded();
@@ -2529,6 +2533,26 @@ Editor::GetPreviewAudio() const
 }
 
 void
+Editor::SetPreviewFogOfWar(bool preview)
+{
+   previewFogOfWar_ = preview;
+   if (preview)
+   {
+      renderer::GetRenderData().fogOfWarPass.ResetExplored();
+   }
+   if (currentLevel_)
+   {
+      currentLevel_->UpdateFogOfWarVisibility(0.0f, preview);
+   }
+}
+
+bool
+Editor::GetPreviewFogOfWar() const
+{
+   return previewFogOfWar_;
+}
+
+void
 Editor::SetRenderAnimationPoints(bool render)
 {
    auto& animatable =
@@ -2561,6 +2585,7 @@ Editor::Update()
       currentLevel_->UpdateDynamicLights(clampedDelta);
       currentLevel_->UpdateAudio(camera_.GetPosition(), clampedDelta.count() * 0.001f,
                                  previewAudio_, false);
+      currentLevel_->UpdateFogOfWarVisibility(clampedDelta.count() * 0.001f, previewFogOfWar_);
    }
 
    if (levelLoaded_ && currentLevel_ && pathAnimationController_.HasActiveAnimations())
@@ -2669,6 +2694,24 @@ Editor::Update()
    renderData.viewMat = camera_.viewMatrix_;
    renderData.projMat = camera_.projectionMatrix_;
    renderData.projNoZoomMat = camera_.projectionWithoutZoom_;
+   if (levelLoaded_ && currentLevel_)
+   {
+      const auto& player = currentLevel_->GetPlayer();
+      const auto& fogSettings = currentLevel_->GetFogOfWarSettings();
+      const auto levelSize = currentLevel_->GetSize();
+      renderData.fogOfWar = {
+         .viewerPos = player.GetCenteredPosition(),
+         .worldBounds = {0.0f, 0.0f, static_cast< float >(std::max(levelSize.x, 1)),
+                         static_cast< float >(std::max(levelSize.y, 1))},
+         .playerRenderIdx = player.GetSprite().GetRenderIdx(),
+         .settings = fogSettings,
+         .active = previewFogOfWar_ && fogSettings.enabled,
+      };
+   }
+   else
+   {
+      renderData.fogOfWar.active = false;
+   }
 }
 
 void

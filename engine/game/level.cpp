@@ -4,6 +4,7 @@
 #include "game.hpp"
 #include "player.hpp"
 #include "selection_picker.hpp"
+#include "renderer/fog_of_war_json.hpp"
 #include "renderer/lighting_json.hpp"
 #include "renderer/renderer.hpp"
 #include "renderer/sprite.hpp"
@@ -272,6 +273,8 @@ void
 Level::Create(Application* context, const std::string& name, const glm::ivec2& size)
 {
    SetLightingSettings({});
+   SetFogOfWarSettings({});
+   renderer::GetRenderData().fogOfWarPass.ResetExplored();
    name_ = name;
    levelSize_ = size;
 
@@ -296,6 +299,9 @@ Level::Load(Application* context, const std::string& pathToLevel)
    const auto json = FileManager::LoadJsonFile(pathToLevel);
    SetLightingSettings(
       renderer::ReadLightingSettings(json.value("LIGHTING", nlohmann::json::object())));
+   SetFogOfWarSettings(
+      renderer::ReadFogOfWarSettings(json.value("FOG_OF_WAR", nlohmann::json::object())));
+   renderer::GetRenderData().fogOfWarPass.ResetExplored();
 
    const bool isGameMode = context != nullptr && context->IsGame();
    PreloadLevelTextures(json, isGameMode);
@@ -584,6 +590,7 @@ Level::Save(const std::string& pathToLevel)
       {"PLAYER", nlohmann::json::object()},
    };
    json.emplace("LIGHTING", renderer::WriteLightingSettings(lighting_));
+   json.emplace("FOG_OF_WAR", renderer::WriteFogOfWarSettings(fogOfWar_));
 
    // Serialize background
    json.at("BACKGROUND").emplace("texture", background_.GetTextureName());
@@ -777,6 +784,117 @@ Level::SetLightingSettings(const renderer::LightingSettings& settings)
 {
    lighting_ = renderer::SanitizeLighting(settings);
    renderer::GetRenderData().lighting = lighting_;
+}
+
+const renderer::FogOfWarSettings&
+Level::GetFogOfWarSettings() const
+{
+   return fogOfWar_;
+}
+
+void
+Level::SetFogOfWarSettings(const renderer::FogOfWarSettings& settings)
+{
+   fogOfWar_ = renderer::SanitizeFogOfWar(settings);
+   renderer::GetRenderData().fogOfWar.settings = fogOfWar_;
+}
+
+bool
+Level::IsPointInPlayerFOV(const glm::vec2& worldPoint) const
+{
+   if (!fogOfWar_.enabled)
+   {
+      return true;
+   }
+
+   const auto viewerPos = player_.GetCenteredPosition();
+   if (!renderer::IsPointWithinFogRange(viewerPos, worldPoint, fogOfWar_))
+   {
+      return false;
+   }
+
+   const glm::vec2 pathVec = worldPoint - viewerPos;
+   const float distance = glm::length(pathVec);
+   if (distance < 4.0f || !pathFinder_.IsInitialized())
+   {
+      return true;
+   }
+
+   const auto isVisionBlocked = [this](const glm::vec2& pos) {
+      if (!IsInLevelBoundaries(pos))
+      {
+         return true;
+      }
+      const auto tile = GetTileFromPosition(pos);
+      if (!pathFinder_.IsValidTile(tile))
+      {
+         return true;
+      }
+      const auto& node = pathFinder_.GetNodeFromTile(tile);
+      return std::ranges::any_of(node.objectsOnThisNode_, [this, &pos](Object::ID objectID) {
+         if (Object::GetTypeFromID(objectID) != ObjectType::OBJECT)
+         {
+            return false;
+         }
+         const auto& object = GetGameObjectRef(objectID);
+         const bool blocksVision =
+            lighting_.enabled
+               ? (object.GetSprite().GetLightingMaterial().opacity >= fogOfWar_.wallOpacityThreshold)
+               : object.GetHasCollision();
+         if (!blocksVision)
+         {
+            return false;
+         }
+         return object.GetSprite().GetCollisionShape().IsPointOpaque(pos);
+      });
+   };
+
+   constexpr float stepSize = 4.0f;
+   const uint32_t numSteps =
+      std::max< uint32_t >(1U, static_cast< uint32_t >(std::ceil(distance / stepSize)));
+   for (uint32_t i = 1U; i < numSteps; ++i)
+   {
+      const float t = static_cast< float >(i) / static_cast< float >(numSteps);
+      if (isVisionBlocked(viewerPos + (pathVec * t)))
+      {
+         return false;
+      }
+   }
+
+   return true;
+}
+
+void
+Level::UpdateFogOfWarVisibility(float dtSeconds, bool active)
+{
+   const bool hideEnemies = active && fogOfWar_.enabled && fogOfWar_.hideEnemiesOutsideFov;
+   const float safeDt = (std::isfinite(dtSeconds) && dtSeconds > 0.0f) ? dtSeconds : 0.0f;
+   constexpr float FADE_IN_SPEED = 14.0f;
+   constexpr float FADE_OUT_SPEED = 9.0f;
+
+   for (auto& enemy : enemies_)
+   {
+      auto& sprite = enemy.GetSprite();
+      const float targetAlpha =
+         (!hideEnemies || !enemy.IsAlive() || IsPointInPlayerFOV(enemy.GetCenteredPosition()))
+            ? 1.0f
+            : 0.0f;
+      if (safeDt <= 0.0f)
+      {
+         sprite.SetRenderOpacityMultiplier(targetAlpha);
+      }
+      else
+      {
+         const float current = sprite.GetRenderOpacityMultiplier();
+         const float speed = (targetAlpha > current) ? FADE_IN_SPEED : FADE_OUT_SPEED;
+         const float maxStep = speed * safeDt;
+         const float delta = targetAlpha - current;
+         const float next = (std::abs(delta) <= maxStep)
+                               ? targetAlpha
+                               : (current + std::copysign(maxStep, delta));
+         sprite.SetRenderOpacityMultiplier(next);
+      }
+   }
 }
 
 CombatSystem&

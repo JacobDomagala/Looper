@@ -182,6 +182,12 @@ class Editor : public Application
    GetPreviewAudio() const;
 
    void
+   SetPreviewFogOfWar(bool preview);
+
+   [[nodiscard]] bool
+   GetPreviewFogOfWar() const;
+
+   void
    DrawGrid() const;
 
    void
@@ -358,6 +364,7 @@ class Editor : public Application
    bool previewSpriteAnimations_ = false;
    bool showEmitters_ = true;
    bool previewAudio_ = false;
+   bool previewFogOfWar_ = false;
 
    uint32_t numPathfinderNodes_ = {};
 

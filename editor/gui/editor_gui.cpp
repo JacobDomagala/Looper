@@ -505,6 +505,7 @@ EditorGUI::LevelLoaded(const std::shared_ptr< Level >& loadedLevel)
 {
    CancelPendingObjectEdit();
    hasPendingLightingEdit_ = false;
+   hasPendingFogOfWarEdit_ = false;
    history_.Clear();
 
    currentLevel_ = loadedLevel;
@@ -570,6 +571,7 @@ EditorGUI::LevelUnloaded()
 {
    CancelPendingObjectEdit();
    hasPendingLightingEdit_ = false;
+   hasPendingFogOfWarEdit_ = false;
    history_.Clear();
 
    currentlySelectedGameObject_ = Object::INVALID_ID;
@@ -1206,6 +1208,18 @@ EditorGUI::FlushPendingUIEdits()
                                  std::move(label));
       }
    }
+
+   if (hasPendingFogOfWarEdit_)
+   {
+      hasPendingFogOfWarEdit_ = false;
+      pendingFogOfWarWidgetID_ = 0U;
+      auto label = std::exchange(pendingFogOfWarLabel_, {});
+      if (currentLevel_)
+      {
+         RecordLevelFogOfWarEdit(pendingBeforeFogOfWar_, currentLevel_->GetFogOfWarSettings(),
+                                 std::move(label));
+      }
+   }
 }
 
 void
@@ -1303,6 +1317,23 @@ EditorGUI::RecordLevelLightingEdit(const renderer::LightingSettings& before,
 }
 
 void
+EditorGUI::RecordLevelFogOfWarEdit(const renderer::FogOfWarSettings& before,
+                                   const renderer::FogOfWarSettings& after, std::string label)
+{
+   if (renderer::FogOfWarSettingsEqual(before, after))
+   {
+      return;
+   }
+
+   EditorAction action;
+   action.kind = EditorAction::Kind::LevelFogOfWar;
+   action.label = std::move(label);
+   action.beforeFogOfWar = before;
+   action.afterFogOfWar = after;
+   history_.Push(std::move(action));
+}
+
+void
 EditorGUI::Undo()
 {
    ReplayHistory(true);
@@ -1386,6 +1417,11 @@ EditorGUI::ReplayHistory(bool undo)
 
       case EditorAction::Kind::LevelLighting: {
          currentLevel_->SetLightingSettings(undo ? action->beforeLighting : action->afterLighting);
+      }
+      break;
+
+      case EditorAction::Kind::LevelFogOfWar: {
+         currentLevel_->SetFogOfWarSettings(undo ? action->beforeFogOfWar : action->afterFogOfWar);
       }
       break;
    }
