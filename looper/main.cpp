@@ -1,3 +1,4 @@
+#include "audio/audio_engine.hpp"
 #include "config.hpp"
 #include "game.hpp"
 #include "renderer/renderer.hpp"
@@ -10,6 +11,7 @@ main(int argc, char** argv) // NOLINT(misc-const-correctness)
    looper::Game game;
    game.Init();
    game.MainLoop();
+   looper::audio::AudioEngine::Shutdown();
    looper::renderer::Shutdown();
 
    return EXIT_SUCCESS;

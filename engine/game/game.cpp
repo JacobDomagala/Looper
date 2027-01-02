@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "audio/audio_engine.hpp"
 #include "enemy.hpp"
 #include "renderer.hpp"
 #include "renderer/vulkan_common.hpp"
@@ -15,6 +16,10 @@ namespace looper {
 
 Game::~Game()
 {
+   if (currentLevel_)
+   {
+      currentLevel_->StopAudio();
+   }
    window_.SetCursorHidden(false);
    hud_.Shutdown();
 }
@@ -105,6 +110,10 @@ Game::MainLoop()
    }
    Profiler::ResetSession();
    Profiler::SetPaused(previousProfilerPaused);
+   if (currentLevel_)
+   {
+      currentLevel_->StopAudio();
+   }
    window_.SetCursorHidden(false);
    cursorHidden_ = false;
    InputManager::UnregisterFromInput(window_.GetWindowHandle(), this);
@@ -127,6 +136,7 @@ Game::Init(bool loadLevel)
    cursorHidden_ = true;
 
    renderer::Initialize(window_.GetWindowHandle(), renderer::ApplicationType::GAME);
+   audio::AudioEngine::Initialize(config.audio);
 
    const auto fbScale = window_.GetFramebufferScale();
    const float uiScale = ComputeUIScale(window_.GetSize(), window_.GetContentScale(), fbScale,
@@ -313,6 +323,10 @@ Game::UpdateGameState()
    }
 
    UpdateWindowTitle();
+
+   const float dtSeconds = static_cast< float >(deltaTime_.count()) * 0.001f;
+   currentLevel_->UpdateAudio(currentLevel_->GetPlayer().GetCenteredPosition(), dtSeconds, true,
+                              m_reverse);
 }
 
 void

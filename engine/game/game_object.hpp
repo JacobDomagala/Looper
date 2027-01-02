@@ -163,6 +163,15 @@ class GameObject : public Object, public Animatable
    ReleaseEmitterRenderResources();
 
    void
+   ReleaseEmitterAudioResources();
+
+   void
+   UpdateAttachedAudio(const glm::vec2& listenerPos, float dtSeconds, bool active, bool isReverse);
+
+   bool
+   TriggerAttachedSounds(SoundTrigger trigger) const;
+
+   void
    ApplySpriteAnimationFrame();
 
    void
