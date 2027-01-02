@@ -77,7 +77,7 @@ QuadShader::CreateDescriptorPool()
    poolSizes.at(0).type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
    poolSizes.at(0).descriptorCount = MAX_FRAMES_IN_FLIGHT;
    poolSizes.at(1).type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-   poolSizes.at(1).descriptorCount = MAX_FRAMES_IN_FLIGHT * (MAX_NUM_TEXTURES + 3);
+   poolSizes.at(1).descriptorCount = MAX_FRAMES_IN_FLIGHT * (MAX_NUM_TEXTURES + 5);
    poolSizes.at(2).type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
    poolSizes.at(2).descriptorCount = MAX_FRAMES_IN_FLIGHT;
 
@@ -135,15 +135,29 @@ QuadShader::CreateDescriptorSetLayout()
    irradianceDirYBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
    irradianceDirYBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
 
+   VkDescriptorSetLayoutBinding fogVisibilityBinding = {};
+   fogVisibilityBinding.binding = 6;
+   fogVisibilityBinding.descriptorCount = 1;
+   fogVisibilityBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   fogVisibilityBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+
+   VkDescriptorSetLayoutBinding fogExploredBinding = {};
+   fogExploredBinding.binding = 7;
+   fogExploredBinding.descriptorCount = 1;
+   fogExploredBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   fogExploredBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+
    auto bindings = std::to_array< VkDescriptorSetLayoutBinding >(
       {uboLayoutBinding, perInstanceBinding, texturesLayoutBinding, irradianceBinding,
-       irradianceDirXBinding, irradianceDirYBinding});
+       irradianceDirXBinding, irradianceDirYBinding, fogVisibilityBinding, fogExploredBinding});
 
-   const std::array< VkDescriptorBindingFlags, 6 > bindingFlags = {
+   const std::array< VkDescriptorBindingFlags, 8 > bindingFlags = {
       0U,
       0U,
       VkDescriptorBindingFlags{VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT}
          | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT,
+      0U,
+      0U,
       0U,
       0U,
       0U,
@@ -234,7 +248,9 @@ QuadShader::UpdateDescriptorSet(uint32_t frame)
    const auto irradianceInfo = renderData.radianceCascades.GetIrradiance(frame);
    const auto irradianceDirXInfo = renderData.radianceCascades.GetIrradianceDirX(frame);
    const auto irradianceDirYInfo = renderData.radianceCascades.GetIrradianceDirY(frame);
-   std::array< VkWriteDescriptorSet, 6 > descriptorWrites = {};
+   const auto fogVisibilityInfo = renderData.fogOfWarPass.GetVisibility(frame);
+   const auto fogExploredInfo = renderData.fogOfWarPass.GetExplored();
+   std::array< VkWriteDescriptorSet, 8 > descriptorWrites = {};
 
    descriptorWrites.at(0).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
    descriptorWrites.at(0).dstSet = renderData.descriptorSets.at(frame);
@@ -280,6 +296,20 @@ QuadShader::UpdateDescriptorSet(uint32_t frame)
    descriptorWrites.at(5).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
    descriptorWrites.at(5).descriptorCount = 1;
    descriptorWrites.at(5).pImageInfo = &irradianceDirYInfo;
+
+   descriptorWrites.at(6).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+   descriptorWrites.at(6).dstSet = renderData.descriptorSets.at(frame);
+   descriptorWrites.at(6).dstBinding = 6;
+   descriptorWrites.at(6).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   descriptorWrites.at(6).descriptorCount = 1;
+   descriptorWrites.at(6).pImageInfo = &fogVisibilityInfo;
+
+   descriptorWrites.at(7).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+   descriptorWrites.at(7).dstSet = renderData.descriptorSets.at(frame);
+   descriptorWrites.at(7).dstBinding = 7;
+   descriptorWrites.at(7).descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+   descriptorWrites.at(7).descriptorCount = 1;
+   descriptorWrites.at(7).pImageInfo = &fogExploredInfo;
 
    vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(descriptorWrites.size()),
                           descriptorWrites.data(), 0, nullptr);

@@ -77,6 +77,8 @@ struct UniformBufferObject
    glm::vec4 lighting = {}; // enabled, ambient, intensity, coverage scale
    glm::vec4 viewport = {}; // viewport size, lighting capture UV offset
    glm::vec4 postFx = {};   // rewind intensity, rewind time (s), smear dir X, smear dir Y
+   glm::vec4 fogOfWar = {};       // active, exploredBrightness, exploredDesaturation, exploreMemory
+   glm::vec4 fogWorldBounds = {}; // worldOrigin.xy, worldSize.xy
 };
 
 struct SpriteSheetFrame
@@ -139,21 +141,21 @@ UnpackSpriteSheetFrame(float packedValue)
 }
 
 [[nodiscard]] constexpr float
-PackOptionalTextureIDs(TextureID normalId, TextureID heightId)
+PackOptionalTextureIDs(TextureID normalId, TextureID heightId, bool blocksFov = false)
 {
-   constexpr uint32_t maxEncodedId = 0xFFFU;
-   const uint32_t encodedNormal =
-      normalId >= 0 ? (static_cast< uint32_t >(normalId) + 1U > maxEncodedId
-                          ? maxEncodedId
-                          : static_cast< uint32_t >(normalId) + 1U)
-                    : 0U;
-   const uint32_t encodedHeight =
-      heightId >= 0 ? (static_cast< uint32_t >(heightId) + 1U > maxEncodedId
-                          ? maxEncodedId
-                          : static_cast< uint32_t >(heightId) + 1U)
-                    : 0U;
+   constexpr auto encodeId = [](TextureID id) constexpr -> uint32_t {
+      constexpr uint32_t maxEncodedId = 0xFFFU;
+      if (id < 0)
+      {
+         return 0U;
+      }
+      const auto shifted = static_cast< uint32_t >(id) + 1U;
+      return shifted > maxEncodedId ? maxEncodedId : shifted;
+   };
    // Fits in 24 bits (12 bits normal + 12 bits height) so IEEE-754 float represents it exactly.
-   return static_cast< float >(encodedNormal | (encodedHeight << 12U));
+   // Sign bit encodes explicit Blocks FOV occlusion (< -0.5 => blocks FOV).
+   const auto packed = static_cast< float >(encodeId(normalId) | (encodeId(heightId) << 12U));
+   return blocksFov ? (-packed - 1.0f) : packed;
 }
 
 struct PerInstanceBuffer

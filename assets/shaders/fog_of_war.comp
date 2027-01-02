@@ -1,0 +1,91 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D occluderMap;
+layout(std430, set = 0, binding = 1) readonly buffer PolarDepthBuffer
+{
+    float depths[];
+} polar;
+layout(rgba8, set = 0, binding = 2) writeonly uniform image2D fogVisibility;
+
+layout(push_constant) uniform FogVisPush
+{
+    ivec2 extent;
+    vec2 viewerPos;
+    uint rayCount;
+    float viewRadius;      // 0 => unlimited across viewport
+    float wallRevealPx;    // Front wall depth revealed in pixels
+    float shadowSoftness;  // [0..1]
+} params;
+
+const float PI = 3.14159265359;
+const float TWO_PI = 6.28318530718;
+
+float compareTap(int bin, float dist, bool isWall, float feather)
+{
+    int count = int(params.rayCount);
+    int wrapped = ((bin % count) + count) % count;
+    float wallDist = polar.depths[wrapped];
+    float allowed = isWall ? (wallDist + params.wallRevealPx) : (wallDist + 1.25);
+    return smoothstep(allowed + feather, allowed - feather, dist);
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(pixel, params.extent)))
+        return;
+
+    vec2 pixelPos = vec2(pixel) + 0.5;
+    vec2 toPixel = pixelPos - params.viewerPos;
+    float dist = length(toPixel);
+
+    if (dist < 1.5)
+    {
+        imageStore(fogVisibility, pixel, vec4(1.0, 0.0, 0.0, 1.0));
+        return;
+    }
+
+    float rangeFactor = 1.0;
+    if (params.viewRadius > 1.0)
+    {
+        float innerR = params.viewRadius * (1.0 - 0.18 * max(params.shadowSoftness, 0.15));
+        rangeFactor = 1.0 - smoothstep(innerR, params.viewRadius, dist);
+        if (rangeFactor <= 0.001)
+        {
+            imageStore(fogVisibility, pixel, vec4(0.0, 0.0, 0.0, 1.0));
+            return;
+        }
+    }
+
+    bool isWall = texelFetch(occluderMap, pixel, 0).r > 0.5;
+    float angle = atan(toPixel.y, toPixel.x);
+    float rayPos = fract((angle + PI) / TWO_PI) * float(params.rayCount) - 0.5;
+    int baseBin = int(floor(rayPos));
+    float frac = rayPos - floor(rayPos);
+
+    // Subtle distance-scaled angular PCF keeps wall-corner shadows crisp yet anti-aliased.
+    float feather = isWall ? max(3.5, params.wallRevealPx * 0.25) : 1.5;
+    int spread = max(1, int(round(mix(1.0, 4.0, params.shadowSoftness))));
+
+    float vis = 0.0;
+    const float w0 = 0.10;
+    const float w1 = 0.22;
+    const float w2 = 0.36;
+
+    float tNeg2 = mix(compareTap(baseBin - 2 * spread, dist, isWall, feather),
+                      compareTap(baseBin - 2 * spread + 1, dist, isWall, feather), frac);
+    float tNeg1 = mix(compareTap(baseBin - spread, dist, isWall, feather),
+                      compareTap(baseBin - spread + 1, dist, isWall, feather), frac);
+    float tMid  = mix(compareTap(baseBin, dist, isWall, feather),
+                      compareTap(baseBin + 1, dist, isWall, feather), frac);
+    float tPos1 = mix(compareTap(baseBin + spread, dist, isWall, feather),
+                      compareTap(baseBin + spread + 1, dist, isWall, feather), frac);
+    float tPos2 = mix(compareTap(baseBin + 2 * spread, dist, isWall, feather),
+                      compareTap(baseBin + 2 * spread + 1, dist, isWall, feather), frac);
+
+    vis = w0 * (tNeg2 + tPos2) + w1 * (tNeg1 + tPos1) + w2 * tMid;
+    vis = clamp(vis * rangeFactor, 0.0, 1.0);
+    imageStore(fogVisibility, pixel, vec4(vis, 0.0, 0.0, 1.0));
+}

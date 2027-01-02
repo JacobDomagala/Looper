@@ -1,6 +1,8 @@
 #pragma once
 
 #include "buffer.hpp"
+#include "fog_of_war.hpp"
+#include "fog_of_war_pass.hpp"
 #include "gpu_profiler.hpp"
 #include "radiance_cascades.hpp"
 #include "types.hpp"
@@ -216,9 +218,11 @@ struct RenderData
    VkImageView colorImageView = VK_NULL_HANDLE;
 
    LightingSettings lighting = {};
+   FogOfWarState fogOfWar = {};
    CascadeLayout cascadeLayout = {};
    std::unordered_map< uint32_t, DirectLightSource > directLights = {};
    RadianceCascades radianceCascades;
+   FogOfWarPass fogOfWarPass;
    GpuProfiler gpuProfiler;
 
    glm::mat4 viewMat = {};

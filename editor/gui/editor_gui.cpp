@@ -46,9 +46,10 @@ EditorGUI::RecalculateCommonProperties()
    commonGroup_ = {true, selectedObjects_.front().group};
    commonRenderLayer_ = {false, 0};
    commonCollision_ = {false, false};
+   commonBlocksFov_ = {false, false};
    bool foundGameObject = false;
 
-   for (const auto& [id, isEmitter, collision, layer, group] : selectedObjects_)
+   for (const auto& [id, isEmitter, collision, blocksFov, layer, group] : selectedObjects_)
    {
       if (commonGroup_.first && group != commonGroup_.second)
       {
@@ -61,6 +62,7 @@ EditorGUI::RecalculateCommonProperties()
          {
             commonRenderLayer_ = {true, layer};
             commonCollision_ = {true, collision};
+            commonBlocksFov_ = {true, blocksFov};
             foundGameObject = true;
          }
          else
@@ -72,6 +74,10 @@ EditorGUI::RecalculateCommonProperties()
             if (commonCollision_.first && collision != commonCollision_.second)
             {
                commonCollision_.first = false;
+            }
+            if (commonBlocksFov_.first && blocksFov != commonBlocksFov_.second)
+            {
+               commonBlocksFov_.first = false;
             }
          }
       }
@@ -505,6 +511,7 @@ EditorGUI::LevelLoaded(const std::shared_ptr< Level >& loadedLevel)
 {
    CancelPendingObjectEdit();
    hasPendingLightingEdit_ = false;
+   hasPendingFogOfWarEdit_ = false;
    history_.Clear();
 
    currentLevel_ = loadedLevel;
@@ -570,6 +577,7 @@ EditorGUI::LevelUnloaded()
 {
    CancelPendingObjectEdit();
    hasPendingLightingEdit_ = false;
+   hasPendingFogOfWarEdit_ = false;
    history_.Clear();
 
    currentlySelectedGameObject_ = Object::INVALID_ID;
@@ -621,6 +629,8 @@ EditorGUI::ObjectSelected(Object::ID ID, bool groupSelect)
    const bool isEmitter = Object::GetTypeFromID(ID) == ObjectType::EMITTER;
    const bool hasCollision =
       isEmitter ? false : parent_.GetLevel().GetGameObjectRef(ID).GetHasCollision();
+   const bool blocksFov =
+      isEmitter ? false : parent_.GetLevel().GetGameObjectRef(ID).GetBlocksFov();
    const int32_t layer =
       isEmitter ? 0 : parent_.GetLevel().GetGameObjectRef(ID).GetSprite().GetRenderInfo().layer;
    const auto& group = parent_.GetLevel().GetEntityEditorGroup(ID);
@@ -633,6 +643,7 @@ EditorGUI::ObjectSelected(Object::ID ID, bool groupSelect)
          .ID = ID,
          .isEmitter = isEmitter,
          .collision = hasCollision,
+         .blocksFov = blocksFov,
          .layer = layer,
          .group = group,
       });
@@ -641,6 +652,7 @@ EditorGUI::ObjectSelected(Object::ID ID, bool groupSelect)
    {
       selIt->isEmitter = isEmitter;
       selIt->collision = hasCollision;
+      selIt->blocksFov = blocksFov;
       selIt->layer = layer;
       selIt->group = group;
    }
@@ -830,6 +842,7 @@ EditorGUI::CaptureObjectSnapshot(Object::ID id) const
    snap.attachedEmitters = gameObject.GetEmitterSpecs();
    snap.renderLayer = gameObject.GetSprite().GetRenderInfo().layer;
    snap.hasCollision = gameObject.GetHasCollision();
+   snap.blocksFov = gameObject.GetBlocksFov();
    snap.editorGroup = gameObject.editorGroup_;
    if (gameObject.GetType() == ObjectType::ENEMY)
    {
@@ -986,6 +999,11 @@ EditorGUI::ApplyObjectSnapshot(const ObjectSnapshot& snapshot)
       gameObject.SetHasCollision(snapshot.hasCollision);
    }
 
+   if (gameObject.GetBlocksFov() != snapshot.blocksFov)
+   {
+      gameObject.SetBlocksFov(snapshot.blocksFov);
+   }
+
    if (gameObject.GetType() == ObjectType::ENEMY)
    {
       auto& enemy = dynamic_cast< Enemy& >(gameObject);
@@ -1039,6 +1057,7 @@ EditorGUI::ApplyObjectSnapshot(const ObjectSnapshot& snapshot)
        selIt != selectedObjects_.end())
    {
       selIt->collision = gameObject.GetHasCollision();
+      selIt->blocksFov = gameObject.GetBlocksFov();
       selIt->layer = gameObject.GetSprite().GetRenderInfo().layer;
       selIt->group = gameObject.editorGroup_;
    }
@@ -1206,6 +1225,18 @@ EditorGUI::FlushPendingUIEdits()
                                  std::move(label));
       }
    }
+
+   if (hasPendingFogOfWarEdit_)
+   {
+      hasPendingFogOfWarEdit_ = false;
+      pendingFogOfWarWidgetID_ = 0U;
+      auto label = std::exchange(pendingFogOfWarLabel_, {});
+      if (currentLevel_)
+      {
+         RecordLevelFogOfWarEdit(pendingBeforeFogOfWar_, currentLevel_->GetFogOfWarSettings(),
+                                 std::move(label));
+      }
+   }
 }
 
 void
@@ -1303,6 +1334,23 @@ EditorGUI::RecordLevelLightingEdit(const renderer::LightingSettings& before,
 }
 
 void
+EditorGUI::RecordLevelFogOfWarEdit(const renderer::FogOfWarSettings& before,
+                                   const renderer::FogOfWarSettings& after, std::string label)
+{
+   if (renderer::FogOfWarSettingsEqual(before, after))
+   {
+      return;
+   }
+
+   EditorAction action;
+   action.kind = EditorAction::Kind::LevelFogOfWar;
+   action.label = std::move(label);
+   action.beforeFogOfWar = before;
+   action.afterFogOfWar = after;
+   history_.Push(std::move(action));
+}
+
+void
 EditorGUI::Undo()
 {
    ReplayHistory(true);
@@ -1386,6 +1434,11 @@ EditorGUI::ReplayHistory(bool undo)
 
       case EditorAction::Kind::LevelLighting: {
          currentLevel_->SetLightingSettings(undo ? action->beforeLighting : action->afterLighting);
+      }
+      break;
+
+      case EditorAction::Kind::LevelFogOfWar: {
+         currentLevel_->SetFogOfWarSettings(undo ? action->beforeFogOfWar : action->afterFogOfWar);
       }
       break;
    }

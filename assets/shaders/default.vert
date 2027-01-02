@@ -6,6 +6,8 @@ layout(set = 0, binding = 0) uniform UniformBufferObject
    vec4 u_lighting; // enabled, ambient, intensity, coverage scale
    vec4 u_viewport; // viewport size, lighting capture UV offset
    vec4 u_postFx;   // rewind intensity, rewind time (s), smear dir X, smear dir Y
+   vec4 u_fogOfWar;       // active, exploredBrightness, exploredDesaturation, exploreMemory
+   vec4 u_fogWorldBounds; // worldOrigin.xy, worldSize.xy
 }
 ubo;
 
@@ -40,6 +42,7 @@ layout(location = 0) out VS_OUT
    flat vec2 fScreenBitangent;
    flat vec4 fEmissionOpacity;
    flat float fReceivesLight;
+   vec2 fWorldPos;
 }
 vs_out;
 
@@ -90,7 +93,9 @@ main(void)
 
    vs_out.fDiffSampl = int(curInstanceData.texSamples.x);
    vs_out.fExtraSampl = int(curInstanceData.texSamples.y);
-   uint packedExtraMaps = uint(max(curInstanceData.texSamples.z, 0.0) + 0.5);
+   float rawExtraMaps = curInstanceData.texSamples.z;
+   uint packedExtraMaps =
+      uint(max(rawExtraMaps < 0.0 ? (-rawExtraMaps - 1.0) : rawExtraMaps, 0.0) + 0.5);
    vs_out.fNormalSampl = int(packedExtraMaps & 0xFFFu);
 
    mat4 modelMat = curInstanceData.modelMat;
@@ -113,5 +118,6 @@ main(void)
       vs_out.fScreenBitangent = vec2(0.0, -1.0);
    }
 
+   vs_out.fWorldPos = (modelMat * vec4(a_position.xyz, 1.0f)).xy;
    gl_Position = mvp * vec4(a_position.xyz, 1.0f);
 }

@@ -5,6 +5,7 @@
 #include "game/object.hpp"
 #include "game/sprite_animation.hpp"
 #include "game/weapon.hpp"
+#include "renderer/fog_of_war.hpp"
 #include "renderer/lighting.hpp"
 #include "renderer/types.hpp"
 
@@ -79,6 +80,7 @@ struct ObjectSnapshot
    renderer::SpriteSheetFrame atlasFrame = {};
    renderer::LightingMaterial lighting = {};
    bool hasCollision = false;
+   bool blocksFov = false;
    WeaponType enemyWeapon = WeaponType::NONE;
    Animatable::ANIMATION_TYPE animationType = Animatable::ANIMATION_TYPE::REVERSABLE;
 
@@ -174,7 +176,8 @@ ObjectSnapshotsEqual(const ObjectSnapshot& a, const ObjectSnapshot& b)
        || !FloatEqual(a.spriteAnimation.speed, b.spriteAnimation.speed)
        || a.spriteAnimation.playing != b.spriteAnimation.playing
        || !LightingMaterialsEqual(a.lighting, b.lighting) || a.renderLayer != b.renderLayer
-       || a.hasCollision != b.hasCollision || a.editorGroup != b.editorGroup
+       || a.hasCollision != b.hasCollision || a.blocksFov != b.blocksFov
+       || a.editorGroup != b.editorGroup
        || a.enemyWeapon != b.enemyWeapon || a.playerWeapons != b.playerWeapons
        || a.animationType != b.animationType
        || !AnimationPointsEqual(a.startAnimationPoint, b.startAnimationPoint)
@@ -266,7 +269,8 @@ struct EditorAction
       CreateObjects,
       DeleteObjects,
       Groups,
-      LevelLighting
+      LevelLighting,
+      LevelFogOfWar
    };
 
    Kind kind = Kind::EditObjects;
@@ -277,6 +281,8 @@ struct EditorAction
    GroupSnapshot afterGroups;
    renderer::LightingSettings beforeLighting = {};
    renderer::LightingSettings afterLighting = {};
+   renderer::FogOfWarSettings beforeFogOfWar = {};
+   renderer::FogOfWarSettings afterFogOfWar = {};
 };
 
 class EditorHistory

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <string>
 #include <thread>
 
@@ -327,6 +328,7 @@ Game::UpdateGameState()
    const float dtSeconds = static_cast< float >(deltaTime_.count()) * 0.001f;
    currentLevel_->UpdateAudio(currentLevel_->GetPlayer().GetCenteredPosition(), dtSeconds, true,
                               m_reverse);
+   currentLevel_->UpdateFogOfWarVisibility(dtSeconds, true);
 }
 
 void
@@ -418,6 +420,21 @@ Game::LoadLevel(const std::string& pathToLevel)
    rewindEffectTime_ = 0.0f;
    hud_.RefreshWeaponIcons();
 
+   currentLevel_->UpdateFogOfWarVisibility(0.0f, true);
+   const auto& player = currentLevel_->GetPlayer();
+   const auto& fogSettings = currentLevel_->GetFogOfWarSettings();
+   const auto levelSize = currentLevel_->GetSize();
+   auto& renderData = renderer::GetRenderData();
+   renderData.fogOfWar = {
+      .viewerPos = player.GetCenteredPosition(),
+      .worldBounds = {0.0f, 0.0f, static_cast< float >(std::max(levelSize.x, 1)),
+                      static_cast< float >(std::max(levelSize.y, 1))},
+      .playerRenderIdx = player.GetSprite().GetRenderIdx(),
+      .settings = fogSettings,
+      .active = fogSettings.enabled,
+   };
+   renderData.fogOfWarPass.ResetExplored();
+
    workQueue_.PushWorkUnit([this] { return windowInFocus_; },
                            [] { renderer::RecreateQuadPipeline(); });
 }
@@ -499,6 +516,17 @@ Game::ProcessInput(time::milliseconds deltaTime)
       * camera_.GetViewMatrix();
    renderData.projMat = camera_.GetProjectionMatrix();
    renderData.postFx = {rewindEffectIntensity_, rewindEffectTime_, 1.0f, 0.0f};
+   const auto& player = currentLevel_->GetPlayer();
+   const auto& fogSettings = currentLevel_->GetFogOfWarSettings();
+   const auto levelSize = currentLevel_->GetSize();
+   renderData.fogOfWar = {
+      .viewerPos = player.GetCenteredPosition(),
+      .worldBounds = {0.0f, 0.0f, static_cast< float >(std::max(levelSize.x, 1)),
+                      static_cast< float >(std::max(levelSize.y, 1))},
+      .playerRenderIdx = player.GetSprite().GetRenderIdx(),
+      .settings = fogSettings,
+      .active = fogSettings.enabled,
+   };
 }
 
 void

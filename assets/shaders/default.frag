@@ -6,12 +6,16 @@ layout(set = 0, binding = 2) uniform sampler2D textures[512];
 layout(set = 0, binding = 3) uniform sampler2D irradiance;
 layout(set = 0, binding = 4) uniform sampler2D irradianceDirX;
 layout(set = 0, binding = 5) uniform sampler2D irradianceDirY;
+layout(set = 0, binding = 6) uniform sampler2D fogVisibility;
+layout(set = 0, binding = 7) uniform sampler2D fogExplored;
 layout(set = 0, binding = 0) uniform UniformBufferObject
 {
     mat4 viewProj;
-    vec4 lighting; // enabled, ambient, intensity, coverage scale
-    vec4 viewport; // width, height, lighting capture UV offset
-    vec4 postFx;   // rewind intensity, rewind time (s), smear dir X, smear dir Y
+    vec4 lighting;       // enabled, ambient, intensity, coverage scale
+    vec4 viewport;       // width, height, lighting capture UV offset
+    vec4 postFx;         // rewind intensity, rewind time (s), smear dir X, smear dir Y
+    vec4 fogOfWar;       // active, exploredBrightness, exploredDesaturation, exploreMemory
+    vec4 fogWorldBounds; // worldOrigin.xy, worldSize.xy
 } ubo;
 
 layout(location = 0) in VS_OUT
@@ -29,6 +33,7 @@ layout(location = 0) in VS_OUT
    flat vec2 fScreenBitangent;
    flat vec4 fEmissionOpacity;
    flat float fReceivesLight;
+   vec2 fWorldPos;
 }
 fs_in;
 
@@ -147,6 +152,24 @@ main(void)
             illumination = vec3(ubo.lighting.y) + ubo.lighting.z * rad;
         }
         outColor.rgb = toneMapFilmic(outColor.rgb * (illumination + fs_in.fEmissionOpacity.rgb));
+    }
+    if (ubo.fogOfWar.x > 0.5)
+    {
+        vec2 screenUV = gl_FragCoord.xy / max(ubo.viewport.xy, vec2(1.0));
+        float curVis = clamp(texture(fogVisibility, screenUV).r, 0.0, 1.0);
+        float lum = dot(outColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        vec3 shadowTint = vec3(lum) * vec3(0.76, 0.85, 1.0);
+        vec3 unseenRgb =
+            mix(outColor.rgb, shadowTint, clamp(ubo.fogOfWar.z, 0.0, 1.0)) * ubo.fogOfWar.y;
+        vec3 shadedRgb = mix(unseenRgb, outColor.rgb, curVis);
+        if (ubo.fogOfWar.w > 0.5)
+        {
+            vec2 worldUV = (fs_in.fWorldPos - ubo.fogWorldBounds.xy)
+                         / max(ubo.fogWorldBounds.zw, vec2(1e-4));
+            float explored = clamp(texture(fogExplored, worldUV).r, 0.0, 1.0);
+            shadedRgb *= max(curVis, explored);
+        }
+        outColor.rgb = shadedRgb;
     }
     if (rewindAmt > 0.001)
     {

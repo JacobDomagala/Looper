@@ -1,0 +1,46 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D fogVisibility;
+layout(rgba8, set = 0, binding = 1) uniform image2D exploredMap;
+
+layout(push_constant) uniform FogExplorePush
+{
+    mat4 viewProj;
+    ivec2 minTexel;
+    ivec2 maxTexel;
+    ivec2 exploredExtent;
+    vec2 worldOrigin;
+    vec2 worldSize;
+    vec2 pad;
+} params;
+
+void main()
+{
+    ivec2 texel = params.minTexel + ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThan(texel, params.maxTexel)))
+        return;
+
+    vec2 worldUV = (vec2(texel) + 0.5) / vec2(params.exploredExtent);
+    vec2 worldPos = params.worldOrigin + worldUV * params.worldSize;
+
+    vec4 clip = params.viewProj * vec4(worldPos, 0.0, 1.0);
+    if (abs(clip.w) < 1e-6)
+        return;
+
+    vec2 screenUV = (clip.xy / clip.w) * 0.5 + 0.5;
+    if (any(lessThan(screenUV, vec2(0.0))) || any(greaterThan(screenUV, vec2(1.0))))
+        return;
+
+    float curVis = texture(fogVisibility, screenUV).r;
+    if (curVis <= 0.01)
+        return;
+
+    float prev = imageLoad(exploredMap, texel).r;
+    float next = max(prev, curVis);
+    if (next > prev + 0.002)
+    {
+        imageStore(exploredMap, texel, vec4(next, 0.0, 0.0, 1.0));
+    }
+}

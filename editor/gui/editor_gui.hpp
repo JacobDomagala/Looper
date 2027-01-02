@@ -139,6 +139,10 @@ class EditorGUI : public InputListener
                            const renderer::LightingSettings& after, std::string label);
 
    void
+   RecordLevelFogOfWarEdit(const renderer::FogOfWarSettings& before,
+                           const renderer::FogOfWarSettings& after, std::string label);
+
+   void
    Undo();
 
    void
@@ -301,6 +305,7 @@ class EditorGUI : public InputListener
       Object::ID ID = {};
       bool isEmitter = false;
       bool collision = {};
+      bool blocksFov = false;
       int32_t layer = {};
       std::string group = {};
    };
@@ -312,6 +317,7 @@ class EditorGUI : public InputListener
    // Common properties
    std::pair< bool, int32_t > commonRenderLayer_ = {false, 0};
    std::pair< bool, bool > commonCollision_ = {false, false};
+   std::pair< bool, bool > commonBlocksFov_ = {false, false};
    std::pair< bool, std::string > commonGroup_ = {false, "Default"};
 
    std::vector< SelectedObjectInfo > selectedObjects_ = {};
@@ -341,6 +347,11 @@ class EditorGUI : public InputListener
    uint32_t pendingLightingWidgetID_ = 0U;
    std::string pendingLightingLabel_ = {};
    renderer::LightingSettings pendingBeforeLighting_ = {};
+
+   bool hasPendingFogOfWarEdit_ = false;
+   uint32_t pendingFogOfWarWidgetID_ = 0U;
+   std::string pendingFogOfWarLabel_;
+   renderer::FogOfWarSettings pendingBeforeFogOfWar_ = {};
 
    // Callbacks wired by Editor (avoids exposing Editor internals to EditorGUI)
    std::function< void(Object::ID) > onRemoveAnimationPointEditorObjects_;

@@ -101,7 +101,9 @@ void main()
     vs_out.fReceivesLight = receivesLight;
     vs_out.fDiffSampl = int(cur.texSamples.x);
     vs_out.fExtraSampl = int(cur.texSamples.y);
-    uint packedExtraMaps = uint(max(cur.texSamples.z, 0.0) + 0.5);
+    float rawExtraMaps = cur.texSamples.z;
+    uint packedExtraMaps =
+        uint(max(rawExtraMaps < 0.0 ? (-rawExtraMaps - 1.0) : rawExtraMaps, 0.0) + 0.5);
     vs_out.fHeightSampl = int((packedExtraMaps >> 12u) & 0xFFFu);
 
     mat4 modelMat = cur.modelMat;

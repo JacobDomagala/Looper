@@ -39,6 +39,19 @@ class Sprite
    void
    SetColor(const glm::vec4& color);
 
+   // Non-rewound visibility fade multiplier (e.g. Fog of War hiding outside FOV).
+   void
+   SetRenderOpacityMultiplier(float multiplier);
+
+   [[nodiscard]] float
+   GetRenderOpacityMultiplier() const;
+
+   void
+   SetBlocksFov(bool blocks);
+
+   [[nodiscard]] bool
+   GetBlocksFov() const;
+
    void
    SetLightingMaterial(const LightingMaterial& material);
 
@@ -200,6 +213,9 @@ class Sprite
    glm::vec2 initialSize_ = {};
 
  private:
+   [[nodiscard]] glm::vec4
+   GetEffectiveRenderColor() const;
+
    void
    ComputeBoundingBox();
 
@@ -231,6 +247,9 @@ class Sprite
 
       // sprite's texture (stored in State so time rewind restores runtime sprite-set switches)
       TextureIDs textures_ = {0, -1, -1, -1};
+
+      // Explicit opt-in for Fog of War occlusion (no sprite blocks FOV by default)
+      bool blocksFov_ = false;
    };
 
    StateList< State > statesQueue_ = {};
@@ -238,6 +257,7 @@ class Sprite
 
    // width and height
    glm::vec2 size_ = {};
+   float renderOpacityMultiplier_ = 1.0f;
    bool changed_ = false;
    bool hasVertices_ = false;
    RenderInfo renderInfo_ = {};
