@@ -2,6 +2,7 @@
 
 #include "collision.hpp"
 #include "combat.hpp"
+#include "emitter.hpp"
 #include "enemy.hpp"
 #include "path_finder.hpp"
 #include "player.hpp"
@@ -41,6 +42,14 @@ class Level
 
    Object::ID
    AddGameObjectWithID(ObjectType objectType, const glm::vec2& position, Object::ID forcedID);
+
+   Object::ID
+   AddEmitter(const glm::vec2& position,
+              const EmitterSpec& spec = MakeDefaultStandaloneLightSpec());
+
+   Object::ID
+   AddEmitterWithID(const glm::vec2& position, Object::ID forcedID,
+                    const EmitterSpec& spec = MakeDefaultStandaloneLightSpec());
 
    [[nodiscard]] bool
    HasObject(Object::ID id) const;
@@ -128,6 +137,45 @@ class Level
 
    [[nodiscard]] std::vector< Enemy >&
    GetEnemies();
+
+   [[nodiscard]] Emitter&
+   GetEmitterRef(Object::ID emitterID);
+
+   [[nodiscard]] const Emitter&
+   GetEmitterRef(Object::ID emitterID) const;
+
+   [[nodiscard]] const std::vector< Emitter >&
+   GetEmitters() const;
+
+   [[nodiscard]] std::vector< Emitter >&
+   GetEmitters();
+
+   [[nodiscard]] glm::vec2
+   GetEntityPosition(Object::ID id) const;
+
+   [[nodiscard]] float
+   GetEntityRotation(Object::ID id) const;
+
+   [[nodiscard]] glm::vec2
+   GetEntitySize(Object::ID id) const;
+
+   [[nodiscard]] const std::string&
+   GetEntityName(Object::ID id) const;
+
+   [[nodiscard]] const std::string&
+   GetEntityEditorGroup(Object::ID id) const;
+
+   void
+   SetEntityEditorGroup(Object::ID id, const std::string& group);
+
+   void
+   MoveEntity(Object::ID id, const glm::vec2& delta);
+
+   void
+   RotateEntity(Object::ID id, float angle, bool cumulative = false);
+
+   void
+   ScaleEntity(Object::ID id, const glm::vec2& value, bool cumulative = false);
 
    void
    Update(bool isReverse);
@@ -276,7 +324,8 @@ class Level
    GetGameObjectOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer);
 
    [[nodiscard]] std::vector< Object::ID >
-   GetGameObjectsOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer);
+   GetGameObjectsOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer,
+                                    bool includeEmitters = false);
 
    [[nodiscard]] uint32_t
    GetTileSize() const;
@@ -318,6 +367,8 @@ class Level
    std::vector< Enemy > enemies_ = {};
    std::unordered_map< Object::ID, size_t > objectToIdx_ = {};
    std::vector< GameObject > objects_ = {};
+   std::unordered_map< Object::ID, size_t > emitterToIdx_;
+   std::vector< Emitter > emitters_;
    CombatSystem combatSystem_ = {};
 };
 

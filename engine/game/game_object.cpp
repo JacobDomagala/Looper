@@ -6,8 +6,10 @@
 #include "renderer/window/window.hpp"
 #include "utils/file_manager.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <iterator>
 #include <numbers>
 
 namespace looper {
@@ -86,6 +88,7 @@ GameObject::Setup(Application* application, const glm::vec2& position, const glm
    atlasFrame_ = {};
    sprite_.SetSheetFrame({});
    spriteAnimator_.Clear();
+   attachedEmitters_.clear();
    currentGameObjectState_.visible_ = true;
    currentGameObjectState_.previousPosition_ = position;
    animationPoints_.clear();
@@ -369,6 +372,102 @@ GameObject::GetForwardAngleOffset() const
    return spriteAnimator_.GetForwardAngleOffset();
 }
 
+float
+GameObject::GetWorldFacingAngle() const
+{
+   return sprite_.GetRotation() + GetForwardAngleOffset();
+}
+
+size_t
+GameObject::AddEmitter(const EmitterSpec& spec)
+{
+   attachedEmitters_.emplace_back(spec);
+   return attachedEmitters_.size() - 1U;
+}
+
+void
+GameObject::RemoveEmitter(size_t index)
+{
+   if (index >= attachedEmitters_.size())
+   {
+      return;
+   }
+   attachedEmitters_.at(index).ReleaseRenderResources();
+   attachedEmitters_.erase(attachedEmitters_.begin() + static_cast< std::ptrdiff_t >(index));
+}
+
+void
+GameObject::ClearEmitters()
+{
+   for (auto& emitter : attachedEmitters_)
+   {
+      emitter.ReleaseRenderResources();
+   }
+   attachedEmitters_.clear();
+}
+
+void
+GameObject::SetEmitterSpecs(const std::vector< EmitterSpec >& specs)
+{
+   if (attachedEmitters_.size() > specs.size())
+   {
+      for (size_t i = specs.size(); i < attachedEmitters_.size(); ++i)
+      {
+         attachedEmitters_.at(i).ReleaseRenderResources();
+      }
+      attachedEmitters_.resize(specs.size());
+   }
+
+   for (size_t i = 0; i < specs.size(); ++i)
+   {
+      if (i < attachedEmitters_.size())
+      {
+         attachedEmitters_.at(i).SetSpec(specs.at(i));
+      }
+      else
+      {
+         attachedEmitters_.emplace_back(specs.at(i));
+      }
+   }
+}
+
+std::vector< EmitterSpec >
+GameObject::GetEmitterSpecs() const
+{
+   std::vector< EmitterSpec > result;
+   result.reserve(attachedEmitters_.size());
+   std::ranges::transform(attachedEmitters_, std::back_inserter(result),
+                          [](const auto& emitter) { return emitter.GetSpec(); });
+   return result;
+}
+
+const std::vector< AttachedEmitter >&
+GameObject::GetAttachedEmitters() const
+{
+   return attachedEmitters_;
+}
+
+std::vector< AttachedEmitter >&
+GameObject::GetAttachedEmitters()
+{
+   return attachedEmitters_;
+}
+
+bool
+GameObject::HasAttachedEmitters() const
+{
+   return !attachedEmitters_.empty();
+}
+
+void
+GameObject::ReleaseEmitterRenderResources()
+{
+   for (auto& emitter : attachedEmitters_)
+   {
+      emitter.ReleaseRenderResources();
+   }
+}
+
 void
 GameObject::ApplySpriteAnimationFrame()
 {
@@ -391,15 +490,22 @@ GameObject::UpdateSpriteAnimationPreview(time::milliseconds deltaTime)
 bool
 GameObject::HasDynamicLight() const
 {
-   return sprite_.HasDynamicLight();
+   return sprite_.HasDynamicLight()
+          || std::ranges::any_of(attachedEmitters_,
+                                 [](const auto& emitter) { return emitter.HasDynamicLight(); });
 }
 
 void
 GameObject::UpdateDynamicLightPreview(time::milliseconds deltaTime)
 {
+   const float dtSeconds = deltaTime.count() * 0.001f;
    if (sprite_.HasDynamicLight())
    {
-      sprite_.StepLightTime(deltaTime.count() * 0.001f);
+      sprite_.StepLightTime(dtSeconds);
+   }
+   for (auto& emitter : attachedEmitters_)
+   {
+      emitter.UpdatePreview(dtSeconds);
    }
 }
 
@@ -407,6 +513,10 @@ void
 GameObject::ResetDynamicLight()
 {
    sprite_.ResetLightTime();
+   for (auto& emitter : attachedEmitters_)
+   {
+      emitter.ResetDynamicLight();
+   }
 }
 
 void
@@ -521,6 +631,10 @@ GameObject::Update(bool isReverse)
    if (isReverse)
    {
       UpdateInternal(true);
+      for (auto& emitter : attachedEmitters_)
+      {
+         emitter.Update(0.0f, true);
+      }
       if (GetType() == ObjectType::OBJECT && HasAnimation())
       {
          Animatable::UpdateAnimation(true);
@@ -534,7 +648,12 @@ GameObject::Update(bool isReverse)
       spriteAnimator_.SaveState();
       UpdateInternal(false);
       const auto dt = appHandle_ != nullptr ? appHandle_->GetDeltaTime() : time::milliseconds(0);
-      sprite_.StepLightTime(dt.count() * 0.001f);
+      const float dtSeconds = dt.count() * 0.001f;
+      sprite_.StepLightTime(dtSeconds);
+      for (auto& emitter : attachedEmitters_)
+      {
+         emitter.Update(dtSeconds, false);
+      }
       if (GetType() == ObjectType::OBJECT && HasAnimation())
       {
          const auto moveBy = Animate(dt);
@@ -573,6 +692,17 @@ GameObject::Render()
    }
 
    sprite_.Render();
+
+   if (!attachedEmitters_.empty())
+   {
+      const auto pos = GetPosition();
+      const float facing = GetWorldFacingAngle();
+      const bool visible = Visible();
+      for (auto& emitter : attachedEmitters_)
+      {
+         emitter.Render(pos, facing, visible);
+      }
+   }
 }
 
 Game*
