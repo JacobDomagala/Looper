@@ -210,6 +210,12 @@ class GameObject : public Object, public Animatable
    [[nodiscard]] bool
    GetHasCollision() const;
 
+   void
+   SetBlocksFov(bool blocks);
+
+   [[nodiscard]] bool
+   GetBlocksFov() const;
+
    [[nodiscard]] const std::vector< Tile >&
    GetOccupiedNodes() const;
 

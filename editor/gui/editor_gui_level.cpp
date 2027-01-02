@@ -552,19 +552,6 @@ EditorGUI::RenderLevelMenu() // NOLINT
          FlushPendingUIEdits();
       }
 
-      const auto beforeWallOp = settings;
-      if (ImGui::SliderFloat("Wall opacity threshold", &settings.wallOpacityThreshold, 0.1f, 1.0f,
-                             "%.2f"))
-      {
-         beginFogWidget(beforeWallOp, "Change Wall Opacity Threshold", ImGui::GetItemID());
-         currentLevel_->SetFogOfWarSettings(settings);
-         finishFogWidgetIfDiscrete();
-      }
-      if (ImGui::IsItemDeactivatedAfterEdit())
-      {
-         FlushPendingUIEdits();
-      }
-
       const auto beforeSoft = settings;
       if (ImGui::SliderFloat("Shadow softness", &settings.shadowSoftness, 0.0f, 1.0f, "%.2f"))
       {
@@ -581,6 +568,8 @@ EditorGUI::RenderLevelMenu() // NOLINT
       {
          renderer::GetRenderData().fogOfWarPass.ResetExplored();
       }
+      ImGui::TextWrapped(
+         "Check 'Blocks FOV' on objects in the Object panel to cast Fog of War shadows.");
    }
 
    if (ImGui::CollapsingHeader("Audio"))

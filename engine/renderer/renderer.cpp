@@ -1100,7 +1100,8 @@ MeshDeletedForApp(ApplicationType type, const RenderInfo& renderInfo)
 RenderInfo
 MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
            const TextureIDs& textures_in, const glm::mat4& modelMat, const glm::vec4& color,
-           const LightingMaterial& material, const SpriteSheetFrame& sheetFrame, float lightTime)
+           const LightingMaterial& material, const SpriteSheetFrame& sheetFrame, float lightTime,
+           bool blocksFov)
 {
    auto* renderData = &Data::renderData_[boundApplication_];
    // convert from depth value to render layer
@@ -1168,7 +1169,7 @@ MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
    ++renderData->totalNumMeshes;
 
    SubmitMeshData(static_cast< uint32_t >(idx), textures_in, modelMat, color, material, sheetFrame,
-                  lightTime);
+                  lightTime, blocksFov);
    updateVertexBuffer_ = true;
    renderLayersChanged_.set(static_cast< size_t >(layer));
 
@@ -1178,7 +1179,7 @@ MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,
 void
 SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& modelMat,
                const glm::vec4& color, const LightingMaterial& material,
-               const SpriteSheetFrame& sheetFrame, float lightTime)
+               const SpriteSheetFrame& sheetFrame, float lightTime, bool blocksFov)
 {
    auto& renderData = Data::renderData_[boundApplication_];
    auto& object = renderData.perInstance.at(idx);
@@ -1250,7 +1251,7 @@ SubmitMeshData(const uint32_t idx, const TextureIDs& ids, const glm::mat4& model
       object.texSamples.x = static_cast< float >(ids.at(0));
       // Shift optional mask/normal/height IDs by +1 so zero-initialized buffers mean "none".
       object.texSamples.y = ids.at(1) >= 0 ? static_cast< float >(ids.at(1) + 1) : 0.0f;
-      object.texSamples.z = PackOptionalTextureIDs(ids.at(2), ids.at(3));
+      object.texSamples.z = PackOptionalTextureIDs(ids.at(2), ids.at(3), blocksFov);
       object.texSamples.w = PackSpriteSheetFrame(sheetFrame);
    }
 

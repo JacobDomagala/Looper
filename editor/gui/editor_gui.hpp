@@ -305,6 +305,7 @@ class EditorGUI : public InputListener
       Object::ID ID = {};
       bool isEmitter = false;
       bool collision = {};
+      bool blocksFov = false;
       int32_t layer = {};
       std::string group = {};
    };
@@ -316,6 +317,7 @@ class EditorGUI : public InputListener
    // Common properties
    std::pair< bool, int32_t > commonRenderLayer_ = {false, 0};
    std::pair< bool, bool > commonCollision_ = {false, false};
+   std::pair< bool, bool > commonBlocksFov_ = {false, false};
    std::pair< bool, std::string > commonGroup_ = {false, "Default"};
 
    std::vector< SelectedObjectInfo > selectedObjects_ = {};

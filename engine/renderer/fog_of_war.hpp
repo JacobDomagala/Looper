@@ -19,8 +19,6 @@ struct FogOfWarSettings
    float exploredDesaturation = 0.72f;
    // How deep into the front face of a blocking wall/building remains visible (world units).
    float wallRevealDepth = 40.0f;
-   // Minimum sprite lighting opacity treated as a sight-blocking wall/building [0.1..1.0].
-   float wallOpacityThreshold = 0.75f;
    // Anti-aliased shadow penumbra softness [0..1].
    float shadowSoftness = 0.35f;
    bool enabled = true;
@@ -45,7 +43,6 @@ SanitizeFogOfWar(FogOfWarSettings settings)
    settings.exploredBrightness = FiniteClamp(settings.exploredBrightness, 0.0f, 1.0f, 0.32f);
    settings.exploredDesaturation = FiniteClamp(settings.exploredDesaturation, 0.0f, 1.0f, 0.72f);
    settings.wallRevealDepth = FiniteClamp(settings.wallRevealDepth, 0.0f, 200.0f, 40.0f);
-   settings.wallOpacityThreshold = FiniteClamp(settings.wallOpacityThreshold, 0.1f, 1.0f, 0.75f);
    settings.shadowSoftness = FiniteClamp(settings.shadowSoftness, 0.0f, 1.0f, 0.35f);
    return settings;
 }
@@ -60,7 +57,6 @@ FogOfWarSettingsEqual(const FogOfWarSettings& a, const FogOfWarSettings& b, floa
           && near(a.exploredBrightness, b.exploredBrightness)
           && near(a.exploredDesaturation, b.exploredDesaturation)
           && near(a.wallRevealDepth, b.wallRevealDepth)
-          && near(a.wallOpacityThreshold, b.wallOpacityThreshold)
           && near(a.shadowSoftness, b.shadowSoftness);
 }
 

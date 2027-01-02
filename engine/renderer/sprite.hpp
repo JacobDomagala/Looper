@@ -47,6 +47,12 @@ class Sprite
    GetRenderOpacityMultiplier() const;
 
    void
+   SetBlocksFov(bool blocks);
+
+   [[nodiscard]] bool
+   GetBlocksFov() const;
+
+   void
    SetLightingMaterial(const LightingMaterial& material);
 
    [[nodiscard]] const LightingMaterial&
@@ -241,6 +247,9 @@ class Sprite
 
       // sprite's texture (stored in State so time rewind restores runtime sprite-set switches)
       TextureIDs textures_ = {0, -1, -1, -1};
+
+      // Explicit opt-in for Fog of War occlusion (no sprite blocks FOV by default)
+      bool blocksFov_ = false;
    };
 
    StateList< State > statesQueue_ = {};

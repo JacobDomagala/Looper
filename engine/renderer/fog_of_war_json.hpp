@@ -44,10 +44,6 @@ ReadFogOfWarSettings(const nlohmann::json& json, const FogOfWarSettings& default
    {
       settings.wallRevealDepth = it->get< float >();
    }
-   if (const auto it = json.find("wall_opacity_threshold"); it != json.end() && it->is_number())
-   {
-      settings.wallOpacityThreshold = it->get< float >();
-   }
    if (const auto it = json.find("shadow_softness"); it != json.end() && it->is_number())
    {
       settings.shadowSoftness = it->get< float >();
@@ -67,7 +63,6 @@ WriteFogOfWarSettings(const FogOfWarSettings& rawSettings)
       {"explored_brightness", settings.exploredBrightness},
       {"explored_desaturation", settings.exploredDesaturation},
       {"wall_reveal_depth", settings.wallRevealDepth},
-      {"wall_opacity_threshold", settings.wallOpacityThreshold},
       {"shadow_softness", settings.shadowSoftness},
    };
 }

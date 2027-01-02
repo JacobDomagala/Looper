@@ -341,6 +341,7 @@ Level::Load(Application* context, const std::string& pathToLevel)
       player_.GetSprite().SetLightingMaterial(
          renderer::ReadLightingMaterial(player.value("lighting", nlohmann::json::object()),
                                         player_.GetSprite().GetLightingMaterial()));
+      player_.SetBlocksFov(player.value("blocks fov", false));
       if (const auto atlasIt = player.find("atlas_frame"); atlasIt != player.end())
       {
          player_.SetAtlasFrame(ReadAtlasFrame(*atlasIt));
@@ -432,6 +433,7 @@ Level::Load(Application* context, const std::string& pathToLevel)
          object.GetSprite().SetLightingMaterial(
             renderer::ReadLightingMaterial(enemy.value("lighting", nlohmann::json::object()),
                                            object.GetSprite().GetLightingMaterial()));
+         object.SetBlocksFov(enemy.value("blocks fov", false));
          if (const auto atlasIt = enemy.find("atlas_frame"); atlasIt != enemy.end())
          {
             object.SetAtlasFrame(ReadAtlasFrame(*atlasIt));
@@ -547,6 +549,7 @@ Level::Load(Application* context, const std::string& pathToLevel)
          gameObject.SetAnimationStartRotation(gameObject.GetSprite().GetRotation()
                                               + gameObject.GetForwardAngleOffset());
          gameObject.SetHasCollision(object.at("has collision"), false);
+         gameObject.SetBlocksFov(object.value("blocks fov", false));
          gameObject.SyncCollision();
       }
    }
@@ -612,6 +615,10 @@ Level::Save(const std::string& pathToLevel)
    json.at("PLAYER").emplace("editor_group", player_.editorGroup_);
    json.at("PLAYER").emplace(
       "lighting", renderer::WriteLightingMaterial(player_.GetSprite().GetLightingMaterial()));
+   if (player_.GetBlocksFov())
+   {
+      json.at("PLAYER").emplace("blocks fov", true);
+   }
    if (player_.HasAtlasFrame())
    {
       json.at("PLAYER").emplace("atlas_frame", WriteAtlasFrame(player_.GetAtlasFrame()));
@@ -654,6 +661,10 @@ Level::Save(const std::string& pathToLevel)
       enemyJson.emplace("editor_group", enemy.editorGroup_);
       enemyJson.emplace("lighting",
                         renderer::WriteLightingMaterial(enemy.GetSprite().GetLightingMaterial()));
+      if (enemy.GetBlocksFov())
+      {
+         enemyJson.emplace("blocks fov", true);
+      }
       if (enemy.HasAtlasFrame())
       {
          enemyJson.emplace("atlas_frame", WriteAtlasFrame(enemy.GetAtlasFrame()));
@@ -707,6 +718,7 @@ Level::Save(const std::string& pathToLevel)
 
       objectJson.emplace("name", object.GetName());
       objectJson.emplace("has collision", object.GetHasCollision());
+      objectJson.emplace("blocks fov", object.GetBlocksFov());
 
       objectJson.emplace("position",
                          nlohmann::json{object.GetPosition().x, object.GetPosition().y});
@@ -832,20 +844,12 @@ Level::IsPointInPlayerFOV(const glm::vec2& worldPoint) const
       }
       const auto& node = pathFinder_.GetNodeFromTile(tile);
       return std::ranges::any_of(node.objectsOnThisNode_, [this, &pos](Object::ID objectID) {
-         if (Object::GetTypeFromID(objectID) != ObjectType::OBJECT)
+         if (objectID == player_.GetID())
          {
             return false;
          }
          const auto& object = GetGameObjectRef(objectID);
-         const bool blocksVision =
-            lighting_.enabled
-               ? (object.GetSprite().GetLightingMaterial().opacity >= fogOfWar_.wallOpacityThreshold)
-               : object.GetHasCollision();
-         if (!blocksVision)
-         {
-            return false;
-         }
-         return object.GetSprite().GetCollisionShape().IsPointOpaque(pos);
+         return object.GetBlocksFov() && object.GetSprite().GetCollisionShape().IsPointOpaque(pos);
       });
    };
 

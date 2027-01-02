@@ -153,7 +153,8 @@ Sprite::ChangeRenderLayer(int32_t newLayer, bool deferBufferUpload)
 
    renderInfo_ = MeshLoaded(vertices_, currentState_.textures_, transformMat,
                             GetEffectiveRenderColor(), currentState_.lighting,
-                            currentState_.sheetFrame_, currentState_.lightTime_);
+                            currentState_.sheetFrame_, currentState_.lightTime_,
+                            currentState_.blocksFov_);
    changed_ = true;
 
    if (!deferBufferUpload)
@@ -225,7 +226,8 @@ Sprite::SetSpriteTextured(const glm::vec2& position, const glm::vec2& size,
 
    renderInfo_ = MeshLoaded(vertices_, currentState_.textures_, transformMat,
                             GetEffectiveRenderColor(), currentState_.lighting,
-                            currentState_.sheetFrame_, currentState_.lightTime_);
+                            currentState_.sheetFrame_, currentState_.lightTime_,
+                            currentState_.blocksFov_);
 }
 
 void
@@ -267,7 +269,8 @@ Sprite::Render()
 
       renderer::SubmitMeshData(static_cast< uint32_t >(renderInfo_.idx), currentState_.textures_,
                                transformMat, GetEffectiveRenderColor(), currentState_.lighting,
-                               currentState_.sheetFrame_, currentState_.lightTime_);
+                               currentState_.sheetFrame_, currentState_.lightTime_,
+                               currentState_.blocksFov_);
 
       changed_ = false;
    }
@@ -411,6 +414,22 @@ float
 Sprite::GetRenderOpacityMultiplier() const
 {
    return renderOpacityMultiplier_;
+}
+
+void
+Sprite::SetBlocksFov(bool blocks)
+{
+   if (currentState_.blocksFov_ != blocks)
+   {
+      currentState_.blocksFov_ = blocks;
+      changed_ = true;
+   }
+}
+
+bool
+Sprite::GetBlocksFov() const
+{
+   return currentState_.blocksFov_;
 }
 
 glm::vec4

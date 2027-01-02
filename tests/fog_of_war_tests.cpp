@@ -33,7 +33,6 @@ TestDefaultsAndSanitize()
    CHECK(std::abs(defaults.viewDistance - 0.0f) < 1e-4f);
    CHECK(defaults.exploredBrightness > 0.05f && defaults.exploredBrightness < 0.6f);
    CHECK(defaults.wallRevealDepth > 0.0f);
-   CHECK(defaults.wallOpacityThreshold >= 0.7f && defaults.wallOpacityThreshold <= 0.9f);
    CHECK(looper::renderer::FogOfWarSettingsEqual(defaults,
                                                  looper::renderer::SanitizeFogOfWar(defaults)));
 
@@ -42,7 +41,6 @@ TestDefaultsAndSanitize()
    bad.exploredBrightness = 5.0f;
    bad.exploredDesaturation = std::numeric_limits< float >::infinity();
    bad.wallRevealDepth = std::numeric_limits< float >::quiet_NaN();
-   bad.wallOpacityThreshold = -1.0f;
    bad.shadowSoftness = 3.0f;
 
    const auto clean = looper::renderer::SanitizeFogOfWar(bad);
@@ -50,7 +48,6 @@ TestDefaultsAndSanitize()
    CHECK(std::abs(clean.exploredBrightness - 1.0f) < 1e-4f);
    CHECK(std::abs(clean.exploredDesaturation - 0.72f) < 1e-4f);
    CHECK(std::abs(clean.wallRevealDepth - 40.0f) < 1e-4f);
-   CHECK(std::abs(clean.wallOpacityThreshold - 0.1f) < 1e-4f);
    CHECK(std::abs(clean.shadowSoftness - 1.0f) < 1e-4f);
 }
 
@@ -72,7 +69,6 @@ TestJsonRoundTrip()
    custom.exploredBrightness = 0.32f;
    custom.exploredDesaturation = 0.6f;
    custom.wallRevealDepth = 64.0f;
-   custom.wallOpacityThreshold = 0.8f;
    custom.shadowSoftness = 0.5f;
 
    const auto encoded = looper::renderer::WriteFogOfWarSettings(custom);

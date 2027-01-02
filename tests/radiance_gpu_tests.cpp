@@ -1512,20 +1512,20 @@ RunHeightOcclusionTest()
 
       data.directLights.clear();
       data.numMeshes.at(2) = 2;
-      // Instance 0: player sprite at x = -0.50 NDC with opacity = 1.0 (must be excluded via playerRenderIdx!).
+      // Instance 0: player sprite at x = -0.50 NDC (even if blocksFov=true, excluded via playerRenderIdx).
       instances.at(0).model =
          glm::translate(glm::mat4(1.0f), {-0.50f, 0.0f, 0.0f})
          * glm::scale(glm::mat4(1.0f), {0.10f, 0.20f, 1.0f});
       instances.at(0).color = glm::vec4(1.0f);
-      instances.at(0).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(0).texSamples = {0.0f, 0.0f, PackOptionalTextureIDs(-1, -1, true), 0.0f};
       instances.at(0).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
-      // Instance 1: tall wall at x = 0.0 NDC (height = 0.85, opacity = 0.90).
+      // Instance 1: explicit blocksFov=true wall at x = 0.0 NDC (height = 0.85, opacity = 0.0).
       instances.at(1).model =
          glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, 0.0f})
          * glm::scale(glm::mat4(1.0f), {0.08f, 1.6f, 1.0f});
       instances.at(1).color = glm::vec4(1.0f);
-      instances.at(1).texSamples = {0.0f, 0.0f, PackOptionalTextureIDs(-1, 3), 0.0f};
-      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.90f};
+      instances.at(1).texSamples = {0.0f, 0.0f, PackOptionalTextureIDs(-1, 3, true), 0.0f};
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.0f};
       Upload(instanceBuffer, instances.data(), sizeof(instances));
 
       data.fogOfWar.active = true;
@@ -1537,7 +1537,6 @@ RunHeightOcclusionTest()
       data.fogOfWar.settings.exploreMemory = true;
       data.fogOfWar.settings.viewDistance = 0.0f;
       data.fogOfWar.settings.wallRevealDepth = 0.04f;
-      data.fogOfWar.settings.wallOpacityThreshold = 0.75f;
       data.fogOfWar.settings.shadowSoftness = 0.25f;
 
       const auto leftView = recordFog(0);
@@ -1573,12 +1572,13 @@ RunHeightOcclusionTest()
                  && sampleRow(expAfterBoth, expDim, expDim / 2U, 0.75f) > 0.90f,
               "Persistent exploration memory must retain previously seen areas after leaving LOS");
 
-      // Low prop (opacity = 0.45 < wallOpacityThreshold 0.75): must NOT block vision!
-      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.45f};
+      // Sprite with blocksFov = false (default) must NEVER block FOV even if lighting opacity = 1.0!
+      instances.at(1).texSamples = {0.0f, 0.0f, PackOptionalTextureIDs(-1, 3, false), 0.0f};
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
       Upload(instanceBuffer, instances.data(), sizeof(instances));
-      const auto lowPropView = recordFog(0);
-      Require(sampleRow(lowPropView, fogW, fogRow, 0.375f) > 0.95f,
-              "Low street props below wallOpacityThreshold must not block Fog of War");
+      const auto nonBlockingView = recordFog(0);
+      Require(sampleRow(nonBlockingView, fogW, fogRow, 0.375f) > 0.95f,
+              "Sprites without Blocks FOV checked must not block Fog of War regardless of opacity");
 
       // ResetExplored() clears explored memory back to 0.
       data.fogOfWar.active = false;

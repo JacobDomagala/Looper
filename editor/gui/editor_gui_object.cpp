@@ -277,6 +277,47 @@ EditorGUI::RenderGroupSelectModifications()
                   ImGui::PopStyleColor(1);
                }
             });
+
+         CreateActionRowLabel(
+            "Blocks FOV",
+            [this] {
+               FillWidth();
+               if (ImGui::Checkbox("##GroupBlocksFov", &commonBlocksFov_.second))
+               {
+                  parent_.AddToWorkQueue([this] {
+                     const auto targets = CollectNonEmitters(parent_.GetSelectedObjects());
+                     auto before = CaptureObjects(targets);
+                     for (auto const object : targets)
+                     {
+                        parent_.GetLevel().GetGameObjectRef(object).SetBlocksFov(
+                           commonBlocksFov_.second);
+                     }
+
+                     for (auto& object : selectedObjects_)
+                     {
+                        if (!object.isEmitter)
+                        {
+                           object.blocksFov = commonBlocksFov_.second;
+                        }
+                     }
+                     commonBlocksFov_.first = true;
+
+                     RecordObjectEdit(std::move(before), targets, "Toggle Blocks FOV");
+                  });
+               }
+            },
+            [this] {
+               if (not commonBlocksFov_.first)
+               {
+                  ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.5f, 0.0f, 1.0f});
+                  ImGui::Button(ICON_FA_CIRCLE_EXCLAMATION "##BlocksFovNotCommon");
+                  if (ImGui::IsItemHovered())
+                  {
+                     ImGui::SetTooltip("Not all selected Objects have the same Blocks FOV set!");
+                  }
+                  ImGui::PopStyleColor(1);
+               }
+            });
       }
 
       const auto& selectedIDs = parent_.GetSelectedObjects();
@@ -1624,6 +1665,23 @@ EditorGUI::RenderGameObjectContent()
                RecalculateCommonProperties();
                parent_.GetLevel().UpdateCollisionTexture();
                RecordObjectEdit({before}, {&currentlySelectedGameObject_, 1}, "Toggle Collision");
+            }
+         });
+         CreateActionRowLabel("Blocks FOV", [this, &gameObject] {
+            auto blocksFov = gameObject.GetBlocksFov();
+            if (ImGui::Checkbox("##Blocks FOV", &blocksFov))
+            {
+               const auto before = CaptureObjectSnapshot(currentlySelectedGameObject_);
+               gameObject.SetBlocksFov(blocksFov);
+               if (const auto obj = stl::find_if(selectedObjects_,
+                                                 [curID = currentlySelectedGameObject_](
+                                                    const auto& sel) { return sel.ID == curID; });
+                   obj != selectedObjects_.end())
+               {
+                  obj->blocksFov = blocksFov;
+               }
+               RecalculateCommonProperties();
+               RecordObjectEdit({before}, {&currentlySelectedGameObject_, 1}, "Toggle Blocks FOV");
             }
          });
 

@@ -597,6 +597,18 @@ GameObject::GetHasCollision() const
 }
 
 void
+GameObject::SetBlocksFov(bool blocks)
+{
+   sprite_.SetBlocksFov(blocks);
+}
+
+bool
+GameObject::GetBlocksFov() const
+{
+   return sprite_.GetBlocksFov();
+}
+
+void
 GameObject::SetName(const std::string& name)
 {
    name_ = name;

@@ -21,10 +21,10 @@ constexpr VkFormat FOG_FORMAT = VK_FORMAT_R8G8B8A8_UNORM;
 
 struct FogOccluderPushConstants
 {
-   float wallOpacityThreshold = 0.75f;
    int32_t playerRenderIdx = -1;
    int32_t pad0 = 0;
    int32_t pad1 = 0;
+   int32_t pad2 = 0;
 };
 static_assert(sizeof(FogOccluderPushConstants) == 16);
 
@@ -606,7 +606,6 @@ FogOfWarPass::Record(VkCommandBuffer commandBuffer, const RenderData& renderData
                               &renderData.descriptorSets.at(frameIndex), 0, nullptr);
 
       const FogOccluderPushConstants occPush = {
-         .wallOpacityThreshold = fog.wallOpacityThreshold,
          .playerRenderIdx = renderData.fogOfWar.playerRenderIdx,
       };
       vkCmdPushConstants(commandBuffer, occluderLayout_, VK_SHADER_STAGE_VERTEX_BIT, 0,

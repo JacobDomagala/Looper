@@ -25,10 +25,10 @@ layout(std430, set = 0, binding = 1) readonly buffer Block
 
 layout(push_constant) uniform FogOccluderPush
 {
-    float wallOpacityThreshold;
     int playerRenderIdx;
     int pad0;
     int pad1;
+    int pad2;
 } params;
 
 layout(location = 0) in vec3 a_position;
@@ -56,12 +56,9 @@ void main()
     }
 
     BufferData cur = Transforms[drawID];
-    float opacity = cur.emissionOpacity.a;
-    if (opacity < 0.0)
-        opacity = -opacity - 1.0;
-
-    // Only solid tall walls/buildings (opacity >= threshold) block Fog of War line-of-sight.
-    if (cur.texSamples.x < -0.5 || cur.color.a <= 0.001 || opacity < params.wallOpacityThreshold)
+    // Explicit per-object Blocks FOV flag is encoded in the sign of texSamples.z (< -0.5).
+    bool blocksFov = cur.texSamples.z < -0.5;
+    if (!blocksFov || cur.texSamples.x < -0.5 || cur.color.a <= 0.001)
     {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         return;
@@ -95,7 +92,7 @@ void main()
     vs_out.fColorAlpha = cur.color.a;
     vs_out.fDiffSampl = int(cur.texSamples.x);
     vs_out.fExtraSampl = int(cur.texSamples.y);
-    uint packedExtraMaps = uint(max(cur.texSamples.z, 0.0) + 0.5);
+    uint packedExtraMaps = uint(max(-cur.texSamples.z - 1.0, 0.0) + 0.5);
     vs_out.fHeightSampl = int((packedExtraMaps >> 12u) & 0xFFFu);
 
     mat4 modelMat = cur.modelMat;

@@ -93,7 +93,9 @@ main(void)
 
    vs_out.fDiffSampl = int(curInstanceData.texSamples.x);
    vs_out.fExtraSampl = int(curInstanceData.texSamples.y);
-   uint packedExtraMaps = uint(max(curInstanceData.texSamples.z, 0.0) + 0.5);
+   float rawExtraMaps = curInstanceData.texSamples.z;
+   uint packedExtraMaps =
+      uint(max(rawExtraMaps < 0.0 ? (-rawExtraMaps - 1.0) : rawExtraMaps, 0.0) + 0.5);
    vs_out.fNormalSampl = int(packedExtraMaps & 0xFFFu);
 
    mat4 modelMat = curInstanceData.modelMat;

@@ -199,6 +199,11 @@ TestSnapshotEquality()
    copy.lighting.lightElevation = base.lighting.lightElevation;
    CHECK(looper::ObjectSnapshotsEqual(base, copy));
 
+   copy.blocksFov = true;
+   CHECK(!looper::ObjectSnapshotsEqual(base, copy));
+   copy.blocksFov = false;
+   CHECK(looper::ObjectSnapshotsEqual(base, copy));
+
    copy.enemyWeapon = looper::WeaponType::MASTIFF;
    CHECK(!looper::ObjectSnapshotsEqual(base, copy));
    copy.enemyWeapon = base.enemyWeapon;
