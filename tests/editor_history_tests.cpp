@@ -209,6 +209,30 @@ TestSnapshotEquality()
    copy.playerWeapons = base.playerWeapons;
    CHECK(looper::ObjectSnapshotsEqual(base, copy));
 
+   auto attached = looper::MakeDefaultAttachedLightSpec();
+   attached.name = "Torch";
+   attached.localOffset = {18.0f, -6.0f};
+   copy.attachedEmitters.push_back(attached);
+   CHECK(!looper::ObjectSnapshotsEqual(base, copy));
+   auto copyWithEmitter = copy;
+   CHECK(looper::ObjectSnapshotsEqual(copy, copyWithEmitter));
+   copyWithEmitter.attachedEmitters.at(0).light.strength += 2.0f;
+   CHECK(!looper::ObjectSnapshotsEqual(copy, copyWithEmitter));
+   copy.attachedEmitters.clear();
+   CHECK(looper::ObjectSnapshotsEqual(base, copy));
+
+   looper::ObjectSnapshot emitterSnap;
+   emitterSnap.id = (static_cast< looper::Object::ID >(looper::ObjectType::EMITTER) << 32U) + 1U;
+   emitterSnap.type = looper::ObjectType::EMITTER;
+   emitterSnap.name = "Street Light";
+   emitterSnap.position = {10.0f, 20.0f};
+   emitterSnap.size = {24.0f, 24.0f};
+   emitterSnap.emitterSpec = looper::MakeDefaultStandaloneLightSpec();
+   auto emitterSnapCopy = emitterSnap;
+   CHECK(looper::ObjectSnapshotsEqual(emitterSnap, emitterSnapCopy));
+   emitterSnapCopy.emitterSpec.light.coneAngle = 60.0f;
+   CHECK(!looper::ObjectSnapshotsEqual(emitterSnap, emitterSnapCopy));
+
    const looper::AnimationPoint pt(
       42U, {100.0f, 200.0f}, looper::time::seconds(2.0f), looper::time::seconds(0.5f),
       looper::AnimationPoint::RotationMode::Relative, 90.0f, looper::time::seconds(0.25f));
