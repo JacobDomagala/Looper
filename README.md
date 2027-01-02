@@ -92,8 +92,8 @@ On Linux, when CMake finds the Vulkan SDK validation layer, it generates launche
 If you would like to contribute to the project, please fork the repository and submit a pull request with your proposed changes. We welcome any improvements or new features that enhance the functionality and user experience of Looper.
 
 ## YouTube
-For past and future video logs, please visit my [YouTube](https://www.youtube.com/watch?v=v3C8wLfSl2I&list=PLRLVUsGGaSH-s0A_2w_eo2LQEfTZuqi7Y) channel. <br>
-[![Playlist](https://img.youtube.com/vi/FSUvkXoqPe4/0.jpg)](https://www.youtube.com/watch?v=v3C8wLfSl2I&list=PLRLVUsGGaSH-s0A_2w_eo2LQEfTZuqi7Y "YouTube Playlist")
+For past and future video logs, please visit my [YouTube](https://www.youtube.com/watch?v=LHaXvpxgjWc&list=PLRLVUsGGaSH-s0A_2w_eo2LQEfTZuqi7Y) channel. <br>
+[![Real-Time 2D Global Illumination in C++ & Vulkan - Looper v0.1.0](https://img.youtube.com/vi/LHaXvpxgjWc/maxresdefault.jpg)](https://www.youtube.com/watch?v=LHaXvpxgjWc&list=PLRLVUsGGaSH-s0A_2w_eo2LQEfTZuqi7Y "YouTube Playlist")
 
 ## License
 Please refer to the [LICENSE](LICENSE) file in the repository for details on the licensing of this project.
