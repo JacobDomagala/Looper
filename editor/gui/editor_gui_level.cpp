@@ -303,6 +303,14 @@ EditorGUI::RenderLevelMenu() // NOLINT
          }
       });
 
+      CreateActionRowLabel("Show emitters", [this] {
+         auto showEmitters = parent_.GetShowEmitters();
+         if (ImGui::Checkbox("##Show emitters", &showEmitters))
+         {
+            parent_.SetShowEmitters(showEmitters);
+         }
+      });
+
       CreateActionRowLabel(
          "RenderLayer", [this] {
             const auto items = std::to_array< std::string >(
@@ -418,13 +426,15 @@ EditorGUI::RenderLevelMenu() // NOLINT
             "Diffuse bounce intensity from previous frame irradiance on lit occluders.\n"
             "0 disables bounce GI for zero temporal lag.");
       }
-      ImGui::TextWrapped("Select an object and increase its emission strength to create a light.");
+      ImGui::TextWrapped(
+         "Add a standalone Light Emitter or attach one to any Game Object in its Emitters panel.");
    }
 
    ImGui::SetNextItemOpen(true);
    if (ImGui::CollapsingHeader("Objects"))
    {
-      const auto filterObjects = std::to_array< std::string >({"All", "Enemy", "Player", "Object"});
+      const auto filterObjects =
+         std::to_array< std::string >({"All", "Enemy", "Player", "Object", "Emitter"});
 
       // NOLINTNEXTLINE
       static Object::ID searchID = 0;
@@ -471,8 +481,8 @@ EditorGUI::RenderLevelMenu() // NOLINT
 
       ImGui::BeginChild("Loaded Objects", {0, 200.0f * uiScale_}, true);
 
-      auto const DisplayObject = [this](const auto& object) {
-         const auto infoIt = objectsInfo_.find(object.GetID());
+      auto const DisplayEntityByID = [this](Object::ID id) {
+         const auto infoIt = objectsInfo_.find(id);
          if (infoIt == objectsInfo_.end())
          {
             return;
@@ -481,14 +491,14 @@ EditorGUI::RenderLevelMenu() // NOLINT
 
          if (ImGui::Selectable(objectInfo.description.c_str(), objectInfo.selected))
          {
-            parent_.GetCamera().SetCameraAtPosition(object.GetPosition());
-            parent_.HandleGameObjectClicked(object.GetID(), false, true);
+            parent_.GetCamera().SetCameraAtPosition(currentLevel_->GetEntityPosition(id));
+            parent_.HandleGameObjectClicked(id, false, true);
 
             // Don't make the UI jump
             setScrollTo_ = {};
          }
 
-         if (setScrollTo_ == object.GetID())
+         if (setScrollTo_ == id)
          {
             // Scroll to make this widget visible
             ImGui::SetScrollHereY();
@@ -500,7 +510,7 @@ EditorGUI::RenderLevelMenu() // NOLINT
          {
             for (const auto& object : groupIt->second)
             {
-               DisplayObject(parent_.GetLevel().GetGameObjectRef(object));
+               DisplayEntityByID(object);
             }
          }
          else
@@ -514,30 +524,41 @@ EditorGUI::RenderLevelMenu() // NOLINT
          {
             for (const auto& object : currentLevel_->GetObjects())
             {
-               DisplayObject(object);
+               DisplayEntityByID(object.GetID());
             }
          }
          else if (filterType_ == "Enemy")
          {
             for (const auto& object : parent_.GetLevel().GetEnemies())
             {
-               DisplayObject(object);
+               DisplayEntityByID(object.GetID());
             }
          }
          else if (filterType_ == "Player")
          {
-            DisplayObject(parent_.GetPlayer());
+            DisplayEntityByID(parent_.GetPlayer().GetID());
+         }
+         else if (filterType_ == "Emitter")
+         {
+            for (const auto& emitter : currentLevel_->GetEmitters())
+            {
+               DisplayEntityByID(emitter.GetID());
+            }
          }
          else if (filterType_ == "All")
          {
-            DisplayObject(parent_.GetPlayer());
+            DisplayEntityByID(parent_.GetPlayer().GetID());
             for (const auto& object : parent_.GetLevel().GetEnemies())
             {
-               DisplayObject(object);
+               DisplayEntityByID(object.GetID());
             }
             for (const auto& object : currentLevel_->GetObjects())
             {
-               DisplayObject(object);
+               DisplayEntityByID(object.GetID());
+            }
+            for (const auto& emitter : currentLevel_->GetEmitters())
+            {
+               DisplayEntityByID(emitter.GetID());
             }
          }
       }
@@ -570,7 +591,7 @@ EditorGUI::RenderLevelMenu() // NOLINT
                   {
                      parent_.HandleObjectSelected(searchID, true);
                      parent_.GetCamera().SetCameraAtPosition(
-                        parent_.GetLevel().GetGameObjectRef(searchID).GetPosition());
+                        parent_.GetLevel().GetEntityPosition(searchID));
                   }
                }
             });
@@ -581,7 +602,8 @@ EditorGUI::RenderLevelMenu() // NOLINT
          CreateActionRowLabel(
             "Add",
             [] {
-               const auto items = std::to_array< std::string >({"Enemy", "Player", "Object"});
+               const auto items =
+                  std::to_array< std::string >({"Enemy", "Player", "Object", "Light Emitter"});
 
                // The second parameter is the label previewed before opening the combo.
                FillWidth();
@@ -601,8 +623,10 @@ EditorGUI::RenderLevelMenu() // NOLINT
                if (ImGui::Button(ICON_FA_PLAY "##AddObject"))
                {
                   parent_.AddToWorkQueue([this] {
-                     parent_.AddGameObject(Object::GetTypeFromString(newObjectType),
-                                           parent_.GetCamera().GetPosition());
+                     const auto type = (newObjectType == "Light Emitter")
+                                          ? ObjectType::EMITTER
+                                          : Object::GetTypeFromString(newObjectType);
+                     parent_.AddGameObject(type, parent_.GetCamera().GetPosition());
                   });
                }
             });
