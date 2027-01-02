@@ -16,6 +16,7 @@ enum class ObjectType
    OBJECT = 3,
    ANIMATION_POINT = 4,
    EDITOR_OBJECT = 5,
+   EMITTER = 6,
    PATHFINDER_NODE = 8
 };
 
