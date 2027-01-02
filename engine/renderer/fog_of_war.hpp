@@ -50,14 +50,14 @@ SanitizeFogOfWar(FogOfWarSettings settings)
 [[nodiscard]] inline bool
 FogOfWarSettingsEqual(const FogOfWarSettings& a, const FogOfWarSettings& b, float eps = 1e-5f)
 {
-   const auto near = [eps](float x, float y) { return std::abs(x - y) <= eps; };
+   const auto isNear = [eps](float x, float y) { return std::abs(x - y) <= eps; };
    return a.enabled == b.enabled && a.exploreMemory == b.exploreMemory
           && a.hideEnemiesOutsideFov == b.hideEnemiesOutsideFov
-          && near(a.viewDistance, b.viewDistance)
-          && near(a.exploredBrightness, b.exploredBrightness)
-          && near(a.exploredDesaturation, b.exploredDesaturation)
-          && near(a.wallRevealDepth, b.wallRevealDepth)
-          && near(a.shadowSoftness, b.shadowSoftness);
+          && isNear(a.viewDistance, b.viewDistance)
+          && isNear(a.exploredBrightness, b.exploredBrightness)
+          && isNear(a.exploredDesaturation, b.exploredDesaturation)
+          && isNear(a.wallRevealDepth, b.wallRevealDepth)
+          && isNear(a.shadowSoftness, b.shadowSoftness);
 }
 
 [[nodiscard]] inline bool
