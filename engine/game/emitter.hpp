@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/audio_engine.hpp"
 #include "object.hpp"
 #include "renderer/light_render_slot.hpp"
 #include "renderer/lighting.hpp"
@@ -16,10 +17,11 @@
 
 namespace looper {
 
-// Shared emitter foundation for both Light emitters and future Sound/Regional emitters (#245).
+// Shared emitter foundation for Light, Sound, and Regional emitters.
 enum class EmitterKind : std::uint8_t
 {
-   Light = 0
+   Light = 0,
+   Sound = 1
 };
 
 [[nodiscard]] inline std::string_view
@@ -27,6 +29,8 @@ EmitterKindToString(EmitterKind kind)
 {
    switch (kind)
    {
+      case EmitterKind::Sound:
+         return "Sound";
       case EmitterKind::Light:
       default:
          return "Light";
@@ -34,9 +38,70 @@ EmitterKindToString(EmitterKind kind)
 }
 
 [[nodiscard]] inline EmitterKind
-EmitterKindFromString(std::string_view /*value*/)
+EmitterKindFromString(std::string_view value)
 {
+   if (value == "Sound" || value == "sound")
+   {
+      return EmitterKind::Sound;
+   }
    return EmitterKind::Light;
+}
+
+enum class SoundTrigger : std::uint8_t
+{
+   Continuous = 0,
+   OnShot,
+   OnReload,
+   OnHit,
+   OnDeath,
+   Manual
+};
+
+[[nodiscard]] inline std::string_view
+SoundTriggerToString(SoundTrigger trigger)
+{
+   switch (trigger)
+   {
+      case SoundTrigger::OnShot:
+         return "OnShot";
+      case SoundTrigger::OnReload:
+         return "OnReload";
+      case SoundTrigger::OnHit:
+         return "OnHit";
+      case SoundTrigger::OnDeath:
+         return "OnDeath";
+      case SoundTrigger::Manual:
+         return "Manual";
+      case SoundTrigger::Continuous:
+      default:
+         return "Continuous";
+   }
+}
+
+[[nodiscard]] inline SoundTrigger
+SoundTriggerFromString(std::string_view value)
+{
+   if (value == "OnShot" || value == "on_shot")
+   {
+      return SoundTrigger::OnShot;
+   }
+   if (value == "OnReload" || value == "on_reload")
+   {
+      return SoundTrigger::OnReload;
+   }
+   if (value == "OnHit" || value == "on_hit")
+   {
+      return SoundTrigger::OnHit;
+   }
+   if (value == "OnDeath" || value == "on_death")
+   {
+      return SoundTrigger::OnDeath;
+   }
+   if (value == "Manual" || value == "manual")
+   {
+      return SoundTrigger::Manual;
+   }
+   return SoundTrigger::Continuous;
 }
 
 // Spatial shape shared by point/area/regional emitters (e.g. room ambient/music zones in #245).
@@ -171,6 +236,29 @@ struct LightEmitterParams
 [[nodiscard]] LightEmitterParams
 SanitizeLightEmitterParams(LightEmitterParams params);
 
+struct SoundEmitterParams
+{
+   std::string clipPath;
+   audio::AudioBus bus = audio::AudioBus::SFX;
+   SoundTrigger trigger = SoundTrigger::Continuous;
+   bool loop = true;
+   bool spatial = true;
+   bool autoPlay = true;
+   float volume = 1.0f;
+   float pitch = 1.0f;
+   float pitchJitter = 0.0f;
+   float minDistance = 96.0f;
+   float maxDistance = 900.0f;
+   float rolloff = 1.0f;
+   float fadeTime = 0.5f;
+
+   [[nodiscard]] audio::OneShotParams
+   ToOneShotParams() const;
+};
+
+[[nodiscard]] SoundEmitterParams
+SanitizeSoundEmitterParams(SoundEmitterParams params);
+
 // Configuration shared between standalone level emitters and emitters attached to a GameObject.
 struct EmitterSpec
 {
@@ -191,8 +279,9 @@ struct EmitterSpec
    // Spatial region configuration (Point by default; Circle/Rectangle for regional emitters).
    EmitterRegion region = {};
 
-   // Light payload
+   // Type-specific payloads
    LightEmitterParams light = {};
+   SoundEmitterParams sound = {};
 };
 
 [[nodiscard]] EmitterSpec
@@ -204,6 +293,15 @@ MakeDefaultStandaloneLightSpec();
 [[nodiscard]] EmitterSpec
 MakeDefaultAttachedLightSpec();
 
+[[nodiscard]] EmitterSpec
+MakeDefaultStandaloneSoundSpec();
+
+[[nodiscard]] EmitterSpec
+MakeDefaultRegionalMusicSpec();
+
+[[nodiscard]] EmitterSpec
+MakeDefaultAttachedSoundSpec();
+
 [[nodiscard]] bool
 EmitterRegionsEqual(const EmitterRegion& a, const EmitterRegion& b, float eps = 1e-5f);
 
@@ -211,7 +309,15 @@ EmitterRegionsEqual(const EmitterRegion& a, const EmitterRegion& b, float eps = 
 LightEmitterParamsEqual(const LightEmitterParams& a, const LightEmitterParams& b, float eps = 1e-5f);
 
 [[nodiscard]] bool
+SoundEmitterParamsEqual(const SoundEmitterParams& a, const SoundEmitterParams& b, float eps = 1e-5f);
+
+[[nodiscard]] bool
 EmitterSpecsEqual(const EmitterSpec& a, const EmitterSpec& b, float eps = 1e-5f);
+
+// Evaluates effective volume gain and stereo pan for a Sound emitter (point or regional).
+[[nodiscard]] audio::SpatialAudioMix
+EvaluateSoundEmitterMix(const glm::vec2& emitterPos, float emitterRotationRad,
+                        const glm::vec2& listenerPos, const EmitterSpec& spec);
 
 struct WorldEmitterTransform
 {
@@ -272,7 +378,17 @@ class AttachedEmitter
    Render(const glm::vec2& hostPosition, float hostFacingRad, bool hostVisible);
 
    void
+   UpdateAudio(const glm::vec2& hostPosition, float hostFacingRad, const glm::vec2& listenerPos,
+               float dtSeconds, bool active, bool isReverse);
+
+   void
+   TriggerSound(const glm::vec2& hostPosition, float hostFacingRad) const;
+
+   void
    ReleaseRenderResources();
+
+   void
+   ReleaseAudioResources();
 
  private:
    struct State
@@ -284,6 +400,7 @@ class AttachedEmitter
    State currentState_ = {};
    StateList< State > history_ = {};
    renderer::LightRenderSlot renderSlot_;
+   audio::SoundVoiceSlot soundSlot_;
 };
 
 // Standalone (or regional) emitter living directly in a Level without requiring any texture/sprite.
@@ -392,6 +509,15 @@ class Emitter : public Object
    void
    SetLightParams(const LightEmitterParams& params);
 
+   [[nodiscard]] const SoundEmitterParams&
+   GetSoundParams() const
+   {
+      return spec_.sound;
+   }
+
+   void
+   SetSoundParams(const SoundEmitterParams& params);
+
    [[nodiscard]] const EmitterRegion&
    GetRegion() const
    {
@@ -423,7 +549,16 @@ class Emitter : public Object
    Render();
 
    void
+   UpdateAudio(const glm::vec2& listenerPos, float dtSeconds, bool active, bool isReverse);
+
+   void
+   TriggerSound() const;
+
+   void
    ReleaseRenderResources();
+
+   void
+   ReleaseAudioResources();
 
    [[nodiscard]] float
    GetPickRadius() const;
@@ -448,6 +583,7 @@ class Emitter : public Object
    State currentState_ = {};
    StateList< State > history_ = {};
    renderer::LightRenderSlot renderSlot_;
+   audio::SoundVoiceSlot soundSlot_;
 };
 
 } // namespace looper

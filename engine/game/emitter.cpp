@@ -165,12 +165,43 @@ SanitizeLightEmitterParams(LightEmitterParams params)
    return params;
 }
 
+audio::OneShotParams
+SoundEmitterParams::ToOneShotParams() const
+{
+   const auto safe = SanitizeSoundEmitterParams(*this);
+   return {
+      .bus = safe.bus,
+      .volume = safe.volume,
+      .pitch = safe.pitch,
+      .pitchJitter = safe.pitchJitter,
+      .minDistance = safe.minDistance,
+      .maxDistance = safe.maxDistance,
+      .rolloff = safe.rolloff,
+      .spatial = safe.spatial,
+   };
+}
+
+SoundEmitterParams
+SanitizeSoundEmitterParams(SoundEmitterParams params)
+{
+   params.volume = renderer::FiniteClamp(params.volume, 0.0f, 2.0f, 1.0f);
+   params.pitch = renderer::FiniteClamp(params.pitch, 0.25f, 4.0f, 1.0f);
+   params.pitchJitter = renderer::FiniteClamp(params.pitchJitter, 0.0f, 0.5f, 0.0f);
+   params.minDistance = renderer::FiniteClamp(params.minDistance, 1.0f, 16384.0f, 96.0f);
+   params.maxDistance =
+      renderer::FiniteClamp(params.maxDistance, params.minDistance + 1.0f, 32768.0f,
+                            std::max(params.minDistance + 1.0f, 900.0f));
+   params.rolloff = renderer::FiniteClamp(params.rolloff, 0.1f, 8.0f, 1.0f);
+   params.fadeTime = renderer::FiniteClamp(params.fadeTime, 0.0f, 30.0f, 0.5f);
+   return params;
+}
+
 EmitterSpec
 SanitizeEmitterSpec(EmitterSpec spec)
 {
    if (spec.name.empty())
    {
-      spec.name = "Light Emitter";
+      spec.name = (spec.kind == EmitterKind::Sound) ? "Sound Emitter" : "Light Emitter";
    }
    spec.localOffset.x = renderer::FiniteClamp(spec.localOffset.x, -8192.0f, 8192.0f, 0.0f);
    spec.localOffset.y = renderer::FiniteClamp(spec.localOffset.y, -8192.0f, 8192.0f, 0.0f);
@@ -181,6 +212,7 @@ SanitizeEmitterSpec(EmitterSpec spec)
       renderer::FiniteClamp(spec.size.y, EmitterSpec::MIN_SIZE.y, EmitterSpec::MAX_SIZE.y, 24.0f);
    spec.region = SanitizeEmitterRegion(spec.region);
    spec.light = SanitizeLightEmitterParams(spec.light);
+   spec.sound = SanitizeSoundEmitterParams(spec.sound);
    return spec;
 }
 
@@ -217,6 +249,73 @@ MakeDefaultAttachedLightSpec()
    return spec;
 }
 
+EmitterSpec
+MakeDefaultStandaloneSoundSpec()
+{
+   EmitterSpec spec;
+   spec.name = "Sound Emitter";
+   spec.kind = EmitterKind::Sound;
+   spec.enabled = true;
+   spec.size = {24.0f, 24.0f};
+   spec.sound.clipPath = "ambient/hum_loop.wav";
+   spec.sound.bus = audio::AudioBus::Ambient;
+   spec.sound.trigger = SoundTrigger::Continuous;
+   spec.sound.loop = true;
+   spec.sound.spatial = true;
+   spec.sound.autoPlay = true;
+   spec.sound.volume = 0.75f;
+   spec.sound.minDistance = 96.0f;
+   spec.sound.maxDistance = 800.0f;
+   spec.sound.fadeTime = 0.4f;
+   return spec;
+}
+
+EmitterSpec
+MakeDefaultRegionalMusicSpec()
+{
+   EmitterSpec spec;
+   spec.name = "Music Zone";
+   spec.kind = EmitterKind::Sound;
+   spec.enabled = true;
+   spec.size = {32.0f, 32.0f};
+   spec.region.shape = EmitterRegionShape::Rectangle;
+   spec.region.halfExtents = {320.0f, 240.0f};
+   spec.region.falloff = 128.0f;
+   spec.sound.clipPath = "music/relay_district_loop.wav";
+   spec.sound.bus = audio::AudioBus::Music;
+   spec.sound.trigger = SoundTrigger::Continuous;
+   spec.sound.loop = true;
+   spec.sound.spatial = false;
+   spec.sound.autoPlay = true;
+   spec.sound.volume = 0.65f;
+   spec.sound.fadeTime = 1.25f;
+   return spec;
+}
+
+EmitterSpec
+MakeDefaultAttachedSoundSpec()
+{
+   EmitterSpec spec;
+   spec.name = "Sound Emitter";
+   spec.kind = EmitterKind::Sound;
+   spec.enabled = true;
+   spec.localOffset = {0.0f, 0.0f};
+   spec.localRotationDeg = 0.0f;
+   spec.size = {16.0f, 16.0f};
+   spec.sound.clipPath = "sfx/kestrel_shot.wav";
+   spec.sound.bus = audio::AudioBus::SFX;
+   spec.sound.trigger = SoundTrigger::OnShot;
+   spec.sound.loop = false;
+   spec.sound.spatial = true;
+   spec.sound.autoPlay = false;
+   spec.sound.volume = 0.9f;
+   spec.sound.pitchJitter = 0.05f;
+   spec.sound.minDistance = 120.0f;
+   spec.sound.maxDistance = 1400.0f;
+   spec.sound.fadeTime = 0.1f;
+   return spec;
+}
+
 bool
 EmitterRegionsEqual(const EmitterRegion& a, const EmitterRegion& b, float eps)
 {
@@ -246,15 +345,78 @@ LightEmitterParamsEqual(const LightEmitterParams& a, const LightEmitterParams& b
 }
 
 bool
+SoundEmitterParamsEqual(const SoundEmitterParams& a, const SoundEmitterParams& b, float eps)
+{
+   if (a.clipPath != b.clipPath || a.bus != b.bus || a.trigger != b.trigger || a.loop != b.loop
+       || a.spatial != b.spatial || a.autoPlay != b.autoPlay || !NearEqual(a.volume, b.volume, eps)
+       || !NearEqual(a.pitch, b.pitch, eps) || !NearEqual(a.pitchJitter, b.pitchJitter, eps)
+       || !NearEqual(a.fadeTime, b.fadeTime, eps))
+   {
+      return false;
+   }
+   if (a.spatial)
+   {
+      return NearEqual(a.minDistance, b.minDistance, eps)
+             && NearEqual(a.maxDistance, b.maxDistance, eps)
+             && NearEqual(a.rolloff, b.rolloff, eps);
+   }
+   return true;
+}
+
+bool
 EmitterSpecsEqual(const EmitterSpec& a, const EmitterSpec& b, float eps)
 {
-   return a.name == b.name && a.kind == b.kind && a.enabled == b.enabled
-          && NearEqual(a.localOffset.x, b.localOffset.x, eps)
-          && NearEqual(a.localOffset.y, b.localOffset.y, eps)
-          && NearEqual(a.localRotationDeg, b.localRotationDeg, eps)
-          && NearEqual(a.size.x, b.size.x, eps) && NearEqual(a.size.y, b.size.y, eps)
-          && EmitterRegionsEqual(a.region, b.region, eps)
-          && LightEmitterParamsEqual(a.light, b.light, eps);
+   if (a.name != b.name || a.kind != b.kind || a.enabled != b.enabled
+       || !NearEqual(a.localOffset.x, b.localOffset.x, eps)
+       || !NearEqual(a.localOffset.y, b.localOffset.y, eps)
+       || !NearEqual(a.localRotationDeg, b.localRotationDeg, eps)
+       || !NearEqual(a.size.x, b.size.x, eps) || !NearEqual(a.size.y, b.size.y, eps)
+       || !EmitterRegionsEqual(a.region, b.region, eps))
+   {
+      return false;
+   }
+   if (a.kind == EmitterKind::Sound)
+   {
+      return SoundEmitterParamsEqual(a.sound, b.sound, eps);
+   }
+   return LightEmitterParamsEqual(a.light, b.light, eps);
+}
+
+audio::SpatialAudioMix
+EvaluateSoundEmitterMix(const glm::vec2& emitterPos, float emitterRotationRad,
+                        const glm::vec2& listenerPos, const EmitterSpec& spec)
+{
+   if (!spec.enabled || spec.kind != EmitterKind::Sound || spec.sound.clipPath.empty())
+   {
+      return {.gain = 0.0f, .pan = 0.0f};
+   }
+
+   const auto safeSound = SanitizeSoundEmitterParams(spec.sound);
+   if (spec.region.IsRegional())
+   {
+      const float weight = spec.region.EvaluateWeight(emitterPos, emitterRotationRad, listenerPos);
+      if (weight <= 0.0f)
+      {
+         return {.gain = 0.0f, .pan = 0.0f};
+      }
+      float pan = 0.0f;
+      if (safeSound.spatial)
+      {
+         const float span =
+            (spec.region.shape == EmitterRegionShape::Circle)
+               ? std::max(spec.region.radius + spec.region.falloff, 64.0f)
+               : std::max(std::max(spec.region.halfExtents.x, spec.region.halfExtents.y)
+                             + spec.region.falloff,
+                          64.0f);
+         pan = std::clamp((emitterPos.x - listenerPos.x) / span, -0.75f, 0.75f);
+      }
+      return {.gain = safeSound.volume * weight, .pan = pan};
+   }
+
+   const auto pointMix =
+      audio::ComputePointSpatialMix(emitterPos, listenerPos, safeSound.minDistance,
+                                    safeSound.maxDistance, safeSound.rolloff, safeSound.spatial);
+   return {.gain = safeSound.volume * pointMix.gain, .pan = pointMix.pan};
 }
 
 WorldEmitterTransform
@@ -342,9 +504,51 @@ AttachedEmitter::Render(const glm::vec2& hostPosition, float hostFacingRad, bool
 }
 
 void
+AttachedEmitter::UpdateAudio(const glm::vec2& hostPosition, float hostFacingRad,
+                             const glm::vec2& listenerPos, float dtSeconds, bool active,
+                             bool isReverse)
+{
+   const bool shouldStream = active && spec_.enabled && spec_.kind == EmitterKind::Sound
+                             && spec_.sound.trigger == SoundTrigger::Continuous
+                             && spec_.sound.autoPlay && !spec_.sound.clipPath.empty();
+   if (!shouldStream)
+   {
+      soundSlot_.Sync(spec_.sound.clipPath, spec_.sound.bus, 0.0f, 0.0f, spec_.sound.pitch,
+                      spec_.sound.loop, spec_.sound.fadeTime, dtSeconds, false);
+      return;
+   }
+
+   const auto world = ComputeWorldTransform(hostPosition, hostFacingRad);
+   const auto mix = EvaluateSoundEmitterMix(world.position, world.rotationRad, listenerPos, spec_);
+   const float rewindScale = isReverse ? 0.25f : 1.0f;
+   const float effectivePitch = isReverse ? std::max(0.5f, spec_.sound.pitch * 0.75f) : spec_.sound.pitch;
+   soundSlot_.Sync(spec_.sound.clipPath, spec_.sound.bus, mix.gain * rewindScale, mix.pan,
+                   effectivePitch, spec_.sound.loop, spec_.sound.fadeTime, dtSeconds,
+                   mix.gain > 0.001f);
+}
+
+void
+AttachedEmitter::TriggerSound(const glm::vec2& hostPosition, float hostFacingRad) const
+{
+   if (!spec_.enabled || spec_.kind != EmitterKind::Sound || spec_.sound.clipPath.empty())
+   {
+      return;
+   }
+   const auto world = ComputeWorldTransform(hostPosition, hostFacingRad);
+   audio::AudioEngine::PlayOneShot(spec_.sound.clipPath, world.position,
+                                   spec_.sound.ToOneShotParams());
+}
+
+void
 AttachedEmitter::ReleaseRenderResources()
 {
    renderSlot_.Release();
+}
+
+void
+AttachedEmitter::ReleaseAudioResources()
+{
+   soundSlot_.Release();
 }
 
 Emitter::Emitter(const glm::vec2& position, const EmitterSpec& spec)
@@ -432,6 +636,12 @@ Emitter::SetLightParams(const LightEmitterParams& params)
 }
 
 void
+Emitter::SetSoundParams(const SoundEmitterParams& params)
+{
+   spec_.sound = SanitizeSoundEmitterParams(params);
+}
+
+void
 Emitter::SetRegion(const EmitterRegion& region)
 {
    spec_.region = SanitizeEmitterRegion(region);
@@ -492,9 +702,48 @@ Emitter::Render()
 }
 
 void
+Emitter::UpdateAudio(const glm::vec2& listenerPos, float dtSeconds, bool active, bool isReverse)
+{
+   const bool shouldStream = active && spec_.enabled && spec_.kind == EmitterKind::Sound
+                             && spec_.sound.trigger == SoundTrigger::Continuous
+                             && spec_.sound.autoPlay && !spec_.sound.clipPath.empty();
+   if (!shouldStream)
+   {
+      soundSlot_.Sync(spec_.sound.clipPath, spec_.sound.bus, 0.0f, 0.0f, spec_.sound.pitch,
+                      spec_.sound.loop, spec_.sound.fadeTime, dtSeconds, false);
+      return;
+   }
+
+   const auto mix =
+      EvaluateSoundEmitterMix(currentState_.position, currentState_.rotationRad, listenerPos, spec_);
+   const float rewindScale = isReverse ? 0.35f : 1.0f;
+   const float effectivePitch = isReverse ? std::max(0.5f, spec_.sound.pitch * 0.8f) : spec_.sound.pitch;
+   soundSlot_.Sync(spec_.sound.clipPath, spec_.sound.bus, mix.gain * rewindScale, mix.pan,
+                   effectivePitch, spec_.sound.loop, spec_.sound.fadeTime, dtSeconds,
+                   mix.gain > 0.001f);
+}
+
+void
+Emitter::TriggerSound() const
+{
+   if (!spec_.enabled || spec_.kind != EmitterKind::Sound || spec_.sound.clipPath.empty())
+   {
+      return;
+   }
+   audio::AudioEngine::PlayOneShot(spec_.sound.clipPath, currentState_.position,
+                                   spec_.sound.ToOneShotParams());
+}
+
+void
 Emitter::ReleaseRenderResources()
 {
    renderSlot_.Release();
+}
+
+void
+Emitter::ReleaseAudioResources()
+{
+   soundSlot_.Release();
 }
 
 float
