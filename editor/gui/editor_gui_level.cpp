@@ -479,7 +479,7 @@ EditorGUI::RenderLevelMenu() // NOLINT
       }
 
       const auto beforeMemory = settings;
-      if (ImGui::Checkbox("Explore memory", &settings.exploreMemory))
+      if (ImGui::Checkbox("Shroud unexplored areas", &settings.exploreMemory))
       {
          currentLevel_->SetFogOfWarSettings(settings);
          RecordLevelFogOfWarEdit(beforeMemory, currentLevel_->GetFogOfWarSettings(),
@@ -488,8 +488,8 @@ EditorGUI::RenderLevelMenu() // NOLINT
       if (ImGui::IsItemHovered())
       {
          ImGui::SetTooltip(
-            "Unexplored areas remain pitch black; previously seen areas stay dimly visible\n"
-            "as static map memory while enemies remain hidden outside line of sight.");
+            "Off: full static layout stays dimly readable outside LOS while enemies stay hidden.\n"
+            "On: unexplored areas stay pitch black until seen.");
       }
 
       const auto beforeHideEnemies = settings;
@@ -514,10 +514,10 @@ EditorGUI::RenderLevelMenu() // NOLINT
       }
 
       const auto beforeBrightness = settings;
-      if (ImGui::SliderFloat("Explored brightness", &settings.exploredBrightness, 0.0f, 1.0f,
+      if (ImGui::SliderFloat("Shadow brightness", &settings.exploredBrightness, 0.0f, 1.0f,
                              "%.2f"))
       {
-         beginFogWidget(beforeBrightness, "Change Explored Brightness", ImGui::GetItemID());
+         beginFogWidget(beforeBrightness, "Change Fog Shadow Brightness", ImGui::GetItemID());
          currentLevel_->SetFogOfWarSettings(settings);
          finishFogWidgetIfDiscrete();
       }
@@ -527,10 +527,10 @@ EditorGUI::RenderLevelMenu() // NOLINT
       }
 
       const auto beforeDesat = settings;
-      if (ImGui::SliderFloat("Explored desaturation", &settings.exploredDesaturation, 0.0f, 1.0f,
+      if (ImGui::SliderFloat("Shadow desaturation", &settings.exploredDesaturation, 0.0f, 1.0f,
                              "%.2f"))
       {
-         beginFogWidget(beforeDesat, "Change Explored Desaturation", ImGui::GetItemID());
+         beginFogWidget(beforeDesat, "Change Fog Shadow Desaturation", ImGui::GetItemID());
          currentLevel_->SetFogOfWarSettings(settings);
          finishFogWidgetIfDiscrete();
       }

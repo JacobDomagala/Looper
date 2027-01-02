@@ -28,7 +28,7 @@ TestDefaultsAndSanitize()
 {
    const looper::renderer::FogOfWarSettings defaults;
    CHECK(defaults.enabled);
-   CHECK(defaults.exploreMemory);
+   CHECK(!defaults.exploreMemory);
    CHECK(defaults.hideEnemiesOutsideFov);
    CHECK(std::abs(defaults.viewDistance - 0.0f) < 1e-4f);
    CHECK(defaults.exploredBrightness > 0.05f && defaults.exploredBrightness < 0.6f);
@@ -46,7 +46,7 @@ TestDefaultsAndSanitize()
    const auto clean = looper::renderer::SanitizeFogOfWar(bad);
    CHECK(std::abs(clean.viewDistance - 0.0f) < 1e-4f);
    CHECK(std::abs(clean.exploredBrightness - 1.0f) < 1e-4f);
-   CHECK(std::abs(clean.exploredDesaturation - 0.72f) < 1e-4f);
+   CHECK(std::abs(clean.exploredDesaturation - 0.70f) < 1e-4f);
    CHECK(std::abs(clean.wallRevealDepth - 40.0f) < 1e-4f);
    CHECK(std::abs(clean.shadowSoftness - 1.0f) < 1e-4f);
 }
@@ -54,16 +54,16 @@ TestDefaultsAndSanitize()
 void
 TestJsonRoundTrip()
 {
-   // Missing FOG_OF_WAR object defaults to enabled 360-degree Fog of War with explore memory.
+   // Missing FOG_OF_WAR object defaults to soft tactical 360-degree Fog of War.
    const auto fromEmpty = looper::renderer::ReadFogOfWarSettings(nlohmann::json::object());
    CHECK(fromEmpty.enabled);
-   CHECK(fromEmpty.exploreMemory);
+   CHECK(!fromEmpty.exploreMemory);
    CHECK(fromEmpty.hideEnemiesOutsideFov);
    CHECK(looper::renderer::FogOfWarSettingsEqual(fromEmpty, looper::renderer::FogOfWarSettings{}));
 
    looper::renderer::FogOfWarSettings custom;
    custom.enabled = false;
-   custom.exploreMemory = false;
+   custom.exploreMemory = true;
    custom.hideEnemiesOutsideFov = false;
    custom.viewDistance = 1200.0f;
    custom.exploredBrightness = 0.32f;

@@ -13,16 +13,16 @@ struct FogOfWarSettings
 {
    // Optional max sight range in world units (0 = unlimited across the viewport).
    float viewDistance = 0.0f;
-   // Brightness of previously explored static geometry outside current LOS [0..1].
-   float exploredBrightness = 0.32f;
-   // Cool desaturation applied to previously explored static geometry [0..1].
-   float exploredDesaturation = 0.72f;
+   // Brightness of static geometry outside current LOS (and in explored memory) [0..1].
+   float exploredBrightness = 0.35f;
+   // Cool desaturation applied outside current LOS [0..1].
+   float exploredDesaturation = 0.70f;
    // How deep into the front face of a blocking wall/building remains visible (world units).
    float wallRevealDepth = 40.0f;
    // Anti-aliased shadow penumbra softness [0..1].
    float shadowSoftness = 0.35f;
    bool enabled = true;
-   bool exploreMemory = true;
+   bool exploreMemory = false;
    bool hideEnemiesOutsideFov = true;
 };
 
@@ -40,8 +40,8 @@ struct FogOfWarState
 SanitizeFogOfWar(FogOfWarSettings settings)
 {
    settings.viewDistance = FiniteClamp(settings.viewDistance, 0.0f, 8000.0f, 0.0f);
-   settings.exploredBrightness = FiniteClamp(settings.exploredBrightness, 0.0f, 1.0f, 0.32f);
-   settings.exploredDesaturation = FiniteClamp(settings.exploredDesaturation, 0.0f, 1.0f, 0.72f);
+   settings.exploredBrightness = FiniteClamp(settings.exploredBrightness, 0.0f, 1.0f, 0.35f);
+   settings.exploredDesaturation = FiniteClamp(settings.exploredDesaturation, 0.0f, 1.0f, 0.70f);
    settings.wallRevealDepth = FiniteClamp(settings.wallRevealDepth, 0.0f, 200.0f, 40.0f);
    settings.shadowSoftness = FiniteClamp(settings.shadowSoftness, 0.0f, 1.0f, 0.35f);
    return settings;

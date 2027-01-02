@@ -157,22 +157,19 @@ main(void)
     {
         vec2 screenUV = gl_FragCoord.xy / max(ubo.viewport.xy, vec2(1.0));
         float curVis = clamp(texture(fogVisibility, screenUV).r, 0.0, 1.0);
+        float lum = dot(outColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        vec3 shadowTint = vec3(lum) * vec3(0.76, 0.85, 1.0);
+        vec3 unseenRgb =
+            mix(outColor.rgb, shadowTint, clamp(ubo.fogOfWar.z, 0.0, 1.0)) * ubo.fogOfWar.y;
+        vec3 shadedRgb = mix(unseenRgb, outColor.rgb, curVis);
         if (ubo.fogOfWar.w > 0.5)
         {
             vec2 worldUV = (fs_in.fWorldPos - ubo.fogWorldBounds.xy)
                          / max(ubo.fogWorldBounds.zw, vec2(1e-4));
             float explored = clamp(texture(fogExplored, worldUV).r, 0.0, 1.0);
-            float memVis = max(curVis, explored);
-            float lum = dot(outColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-            vec3 memTint = vec3(lum) * vec3(0.78, 0.86, 1.0);
-            vec3 exploredRgb =
-                mix(outColor.rgb, memTint, clamp(ubo.fogOfWar.z, 0.0, 1.0)) * ubo.fogOfWar.y;
-            outColor.rgb = mix(exploredRgb, outColor.rgb, curVis) * memVis;
+            shadedRgb *= max(curVis, explored);
         }
-        else
-        {
-            outColor.rgb *= curVis;
-        }
+        outColor.rgb = shadedRgb;
     }
     if (rewindAmt > 0.001)
     {
