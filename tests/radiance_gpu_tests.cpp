@@ -245,7 +245,7 @@ RunScene(uint32_t width, uint32_t height)
    data.swapChainExtent = {.width = width, .height = height};
    data.lighting.enabled = true;
    data.lighting.offscreenMargin = 0.0f;
-   std::array< VkDescriptorSetLayoutBinding, 6 > bindings = {
+   std::array< VkDescriptorSetLayoutBinding, 8 > bindings = {
       {
          {
             .binding = 0,
@@ -289,13 +289,29 @@ RunScene(uint32_t width, uint32_t height)
             .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
             .pImmutableSamplers = nullptr,
          },
+         {
+            .binding = 6,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 7,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
       },
    };
-   const std::array< VkDescriptorBindingFlags, 6 > bindingFlags = {
+   const std::array< VkDescriptorBindingFlags, 8 > bindingFlags = {
       0U,
       0U,
       VkDescriptorBindingFlags{VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT}
          | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT,
+      0U,
+      0U,
       0U,
       0U,
       0U,
@@ -315,6 +331,7 @@ RunScene(uint32_t width, uint32_t height)
       vkCreateDescriptorSetLayout(Data::vk_device, &layoutInfo, nullptr, &data.descriptorSetLayout),
       "Create test layout");
    data.radianceCascades.Create(data);
+   data.fogOfWarPass.Create(data);
 
    auto const white = Texture::CreateImage(
       1, 1, 1, VK_SAMPLE_COUNT_1_BIT, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_TILING_OPTIMAL,
@@ -397,7 +414,7 @@ RunScene(uint32_t width, uint32_t height)
          {.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 2},
          {
             .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            .descriptorCount = 2 * (MAX_NUM_TEXTURES + 3),
+            .descriptorCount = 2 * (MAX_NUM_TEXTURES + 5),
          },
       },
    };
@@ -441,7 +458,9 @@ RunScene(uint32_t width, uint32_t height)
       const auto irradiance = data.radianceCascades.GetIrradiance(frame);
       const auto irradianceDirX = data.radianceCascades.GetIrradianceDirX(frame);
       const auto irradianceDirY = data.radianceCascades.GetIrradianceDirY(frame);
-      std::array< VkWriteDescriptorSet, 6 > writes = {};
+      const auto fogVisibility = data.fogOfWarPass.GetVisibility(frame);
+      const auto fogExplored = data.fogOfWarPass.GetExplored();
+      std::array< VkWriteDescriptorSet, 8 > writes = {};
       for (uint32_t binding = 0; binding < writes.size(); ++binding)
       {
          writes.at(binding).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -456,6 +475,8 @@ RunScene(uint32_t width, uint32_t height)
       writes.at(3).pImageInfo = &irradiance;
       writes.at(4).pImageInfo = &irradianceDirX;
       writes.at(5).pImageInfo = &irradianceDirY;
+      writes.at(6).pImageInfo = &fogVisibility;
+      writes.at(7).pImageInfo = &fogExplored;
       vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(writes.size()), writes.data(),
                              0, nullptr);
    }
@@ -785,6 +806,7 @@ RunScene(uint32_t width, uint32_t height)
    readback.Destroy();
    vkDestroyDescriptorPool(Data::vk_device, data.descriptorPool, nullptr);
    data.radianceCascades.Destroy();
+   data.fogOfWarPass.Destroy();
    vkDestroyDescriptorSetLayout(Data::vk_device, data.descriptorSetLayout, nullptr);
    data.vertexBuffer.at(2).Destroy();
    data.indexBuffer.at(2).Destroy();
@@ -806,7 +828,7 @@ RunHeightOcclusionTest()
    data.lighting.enabled = true;
    data.lighting.offscreenMargin = 0.0f;
 
-   std::array< VkDescriptorSetLayoutBinding, 6 > bindings = {
+   std::array< VkDescriptorSetLayoutBinding, 8 > bindings = {
       {
          {
             .binding = 0,
@@ -850,13 +872,29 @@ RunHeightOcclusionTest()
             .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
             .pImmutableSamplers = nullptr,
          },
+         {
+            .binding = 6,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
+         {
+            .binding = 7,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .pImmutableSamplers = nullptr,
+         },
       },
    };
-   const std::array< VkDescriptorBindingFlags, 6 > bindingFlags = {
+   const std::array< VkDescriptorBindingFlags, 8 > bindingFlags = {
       0U,
       0U,
       VkDescriptorBindingFlags{VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT}
          | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT,
+      0U,
+      0U,
       0U,
       0U,
       0U,
@@ -876,6 +914,7 @@ RunHeightOcclusionTest()
       vkCreateDescriptorSetLayout(Data::vk_device, &layoutInfo, nullptr, &data.descriptorSetLayout),
       "Create height test layout");
    data.radianceCascades.Create(data);
+   data.fogOfWarPass.Create(data);
 
    // Slot 0: white diffuse, Slot 1: low curb (0.41), Slot 2: medium prop (0.52), Slot 3: tall wall (0.85).
    struct TestTex
@@ -971,7 +1010,7 @@ RunHeightOcclusionTest()
          {.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 2},
          {
             .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            .descriptorCount = 2 * (MAX_NUM_TEXTURES + 3),
+            .descriptorCount = 2 * (MAX_NUM_TEXTURES + 5),
          },
       },
    };
@@ -1021,7 +1060,9 @@ RunHeightOcclusionTest()
       const auto irradiance = data.radianceCascades.GetIrradiance(frame);
       const auto irradianceDirX = data.radianceCascades.GetIrradianceDirX(frame);
       const auto irradianceDirY = data.radianceCascades.GetIrradianceDirY(frame);
-      std::array< VkWriteDescriptorSet, 6 > writes = {};
+      const auto fogVisibility = data.fogOfWarPass.GetVisibility(frame);
+      const auto fogExplored = data.fogOfWarPass.GetExplored();
+      std::array< VkWriteDescriptorSet, 8 > writes = {};
       for (uint32_t b = 0; b < writes.size(); ++b)
       {
          writes.at(b).sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -1036,6 +1077,8 @@ RunHeightOcclusionTest()
       writes.at(3).pImageInfo = &irradiance;
       writes.at(4).pImageInfo = &irradianceDirX;
       writes.at(5).pImageInfo = &irradianceDirY;
+      writes.at(6).pImageInfo = &fogVisibility;
+      writes.at(7).pImageInfo = &fogExplored;
       vkUpdateDescriptorSets(Data::vk_device, static_cast< uint32_t >(writes.size()),
                              writes.data(), 0, nullptr);
    }
@@ -1409,9 +1452,158 @@ RunHeightOcclusionTest()
                 << ", elevatedBehindWall=" << elevated.at(behindWallIdx + 1) << ")\n";
    }
 
+   // 8. Dedicated 1x viewport 360-degree Fog of War + exploration memory GPU test:
+   // verifies player sprite exclusion (zero gun/self shadows), low-prop exclusion, tall-wall
+   // occlusion, wall front-face reveal, persistent explored memory, and reset.
+   {
+      const uint32_t fogW = data.fogOfWarPass.GetWidth();
+      const uint32_t fogH = data.fogOfWarPass.GetHeight();
+      const uint32_t fogRow = fogH / 2U;
+      constexpr uint32_t expDim = FogOfWarPass::GetExploredExtent();
+
+      auto fogReadback =
+         HostBuffer(static_cast< size_t >(fogW) * fogH * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+      auto expReadback =
+         HostBuffer(static_cast< size_t >(expDim) * expDim * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+
+      const auto readImageR8 = [](VkImage image, uint32_t w, uint32_t h, const Buffer& buf) {
+         auto* cmd = Command::BeginSingleTimeCommands();
+         Command::TransitionImage(cmd, image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                  VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                  VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_NONE,
+                                  VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
+         VkBufferImageCopy copy = {};
+         copy.imageSubresource = {
+            .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+            .mipLevel = 0,
+            .baseArrayLayer = 0,
+            .layerCount = 1,
+         };
+         copy.imageExtent = {.width = w, .height = h, .depth = 1};
+         vkCmdCopyImageToBuffer(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buf.buffer_, 1,
+                                &copy);
+         Command::TransitionImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                  VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                  VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_NONE,
+                                  VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                                  VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+         Command::EndSingleTimeCommands(cmd);
+         const auto* raw = static_cast< const uint8_t* >(buf.mappedMemory_);
+         std::vector< float > vals(static_cast< size_t >(w) * h);
+         for (size_t i = 0; i < vals.size(); ++i)
+         {
+            vals.at(i) = static_cast< float >(raw[i * 4]) / 255.0f;
+         }
+         return vals;
+      };
+
+      const auto recordFog = [&](uint32_t frame) {
+         auto* cmd = Command::BeginSingleTimeCommands();
+         data.fogOfWarPass.Record(cmd, data, frame);
+         Command::EndSingleTimeCommands(cmd);
+         return readImageR8(data.fogOfWarPass.GetVisibilityImage(frame), fogW, fogH, fogReadback);
+      };
+
+      const auto sampleRow = [](const std::vector< float >& img, uint32_t w, uint32_t r,
+                                float xFrac) {
+         const auto col = static_cast< size_t >(static_cast< float >(w) * xFrac);
+         return img.at((static_cast< size_t >(r) * static_cast< size_t >(w)) + col);
+      };
+
+      data.directLights.clear();
+      data.numMeshes.at(2) = 2;
+      // Instance 0: player sprite at x = -0.50 NDC with opacity = 1.0 (must be excluded via playerRenderIdx!).
+      instances.at(0).model =
+         glm::translate(glm::mat4(1.0f), {-0.50f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.10f, 0.20f, 1.0f});
+      instances.at(0).color = glm::vec4(1.0f);
+      instances.at(0).texSamples = {0.0f, 0.0f, 0.0f, 0.0f};
+      instances.at(0).emissionOpacity = {0.0f, 0.0f, 0.0f, 1.0f};
+      // Instance 1: tall wall at x = 0.0 NDC (height = 0.85, opacity = 0.90).
+      instances.at(1).model =
+         glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, 0.0f})
+         * glm::scale(glm::mat4(1.0f), {0.08f, 1.6f, 1.0f});
+      instances.at(1).color = glm::vec4(1.0f);
+      instances.at(1).texSamples = {0.0f, 0.0f, PackOptionalTextureIDs(-1, 3), 0.0f};
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.90f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+
+      data.fogOfWar.active = true;
+      data.fogOfWar.viewerPos = {-0.50f, 0.0f};
+      data.fogOfWar.worldBounds = {-1.0f, -1.0f, 2.0f, 2.0f};
+      data.fogOfWar.playerRenderIdx = 0;
+      data.fogOfWar.settings = {};
+      data.fogOfWar.settings.enabled = true;
+      data.fogOfWar.settings.exploreMemory = true;
+      data.fogOfWar.settings.viewDistance = 0.0f;
+      data.fogOfWar.settings.wallRevealDepth = 0.04f;
+      data.fogOfWar.settings.wallOpacityThreshold = 0.75f;
+      data.fogOfWar.settings.shadowSoftness = 0.25f;
+
+      const auto leftView = recordFog(0);
+      const float inFront = sampleRow(leftView, fogW, fogRow, 0.375f);  // x = -0.25 NDC (ahead)
+      const float behindPlayer = sampleRow(leftView, fogW, fogRow, 0.08f); // x = -0.84 NDC (360-deg!)
+      const float behindWall = sampleRow(leftView, fogW, fogRow, 0.75f);   // x = +0.50 NDC (occluded)
+      Require(inFront > 0.95f,
+              "Player sprite excluded via playerRenderIdx must never self-shadow ahead");
+      Require(behindPlayer > 0.95f,
+              "360-degree Fog of War must see clearly behind the player with no artificial cone");
+      Require(behindWall < 0.05f, "Tall wall must cleanly block vision behind it");
+
+      // Check explored memory: left side is explored, right side behind wall is still unexplored (0).
+      const auto expAfterLeft =
+         readImageR8(data.fogOfWarPass.GetExploredImage(), expDim, expDim, expReadback);
+      Require(sampleRow(expAfterLeft, expDim, expDim / 2U, 0.375f) > 0.90f,
+              "Seen area must be recorded in persistent explored memory");
+      Require(sampleRow(expAfterLeft, expDim, expDim / 2U, 0.75f) < 0.05f,
+              "Unseen area behind wall must remain unexplored (pitch black)");
+
+      // Move player to right side of wall (x = +0.50 NDC): right side becomes visible,
+      // left side is now occluded (curVis = 0) YET stays remembered in explored memory!
+      data.fogOfWar.viewerPos = {0.50f, 0.0f};
+      const auto rightView = recordFog(1);
+      Require(sampleRow(rightView, fogW, fogRow, 0.75f) > 0.95f,
+              "Right side must be visible when player moves there");
+      Require(sampleRow(rightView, fogW, fogRow, 0.375f) < 0.05f,
+              "Left side must be out of current LOS when wall is between player and left side");
+
+      const auto expAfterBoth =
+         readImageR8(data.fogOfWarPass.GetExploredImage(), expDim, expDim, expReadback);
+      Require(sampleRow(expAfterBoth, expDim, expDim / 2U, 0.375f) > 0.90f
+                 && sampleRow(expAfterBoth, expDim, expDim / 2U, 0.75f) > 0.90f,
+              "Persistent exploration memory must retain previously seen areas after leaving LOS");
+
+      // Low prop (opacity = 0.45 < wallOpacityThreshold 0.75): must NOT block vision!
+      instances.at(1).emissionOpacity = {0.0f, 0.0f, 0.0f, 0.45f};
+      Upload(instanceBuffer, instances.data(), sizeof(instances));
+      const auto lowPropView = recordFog(0);
+      Require(sampleRow(lowPropView, fogW, fogRow, 0.375f) > 0.95f,
+              "Low street props below wallOpacityThreshold must not block Fog of War");
+
+      // ResetExplored() clears explored memory back to 0.
+      data.fogOfWar.active = false;
+      data.fogOfWarPass.ResetExplored();
+      {
+         auto* cmd = Command::BeginSingleTimeCommands();
+         data.fogOfWarPass.Record(cmd, data, 1);
+         Command::EndSingleTimeCommands(cmd);
+      }
+      const auto expReset =
+         readImageR8(data.fogOfWarPass.GetExploredImage(), expDim, expDim, expReadback);
+      Require(sampleRow(expReset, expDim, expDim / 2U, 0.375f) < 0.01f
+                 && sampleRow(expReset, expDim, expDim / 2U, 0.75f) < 0.01f,
+              "ResetExplored must clear persistent exploration memory back to black");
+
+      fogReadback.Destroy();
+      expReadback.Destroy();
+      std::cout << "Fog of War 360 + explored memory GPU test passed (front=" << inFront
+                << ", rear360=" << behindPlayer << ", behindWall=" << behindWall << ")\n";
+   }
+
    readback.Destroy();
    vkDestroyDescriptorPool(Data::vk_device, data.descriptorPool, nullptr);
    data.radianceCascades.Destroy();
+   data.fogOfWarPass.Destroy();
    vkDestroyDescriptorSetLayout(Data::vk_device, data.descriptorSetLayout, nullptr);
    data.vertexBuffer.at(2).Destroy();
    data.indexBuffer.at(2).Destroy();

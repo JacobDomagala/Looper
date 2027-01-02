@@ -7,6 +7,12 @@ target_include_directories(lighting_tests PRIVATE "${PROJECT_SOURCE_DIR}/engine"
 target_link_libraries(lighting_tests PRIVATE glm::glm nlohmann_json::nlohmann_json project_warnings)
 add_test(NAME lighting_settings_and_layout COMMAND lighting_tests)
 
+add_executable(fog_of_war_tests fog_of_war_tests.cpp)
+target_compile_features(fog_of_war_tests PRIVATE cxx_std_20)
+target_include_directories(fog_of_war_tests PRIVATE "${PROJECT_SOURCE_DIR}/engine")
+target_link_libraries(fog_of_war_tests PRIVATE glm::glm nlohmann_json::nlohmann_json project_warnings)
+add_test(NAME fog_of_war_settings_and_fov COMMAND fog_of_war_tests)
+
 add_executable(radiance_gpu_tests radiance_gpu_tests.cpp)
 target_compile_features(radiance_gpu_tests PRIVATE cxx_std_20)
 target_link_libraries(radiance_gpu_tests PRIVATE Engine)

@@ -249,6 +249,26 @@ TestSnapshotEquality()
    CHECK(looper::LightingSettingsEqual(l1, l2));
    l2.bounce = 0.4f;
    CHECK(!looper::LightingSettingsEqual(l1, l2));
+
+   const looper::renderer::FogOfWarSettings f1;
+   looper::renderer::FogOfWarSettings f2;
+   CHECK(looper::renderer::FogOfWarSettingsEqual(f1, f2));
+   f2.wallRevealDepth = 80.0f;
+   CHECK(!looper::renderer::FogOfWarSettingsEqual(f1, f2));
+
+   looper::EditorHistory fogHistory;
+   looper::EditorAction fogAction;
+   fogAction.kind = looper::EditorAction::Kind::LevelFogOfWar;
+   fogAction.label = "Change Wall Reveal Depth";
+   fogAction.beforeFogOfWar = f1;
+   fogAction.afterFogOfWar = f2;
+   fogHistory.Push(std::move(fogAction));
+   const auto* undoneFog = fogHistory.Undo();
+   CHECK(undoneFog != nullptr && undoneFog->kind == looper::EditorAction::Kind::LevelFogOfWar);
+   CHECK(looper::renderer::FogOfWarSettingsEqual(undoneFog->beforeFogOfWar, f1));
+   const auto* redoneFog = fogHistory.Redo();
+   CHECK(redoneFog != nullptr
+         && looper::renderer::FogOfWarSettingsEqual(redoneFog->afterFogOfWar, f2));
 }
 
 void
