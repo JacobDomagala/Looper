@@ -1,4 +1,5 @@
 #include "animatable.hpp"
+#include "audio/audio_engine.hpp"
 #include "editor.hpp"
 #include "editor_gui.hpp"
 #include "emitter.hpp"
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <filesystem>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -829,6 +831,299 @@ EditorGUI::RenderLightEmitterParamsControls(
 }
 
 void
+EditorGUI::RenderSoundEmitterParamsControls(
+   const char* idPrefix, std::span< const Object::ID > editTargets,
+   const SoundEmitterParams& initialParams, bool showTrigger, const glm::vec2& previewWorldPos,
+   const std::function< void(const SoundEmitterParams&) >& applyFn)
+{
+   ImGui::PushID(idPrefix);
+
+   auto params = initialParams;
+   const auto editField = [&](const char* editLabel, auto widget) {
+      const bool changed = widget();
+      if (changed)
+      {
+         BeginWidgetEdit(editTargets, editLabel, ImGui::GetItemID());
+         applyFn(SanitizeSoundEmitterParams(params));
+         FinishWidgetEditIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+   };
+
+   // Clip selector from discovered audio files + browse button
+   const auto& availableClips = audio::DiscoverAvailableAudioClips();
+   editField("Select Audio Clip", [&] {
+      bool changed = false;
+      const char* preview = params.clipPath.empty() ? "<None>" : params.clipPath.c_str();
+      if (ImGui::BeginCombo("Audio clip", preview))
+      {
+         if (ImGui::Selectable("<None>", params.clipPath.empty()))
+         {
+            params.clipPath.clear();
+            changed = true;
+         }
+         for (const auto& clip : availableClips)
+         {
+            const bool selected = (params.clipPath == clip);
+            if (ImGui::Selectable(clip.c_str(), selected))
+            {
+               params.clipPath = clip;
+               changed = true;
+            }
+            if (selected)
+            {
+               ImGui::SetItemDefaultFocus();
+            }
+         }
+         ImGui::EndCombo();
+      }
+      return changed;
+   });
+
+   if (ImGui::Button("Browse...##BrowseAudioClip"))
+   {
+      auto targetsVec = std::vector< Object::ID >(editTargets.begin(), editTargets.end());
+      parent_.AddToWorkQueue([this, targetsVec, applyFn, params]() mutable {
+         const auto chosen = FileManager::FileDialog(
+            AUDIO_DIR,
+            {{"WAV audio", "wav"}, {"MP3 audio", "mp3"}, {"FLAC audio", "flac"}, {"OGG audio", "ogg"}},
+            false);
+         ImGui::GetIO().ClearEventsQueue();
+         ImGui::GetIO().ClearInputKeys();
+         parent_.GetWindow().MakeFocus();
+         if (!chosen.empty() && currentLevel_)
+         {
+            const auto before = CaptureObjects(targetsVec);
+            std::error_code ec;
+            const auto rel = std::filesystem::relative(chosen, AUDIO_DIR, ec);
+            params.clipPath = (!ec && !rel.empty() && !rel.generic_string().starts_with(".."))
+                                 ? rel.generic_string()
+                                 : chosen;
+            applyFn(SanitizeSoundEmitterParams(params));
+            (void)audio::DiscoverAvailableAudioClips(true);
+            RecordObjectEdit(before, targetsVec, "Change Audio Clip");
+         }
+      });
+   }
+
+   ImGui::SameLine();
+   ImGui::BeginDisabled(params.clipPath.empty());
+   if (ImGui::Button(ICON_FA_PLAY " Test##TestSound"))
+   {
+      auto previewParams = params.ToOneShotParams();
+      previewParams.spatial = false;
+      audio::AudioEngine::PlayOneShot(params.clipPath, previewWorldPos, previewParams);
+   }
+   ImGui::EndDisabled();
+
+   ImGui::SameLine();
+   if (ImGui::Button("Stop##StopSound"))
+   {
+      audio::AudioEngine::StopAllOneShots();
+      if (currentLevel_)
+      {
+         currentLevel_->StopAudio();
+      }
+   }
+
+   ImGui::Separator();
+
+   editField("Edit Sound Bus", [&] {
+      constexpr std::array< audio::AudioBus, 3 > kBuses = {
+         audio::AudioBus::SFX,
+         audio::AudioBus::Music,
+         audio::AudioBus::Ambient,
+      };
+      bool changed = false;
+      const auto preview = std::string(audio::AudioBusToString(params.bus));
+      if (ImGui::BeginCombo("Bus", preview.c_str()))
+      {
+         for (const auto bus : kBuses)
+         {
+            const bool selected = (params.bus == bus);
+            const auto label = std::string(audio::AudioBusToString(bus));
+            if (ImGui::Selectable(label.c_str(), selected))
+            {
+               params.bus = bus;
+               changed = true;
+            }
+            if (selected)
+            {
+               ImGui::SetItemDefaultFocus();
+            }
+         }
+         ImGui::EndCombo();
+      }
+      return changed;
+   });
+
+   if (showTrigger)
+   {
+      editField("Edit Sound Trigger", [&] {
+         constexpr std::array< SoundTrigger, 6 > kTriggers = {
+            SoundTrigger::Continuous,
+            SoundTrigger::OnShot,
+            SoundTrigger::OnReload,
+            SoundTrigger::OnHit,
+            SoundTrigger::OnDeath,
+            SoundTrigger::Manual,
+         };
+         bool changed = false;
+         const auto preview = std::string(SoundTriggerToString(params.trigger));
+         if (ImGui::BeginCombo("Trigger", preview.c_str()))
+         {
+            for (const auto trigger : kTriggers)
+            {
+               const bool selected = (params.trigger == trigger);
+               const auto label = std::string(SoundTriggerToString(trigger));
+               if (ImGui::Selectable(label.c_str(), selected))
+               {
+                  params.trigger = trigger;
+                  if (trigger != SoundTrigger::Continuous)
+                  {
+                     params.loop = false;
+                     params.autoPlay = false;
+                  }
+                  changed = true;
+               }
+               if (selected)
+               {
+                  ImGui::SetItemDefaultFocus();
+               }
+            }
+            ImGui::EndCombo();
+         }
+         return changed;
+      });
+   }
+
+   if (params.trigger == SoundTrigger::Continuous)
+   {
+      editField("Toggle Loop", [&] { return ImGui::Checkbox("Loop", &params.loop); });
+      editField("Toggle Auto-play", [&] { return ImGui::Checkbox("Auto-play", &params.autoPlay); });
+   }
+
+   editField("Toggle Spatial", [&] { return ImGui::Checkbox("Spatial (2D)", &params.spatial); });
+
+   editField("Edit Volume", [&] {
+      return ImGui::SliderFloat("Volume", &params.volume, 0.0f, 2.0f, "%.2f");
+   });
+   editField("Edit Pitch", [&] {
+      return ImGui::SliderFloat("Pitch", &params.pitch, 0.25f, 4.0f, "%.2f");
+   });
+   editField("Edit Pitch Jitter", [&] {
+      return ImGui::SliderFloat("Pitch jitter", &params.pitchJitter, 0.0f, 0.5f, "+/- %.2f");
+   });
+
+   if (params.spatial)
+   {
+      editField("Edit Min Distance", [&] {
+         return ImGui::DragFloat("Min distance", &params.minDistance, 4.0f, 1.0f, 8000.0f,
+                                 "%.0f px", ImGuiSliderFlags_AlwaysClamp);
+      });
+      editField("Edit Max Distance", [&] {
+         return ImGui::DragFloat("Max distance", &params.maxDistance, 8.0f,
+                                 params.minDistance + 1.0f, 16000.0f, "%.0f px",
+                                 ImGuiSliderFlags_AlwaysClamp);
+      });
+      editField("Edit Rolloff", [&] {
+         return ImGui::SliderFloat("Rolloff", &params.rolloff, 0.1f, 4.0f, "%.2f");
+      });
+   }
+
+   if (params.trigger == SoundTrigger::Continuous)
+   {
+      editField("Edit Fade Time", [&] {
+         return ImGui::DragFloat("Fade time (s)", &params.fadeTime, 0.05f, 0.0f, 15.0f, "%.2f s",
+                                 ImGuiSliderFlags_AlwaysClamp);
+      });
+   }
+
+   ImGui::PopID();
+}
+
+void
+EditorGUI::RenderEmitterRegionControls(
+   const char* idPrefix, std::span< const Object::ID > editTargets,
+   const EmitterRegion& initialRegion,
+   const std::function< void(const EmitterRegion&) >& applyFn)
+{
+   ImGui::PushID(idPrefix);
+
+   auto region = initialRegion;
+   const auto editField = [&](const char* editLabel, auto widget) {
+      const bool changed = widget();
+      if (changed)
+      {
+         BeginWidgetEdit(editTargets, editLabel, ImGui::GetItemID());
+         applyFn(SanitizeEmitterRegion(region));
+         FinishWidgetEditIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+   };
+
+   editField("Edit Region Shape", [&] {
+      constexpr std::array< EmitterRegionShape, 3 > kShapes = {
+         EmitterRegionShape::Point,
+         EmitterRegionShape::Circle,
+         EmitterRegionShape::Rectangle,
+      };
+      bool changed = false;
+      const auto preview = std::string(EmitterRegionShapeToString(region.shape));
+      if (ImGui::BeginCombo("Region shape", preview.c_str()))
+      {
+         for (const auto shape : kShapes)
+         {
+            const bool selected = (region.shape == shape);
+            const auto label = std::string(EmitterRegionShapeToString(shape));
+            if (ImGui::Selectable(label.c_str(), selected))
+            {
+               region.shape = shape;
+               changed = true;
+            }
+            if (selected)
+            {
+               ImGui::SetItemDefaultFocus();
+            }
+         }
+         ImGui::EndCombo();
+      }
+      return changed;
+   });
+
+   if (region.shape == EmitterRegionShape::Circle)
+   {
+      editField("Edit Region Radius", [&] {
+         return ImGui::DragFloat("Radius", &region.radius, 4.0f, 1.0f, 16000.0f, "%.0f px",
+                                 ImGuiSliderFlags_AlwaysClamp);
+      });
+   }
+   else if (region.shape == EmitterRegionShape::Rectangle)
+   {
+      editField("Edit Region Half-Extents", [&] {
+         return ImGui::DragFloat2("Half extents", &region.halfExtents.x, 4.0f, 1.0f, 16000.0f,
+                                  "%.0f px", ImGuiSliderFlags_AlwaysClamp);
+      });
+   }
+
+   if (region.IsRegional())
+   {
+      editField("Edit Region Falloff", [&] {
+         return ImGui::DragFloat("Falloff", &region.falloff, 2.0f, 0.0f, 8000.0f, "%.0f px",
+                                 ImGuiSliderFlags_AlwaysClamp);
+      });
+   }
+
+   ImGui::PopID();
+}
+
+void
 EditorGUI::RenderAttachedEmittersControls(GameObject& gameObject)
 {
    BlankLine();
@@ -843,13 +1138,22 @@ EditorGUI::RenderAttachedEmittersControls(GameObject& gameObject)
    }
 
    const auto objID = gameObject.GetID();
-   if (ImGui::Button("+ Add Light Emitter##AddAttachedLight"))
+   if (ImGui::Button("+ Add Light##AddAttachedLight"))
    {
       const auto before = CaptureObjectSnapshot(objID);
       auto spec = MakeDefaultAttachedLightSpec();
       spec.name = fmt::format("Light {}", gameObject.GetAttachedEmitters().size() + 1U);
       gameObject.AddEmitter(spec);
       RecordObjectEdit({before}, {&objID, 1}, "Add Attached Light Emitter");
+   }
+   ImGui::SameLine();
+   if (ImGui::Button("+ Add Sound##AddAttachedSound"))
+   {
+      const auto before = CaptureObjectSnapshot(objID);
+      auto spec = MakeDefaultAttachedSoundSpec();
+      spec.name = fmt::format("Sound {}", gameObject.GetAttachedEmitters().size() + 1U);
+      gameObject.AddEmitter(spec);
+      RecordObjectEdit({before}, {&objID, 1}, "Add Attached Sound Emitter");
    }
 
    if (!gameObject.HasAttachedEmitters())
@@ -964,6 +1268,29 @@ EditorGUI::RenderAttachedEmittersControls(GameObject& gameObject)
                                                 emitters.at(i).SetSpec(nextSpec);
                                              });
          }
+         else if (spec.kind == EmitterKind::Sound)
+         {
+            ImGui::Separator();
+            const auto worldPos =
+               emitters.at(i)
+                  .ComputeWorldTransform(gameObject.GetPosition(), gameObject.GetWorldFacingAngle())
+                  .position;
+            RenderSoundEmitterParamsControls(
+               "SoundParams", {&objID, 1}, spec.sound, true, worldPos,
+               [this, objID, i](const SoundEmitterParams& updated) {
+                  if (!currentLevel_ || !currentLevel_->HasObject(objID))
+                  {
+                     return;
+                  }
+                  auto& attached = currentLevel_->GetGameObjectRef(objID).GetAttachedEmitters();
+                  if (i < attached.size())
+                  {
+                     auto nextSpec = attached.at(i).GetSpec();
+                     nextSpec.sound = updated;
+                     attached.at(i).SetSpec(nextSpec);
+                  }
+               });
+         }
 
          ImGui::TreePop();
       }
@@ -1041,7 +1368,35 @@ EditorGUI::RenderStandaloneEmitterContent()
          });
 
          CreateRow("Type", emitter.GetTypeString());
-         CreateRow("Kind", EmitterKindToString(emitter.GetKind()));
+         CreateActionRowLabel("Kind", [this, &emitter, emitterID] {
+            constexpr std::array< EmitterKind, 2 > kKinds = {
+               EmitterKind::Light,
+               EmitterKind::Sound,
+            };
+            FillWidth();
+            const auto preview = std::string(EmitterKindToString(emitter.GetKind()));
+            if (ImGui::BeginCombo("##EmitterKind", preview.c_str()))
+            {
+               for (const auto kind : kKinds)
+               {
+                  const bool selected = (emitter.GetKind() == kind);
+                  const auto label = std::string(EmitterKindToString(kind));
+                  if (ImGui::Selectable(label.c_str(), selected) && !selected)
+                  {
+                     const auto before = CaptureObjectSnapshot(emitterID);
+                     emitter.ReleaseRenderResources();
+                     emitter.ReleaseAudioResources();
+                     emitter.SetKind(kind);
+                     RecordObjectEdit({before}, {&emitterID, 1}, "Change Emitter Kind");
+                  }
+                  if (selected)
+                  {
+                     ImGui::SetItemDefaultFocus();
+                  }
+               }
+               ImGui::EndCombo();
+            }
+         });
          CreateRow("ID", fmt::format("{}", emitterID));
 
          CreateActionRowLabel("Enabled", [this, &emitter, emitterID] {
@@ -1128,6 +1483,32 @@ EditorGUI::RenderStandaloneEmitterContent()
                                           emitter.GetLightParams(),
                                           [&emitter](const LightEmitterParams& updated) {
                                              emitter.SetLightParams(updated);
+                                          });
+      }
+   }
+   else if (emitter.GetKind() == EmitterKind::Sound)
+   {
+      ImGui::SetNextItemOpen(true);
+      if (ImGui::CollapsingHeader("Region"))
+      {
+         RenderEmitterRegionControls("StandaloneRegion", {&emitterID, 1}, emitter.GetRegion(),
+                                     [&emitter](const EmitterRegion& updated) {
+                                        emitter.SetRegion(updated);
+                                     });
+      }
+
+      BlankLine();
+      ImGui::SetNextItemOpen(true);
+      if (ImGui::CollapsingHeader("Sound Emitter"))
+      {
+         RenderSoundEmitterParamsControls("StandaloneSound", {&emitterID, 1},
+                                          emitter.GetSoundParams(), true, emitter.GetPosition(),
+                                          [this, emitterID](const SoundEmitterParams& updated) {
+                                             if (currentLevel_ && currentLevel_->HasObject(emitterID))
+                                             {
+                                                currentLevel_->GetEmitterRef(emitterID)
+                                                   .SetSoundParams(updated);
+                                             }
                                           });
       }
    }
