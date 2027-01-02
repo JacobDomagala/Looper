@@ -570,6 +570,9 @@ Level::Load(Application* context, const std::string& pathToLevel)
    if (isGameMode)
    {
       combatSystem_.Initialize(true);
+      combatSystem_.ClearEventListeners();
+      combatSystem_.AddEventListener(
+         [this](const CombatEvent& event) { HandleCombatAudioEvent(event); });
    }
 }
 
@@ -791,6 +794,7 @@ Level::GetCombatSystem() const
 void
 Level::Quit()
 {
+   StopAudio();
    combatSystem_.Shutdown();
    player_.ReleaseEmitterRenderResources();
    emitters_.clear();
@@ -1950,6 +1954,7 @@ Level::DeleteObject(Object::ID deletedObject)
 
          enemyIter->GetSprite().ClearData();
          enemyIter->ReleaseEmitterRenderResources();
+         enemyIter->ReleaseEmitterAudioResources();
          // Don't call erase
          std::iter_swap(enemyIter, enemies_.end() - 1);
          enemies_.pop_back();
@@ -1967,6 +1972,7 @@ Level::DeleteObject(Object::ID deletedObject)
          auto& deletedObj = objects_.at(deletedIdx);
          deletedObj.GetSprite().ClearData();
          deletedObj.ReleaseEmitterRenderResources();
+         deletedObj.ReleaseEmitterAudioResources();
 
          objectToIdx_.erase(idxIt);
          if (deletedIdx + 1U < objects_.size())
@@ -1991,6 +1997,7 @@ Level::DeleteObject(Object::ID deletedObject)
          const size_t deletedIdx = idxIt->second;
          auto& deletedEmitter = emitters_.at(deletedIdx);
          deletedEmitter.ReleaseRenderResources();
+         deletedEmitter.ReleaseAudioResources();
 
          emitterToIdx_.erase(idxIt);
          if (deletedIdx + 1U < emitters_.size())
@@ -2308,6 +2315,135 @@ bool
 Level::GetPreviewDynamicLights() const
 {
    return previewDynamicLights_;
+}
+
+void
+Level::UpdateAudio(const glm::vec2& listenerPos, float dtSeconds, bool active, bool isReverse)
+{
+   audio::AudioEngine::SetListenerPosition(listenerPos);
+   audio::AudioEngine::Update(dtSeconds);
+
+   player_.UpdateAttachedAudio(listenerPos, dtSeconds, active, isReverse);
+   for (auto& enemy : enemies_)
+   {
+      enemy.UpdateAttachedAudio(listenerPos, dtSeconds, active, isReverse);
+   }
+   for (auto& obj : objects_)
+   {
+      if (obj.HasAttachedEmitters())
+      {
+         obj.UpdateAttachedAudio(listenerPos, dtSeconds, active, isReverse);
+      }
+   }
+   for (auto& emitter : emitters_)
+   {
+      emitter.UpdateAudio(listenerPos, dtSeconds, active, isReverse);
+   }
+}
+
+void
+Level::StopAudio()
+{
+   audio::AudioEngine::StopAllOneShots();
+   player_.ReleaseEmitterAudioResources();
+   for (auto& enemy : enemies_)
+   {
+      enemy.ReleaseEmitterAudioResources();
+   }
+   for (auto& obj : objects_)
+   {
+      obj.ReleaseEmitterAudioResources();
+   }
+   for (auto& emitter : emitters_)
+   {
+      emitter.ReleaseAudioResources();
+   }
+}
+
+void
+Level::HandleCombatAudioEvent(const CombatEvent& event) const
+{
+   const auto tryAttached = [this](Object::ID id, SoundTrigger trigger) -> bool {
+      if (id == Object::INVALID_ID || !HasObject(id)
+          || Object::GetTypeFromID(id) == ObjectType::EMITTER)
+      {
+         return false;
+      }
+      return GetGameObjectRef(id).TriggerAttachedSounds(trigger);
+   };
+
+   const auto playDefault = [&event](std::string_view clip, float volume = 0.85f,
+                                     float pitchJitter = 0.05f, float maxDistance = 1400.0f) {
+      audio::AudioEngine::PlayOneShot(clip, event.position,
+                                      audio::OneShotParams{
+                                         .bus = audio::AudioBus::SFX,
+                                         .volume = volume,
+                                         .pitch = 1.0f,
+                                         .pitchJitter = pitchJitter,
+                                         .minDistance = 110.0f,
+                                         .maxDistance = maxDistance,
+                                         .rolloff = 1.15f,
+                                         .spatial = true,
+                                      });
+   };
+
+   switch (event.type)
+   {
+      case CombatEventType::SHOT_FIRED:
+         if (!tryAttached(event.sourceId, SoundTrigger::OnShot))
+         {
+            const std::string_view clip =
+               (event.weaponType == WeaponType::MASTIFF) ? "sfx/mastiff_shot.wav"
+                                                         : "sfx/kestrel_shot.wav";
+            playDefault(clip, 0.9f, 0.06f, 1600.0f);
+         }
+         break;
+
+      case CombatEventType::DRY_FIRE:
+         playDefault("sfx/dry_fire.wav", 0.7f, 0.03f, 700.0f);
+         break;
+
+      case CombatEventType::RELOAD_STARTED:
+         if (!tryAttached(event.sourceId, SoundTrigger::OnReload))
+         {
+            playDefault("sfx/reload.wav", 0.75f, 0.03f, 800.0f);
+         }
+         break;
+
+      case CombatEventType::RELOAD_FINISHED:
+         playDefault("sfx/weapon_switch.wav", 0.55f, 0.02f, 700.0f);
+         break;
+
+      case CombatEventType::WEAPON_SWITCHED:
+         playDefault("sfx/weapon_switch.wav", 0.65f, 0.03f, 700.0f);
+         break;
+
+      case CombatEventType::HIT_ACTOR:
+         if (!tryAttached(event.targetId, SoundTrigger::OnHit))
+         {
+            playDefault("sfx/impact_flesh.wav", 0.8f, 0.08f, 1100.0f);
+         }
+         break;
+
+      case CombatEventType::HIT_WALL:
+         playDefault("sfx/impact_wall.wav", 0.65f, 0.1f, 1100.0f);
+         break;
+
+      case CombatEventType::ACTOR_DIED:
+         if (!tryAttached(event.targetId, SoundTrigger::OnDeath))
+         {
+            playDefault("sfx/actor_down.wav", 0.85f, 0.06f, 1200.0f);
+         }
+         break;
+
+      case CombatEventType::WEAPON_PICKED_UP:
+         playDefault("sfx/pickup.wav", 0.8f, 0.02f, 800.0f);
+         break;
+
+      case CombatEventType::WEAPON_DROPPED:
+         playDefault("sfx/weapon_drop.wav", 0.6f, 0.05f, 900.0f);
+         break;
+   }
 }
 
 void

@@ -185,6 +185,18 @@ class EditorGUI : public InputListener
                                     const std::function< void(const LightEmitterParams&) >& applyFn);
 
    void
+   RenderSoundEmitterParamsControls(const char* idPrefix,
+                                    std::span< const Object::ID > editTargets,
+                                    const SoundEmitterParams& initialParams, bool showTrigger,
+                                    const glm::vec2& previewWorldPos,
+                                    const std::function< void(const SoundEmitterParams&) >& applyFn);
+
+   void
+   RenderEmitterRegionControls(const char* idPrefix, std::span< const Object::ID > editTargets,
+                               const EmitterRegion& initialRegion,
+                               const std::function< void(const EmitterRegion&) >& applyFn);
+
+   void
    RenderGroupSelectModifications();
 
    void

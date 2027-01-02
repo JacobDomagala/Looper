@@ -1,5 +1,7 @@
 #pragma once
 
+#include "audio/audio_engine.hpp"
+
 #include <glm/glm.hpp>
 #undef max
 #undef min
@@ -120,6 +122,7 @@ struct Config
    LightingConfig lighting = {};
    SimulationConfig simulation = {};
    GameConfig game = {};
+   audio::AudioSettings audio = {};
 };
 
 struct ConfigParseResult

@@ -393,6 +393,7 @@ GameObject::RemoveEmitter(size_t index)
       return;
    }
    attachedEmitters_.at(index).ReleaseRenderResources();
+   attachedEmitters_.at(index).ReleaseAudioResources();
    attachedEmitters_.erase(attachedEmitters_.begin() + static_cast< std::ptrdiff_t >(index));
 }
 
@@ -402,6 +403,7 @@ GameObject::ClearEmitters()
    for (auto& emitter : attachedEmitters_)
    {
       emitter.ReleaseRenderResources();
+      emitter.ReleaseAudioResources();
    }
    attachedEmitters_.clear();
 }
@@ -414,6 +416,7 @@ GameObject::SetEmitterSpecs(const std::vector< EmitterSpec >& specs)
       for (size_t i = specs.size(); i < attachedEmitters_.size(); ++i)
       {
          attachedEmitters_.at(i).ReleaseRenderResources();
+         attachedEmitters_.at(i).ReleaseAudioResources();
       }
       attachedEmitters_.resize(specs.size());
    }
@@ -466,6 +469,55 @@ GameObject::ReleaseEmitterRenderResources()
    {
       emitter.ReleaseRenderResources();
    }
+}
+
+void
+GameObject::ReleaseEmitterAudioResources()
+{
+   for (auto& emitter : attachedEmitters_)
+   {
+      emitter.ReleaseAudioResources();
+   }
+}
+
+void
+GameObject::UpdateAttachedAudio(const glm::vec2& listenerPos, float dtSeconds, bool active,
+                                bool isReverse)
+{
+   if (attachedEmitters_.empty())
+   {
+      return;
+   }
+   const auto pos = GetPosition();
+   const float facing = GetWorldFacingAngle();
+   const bool emitterActive = active && Visible();
+   for (auto& emitter : attachedEmitters_)
+   {
+      emitter.UpdateAudio(pos, facing, listenerPos, dtSeconds, emitterActive, isReverse);
+   }
+}
+
+bool
+GameObject::TriggerAttachedSounds(SoundTrigger trigger) const
+{
+   if (attachedEmitters_.empty())
+   {
+      return false;
+   }
+   const auto pos = GetPosition();
+   const float facing = GetWorldFacingAngle();
+   bool fired = false;
+   for (const auto& emitter : attachedEmitters_)
+   {
+      const auto& spec = emitter.GetSpec();
+      if (spec.enabled && spec.kind == EmitterKind::Sound && spec.sound.trigger == trigger
+          && !spec.sound.clipPath.empty())
+      {
+         emitter.TriggerSound(pos, facing);
+         fired = true;
+      }
+   }
+   return fired;
 }
 
 void

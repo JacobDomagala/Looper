@@ -22,6 +22,7 @@ const std::filesystem::path SHADERS_DIR = LOOPER_SHADER_DIR;
 const auto SHADERS_DIR = ASSETS_DIR / "shaders" / "";
 #endif
 const auto IMAGES_DIR = ASSETS_DIR / "images" / "";
+const auto AUDIO_DIR = ASSETS_DIR / "audio" / "";
 // NOLINTEND
 class FileManager
 {

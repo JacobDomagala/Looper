@@ -95,6 +95,9 @@ class Editor : public Application
    AddGameObject(ObjectType objectType, const glm::vec2& position);
 
    void
+   AddStandaloneEmitter(const EmitterSpec& spec, const glm::vec2& position);
+
+   void
    CopyGameObjects(const std::vector< Object::ID >& objectsToCopy);
 
    void
@@ -171,6 +174,12 @@ class Editor : public Application
 
    [[nodiscard]] bool
    GetShowEmitters() const;
+
+   void
+   SetPreviewAudio(bool preview);
+
+   [[nodiscard]] bool
+   GetPreviewAudio() const;
 
    void
    DrawGrid() const;
@@ -348,6 +357,7 @@ class Editor : public Application
    bool renderPathfinderNodes_ = false;
    bool previewSpriteAnimations_ = false;
    bool showEmitters_ = true;
+   bool previewAudio_ = false;
 
    uint32_t numPathfinderNodes_ = {};
 

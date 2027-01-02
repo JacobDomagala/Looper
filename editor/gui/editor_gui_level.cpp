@@ -1,4 +1,5 @@
 #include "animatable.hpp"
+#include "audio/audio_engine.hpp"
 #include "editor.hpp"
 #include "editor_gui.hpp"
 #include "game/weapon.hpp"
@@ -311,6 +312,14 @@ EditorGUI::RenderLevelMenu() // NOLINT
          }
       });
 
+      CreateActionRowLabel("Preview audio", [this] {
+         auto previewAudio = parent_.GetPreviewAudio();
+         if (ImGui::Checkbox("##Preview audio", &previewAudio))
+         {
+            parent_.SetPreviewAudio(previewAudio);
+         }
+      });
+
       CreateActionRowLabel(
          "RenderLayer", [this] {
             const auto items = std::to_array< std::string >(
@@ -428,6 +437,25 @@ EditorGUI::RenderLevelMenu() // NOLINT
       }
       ImGui::TextWrapped(
          "Add a standalone Light Emitter or attach one to any Game Object in its Emitters panel.");
+   }
+
+   if (ImGui::CollapsingHeader("Audio"))
+   {
+      auto settings = audio::AudioEngine::GetSettings();
+      bool changed = false;
+      changed |= ImGui::Checkbox("Mute audio", &settings.muted);
+      changed |= ImGui::SliderFloat("Master", &settings.masterVolume, 0.0f, 1.5f, "%.2f");
+      changed |= ImGui::SliderFloat("SFX", &settings.sfxVolume, 0.0f, 1.5f, "%.2f");
+      changed |= ImGui::SliderFloat("Music", &settings.musicVolume, 0.0f, 1.5f, "%.2f");
+      changed |= ImGui::SliderFloat("Ambient", &settings.ambientVolume, 0.0f, 1.5f, "%.2f");
+      if (changed)
+      {
+         audio::AudioEngine::ApplySettings(settings);
+      }
+      if (!audio::AudioEngine::HasAudioDevice())
+      {
+         ImGui::TextDisabled("No audio output device detected.");
+      }
    }
 
    ImGui::SetNextItemOpen(true);
@@ -602,8 +630,9 @@ EditorGUI::RenderLevelMenu() // NOLINT
          CreateActionRowLabel(
             "Add",
             [] {
-               const auto items =
-                  std::to_array< std::string >({"Enemy", "Player", "Object", "Light Emitter"});
+               const auto items = std::to_array< std::string >(
+                  {"Enemy", "Player", "Object", "Light Emitter", "Sound Emitter",
+                   "Regional Sound"});
 
                // The second parameter is the label previewed before opening the combo.
                FillWidth();
@@ -623,10 +652,23 @@ EditorGUI::RenderLevelMenu() // NOLINT
                if (ImGui::Button(ICON_FA_PLAY "##AddObject"))
                {
                   parent_.AddToWorkQueue([this] {
-                     const auto type = (newObjectType == "Light Emitter")
-                                          ? ObjectType::EMITTER
-                                          : Object::GetTypeFromString(newObjectType);
-                     parent_.AddGameObject(type, parent_.GetCamera().GetPosition());
+                     const auto camPos = parent_.GetCamera().GetPosition();
+                     if (newObjectType == "Light Emitter")
+                     {
+                        parent_.AddStandaloneEmitter(MakeDefaultStandaloneLightSpec(), camPos);
+                     }
+                     else if (newObjectType == "Sound Emitter")
+                     {
+                        parent_.AddStandaloneEmitter(MakeDefaultStandaloneSoundSpec(), camPos);
+                     }
+                     else if (newObjectType == "Regional Sound")
+                     {
+                        parent_.AddStandaloneEmitter(MakeDefaultRegionalMusicSpec(), camPos);
+                     }
+                     else
+                     {
+                        parent_.AddGameObject(Object::GetTypeFromString(newObjectType), camPos);
+                     }
                   });
                }
             });

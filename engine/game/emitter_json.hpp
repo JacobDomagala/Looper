@@ -167,6 +167,65 @@ WriteLightEmitterParams(const LightEmitterParams& rawParams)
    return result;
 }
 
+inline SoundEmitterParams
+ReadSoundEmitterParams(const nlohmann::json& json, SoundEmitterParams params = {})
+{
+   if (!json.is_object())
+   {
+      return SanitizeSoundEmitterParams(params);
+   }
+
+   params.clipPath = renderer::ReadLightingString(json, "clip", params.clipPath);
+   if (const auto busStr = renderer::ReadLightingString(json, "bus"); !busStr.empty())
+   {
+      params.bus = audio::AudioBusFromString(busStr);
+   }
+   if (const auto trigStr = renderer::ReadLightingString(json, "trigger"); !trigStr.empty())
+   {
+      params.trigger = SoundTriggerFromString(trigStr);
+   }
+   params.loop = renderer::ReadLightingBool(json, "loop", params.loop);
+   params.spatial = renderer::ReadLightingBool(json, "spatial", params.spatial);
+   params.autoPlay = renderer::ReadLightingBool(json, "auto_play", params.autoPlay);
+   params.volume = renderer::ReadLightingNumber(json, "volume", params.volume);
+   params.pitch = renderer::ReadLightingNumber(json, "pitch", params.pitch);
+   params.pitchJitter = renderer::ReadLightingNumber(json, "pitch_jitter", params.pitchJitter);
+   params.minDistance = renderer::ReadLightingNumber(json, "min_distance", params.minDistance);
+   params.maxDistance = renderer::ReadLightingNumber(json, "max_distance", params.maxDistance);
+   params.rolloff = renderer::ReadLightingNumber(json, "rolloff", params.rolloff);
+   params.fadeTime = renderer::ReadLightingNumber(json, "fade_time", params.fadeTime);
+   return SanitizeSoundEmitterParams(params);
+}
+
+inline nlohmann::json
+WriteSoundEmitterParams(const SoundEmitterParams& rawParams)
+{
+   const auto params = SanitizeSoundEmitterParams(rawParams);
+   nlohmann::json result = {
+      {"clip", params.clipPath},
+      {"bus", std::string(audio::AudioBusToString(params.bus))},
+      {"trigger", std::string(SoundTriggerToString(params.trigger))},
+      {"loop", params.loop},
+      {"spatial", params.spatial},
+      {"auto_play", params.autoPlay},
+      {"volume", params.volume},
+      {"pitch", params.pitch},
+      {"fade_time", params.fadeTime},
+   };
+
+   if (params.pitchJitter > 1e-4f)
+   {
+      result.emplace("pitch_jitter", params.pitchJitter);
+   }
+   if (params.spatial)
+   {
+      result.emplace("min_distance", params.minDistance);
+      result.emplace("max_distance", params.maxDistance);
+      result.emplace("rolloff", params.rolloff);
+   }
+   return result;
+}
+
 inline EmitterSpec
 ReadEmitterSpec(const nlohmann::json& json, EmitterSpec spec = MakeDefaultAttachedLightSpec())
 {
@@ -221,6 +280,10 @@ ReadEmitterSpec(const nlohmann::json& json, EmitterSpec spec = MakeDefaultAttach
    {
       spec.light = ReadLightEmitterParams(*lightIt, spec.light);
    }
+   if (const auto soundIt = json.find("sound"); soundIt != json.end() && soundIt->is_object())
+   {
+      spec.sound = ReadSoundEmitterParams(*soundIt, spec.sound);
+   }
 
    return SanitizeEmitterSpec(spec);
 }
@@ -250,6 +313,10 @@ WriteEmitterSpec(const EmitterSpec& rawSpec, bool includeLocalTransform)
    if (spec.kind == EmitterKind::Light)
    {
       result.emplace("light", WriteLightEmitterParams(spec.light));
+   }
+   else if (spec.kind == EmitterKind::Sound)
+   {
+      result.emplace("sound", WriteSoundEmitterParams(spec.sound));
    }
 
    return result;
@@ -299,7 +366,10 @@ ReadStandaloneEmitterData(const nlohmann::json& json)
    {
       data.editorGroup = groupStr;
    }
-   data.spec = ReadEmitterSpec(json, MakeDefaultStandaloneLightSpec());
+   const auto kind = EmitterKindFromString(renderer::ReadLightingString(json, "kind"));
+   const auto defaultSpec = (kind == EmitterKind::Sound) ? MakeDefaultStandaloneSoundSpec()
+                                                         : MakeDefaultStandaloneLightSpec();
+   data.spec = ReadEmitterSpec(json, defaultSpec);
    return data;
 }
 

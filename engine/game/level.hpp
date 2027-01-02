@@ -196,6 +196,15 @@ class Level
    GetPreviewDynamicLights() const;
 
    void
+   UpdateAudio(const glm::vec2& listenerPos, float dtSeconds, bool active, bool isReverse);
+
+   void
+   StopAudio();
+
+   void
+   HandleCombatAudioEvent(const CombatEvent& event) const;
+
+   void
    Render();
 
    /**

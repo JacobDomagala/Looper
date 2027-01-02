@@ -327,6 +327,43 @@ ParseConfig(const nlohmann::json& json)
       }
    }
 
+   if (json.contains("Audio") && json.at("Audio").is_object())
+   {
+      const auto& audioJson = json.at("Audio");
+      const auto parseVol = [&](const char* key, float& target) {
+         if (!audioJson.contains(key))
+         {
+            return;
+         }
+         const auto& val = audioJson.at(key);
+         if (val.is_number() && std::isfinite(val.get< float >()) && val.get< float >() >= 0.0f
+             && val.get< float >() <= 2.0f)
+         {
+            target = val.get< float >();
+         }
+         else
+         {
+            warnings.push_back(fmt::format("Audio.{} must be a number in [0.0, 2.0]", key));
+         }
+      };
+      parseVol("MasterVolume", config.audio.masterVolume);
+      parseVol("SfxVolume", config.audio.sfxVolume);
+      parseVol("MusicVolume", config.audio.musicVolume);
+      parseVol("AmbientVolume", config.audio.ambientVolume);
+      if (audioJson.contains("Muted"))
+      {
+         if (audioJson.at("Muted").is_boolean())
+         {
+            config.audio.muted = audioJson.at("Muted").get< bool >();
+         }
+         else
+         {
+            warnings.emplace_back("Audio.Muted must be a boolean");
+         }
+      }
+      config.audio = audio::SanitizeAudioSettings(config.audio);
+   }
+
    if (json.contains("Simulation") && json.at("Simulation").is_object())
    {
       const auto& simulation = json.at("Simulation");

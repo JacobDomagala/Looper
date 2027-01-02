@@ -1,4 +1,5 @@
 #include "editor.hpp"
+#include "audio/audio_engine.hpp"
 #include "enemy.hpp"
 #include "game.hpp"
 #include "input_manager.hpp"
@@ -44,6 +45,7 @@ Editor::Editor(const DisplayConfig& display) : gui_(*this)
    InputManager::Init(window_.GetWindowHandle());
 
    renderer::Initialize(window_.GetWindowHandle(), renderer::ApplicationType::EDITOR);
+   audio::AudioEngine::Initialize(GetConfig().audio);
    gui_.Init();
 
    gui_.onRemoveAnimationPointEditorObjects_ = [this](Object::ID parentID) {
@@ -169,6 +171,7 @@ Editor::~Editor()
    InputManager::UnregisterFromInput(window_.GetWindowHandle(), &gui_);
    FreeLevelData();
    EditorGUI::Shutdown();
+   audio::AudioEngine::Shutdown();
    renderer::Shutdown();
 }
 
@@ -1546,9 +1549,88 @@ Editor::DrawBoundingBoxes()
       }
    };
 
-   auto const drawEmitterMarker = [](const glm::vec2& origin, bool enabled, bool selected) {
+   auto const drawCircle = [](const glm::vec2& center, float radius, int segments) {
+      if (radius <= 0.5f || segments < 4)
+      {
+         return;
+      }
+      glm::vec2 prev = center + glm::vec2{radius, 0.0f};
+      for (int i = 1; i <= segments; ++i)
+      {
+         const float angle =
+            (static_cast< float >(i) * 2.0f * std::numbers::pi_v< float >)
+            / static_cast< float >(segments);
+         const glm::vec2 next = center + (glm::vec2{std::cos(angle), std::sin(angle)} * radius);
+         renderer::DrawDynamicLine(prev, next);
+         prev = next;
+      }
+   };
+
+   auto const drawRotatedBox = [&drawRect](const glm::vec2& center, const glm::vec2& halfExtents,
+                                           float rotRad) {
+      const float c = std::cos(rotRad);
+      const float s = std::sin(rotRad);
+      auto const rot = [c, s](const glm::vec2& v) {
+         return glm::vec2{(c * v.x) - (s * v.y), (s * v.x) + (c * v.y)};
+      };
+      drawRect({
+         center + rot({halfExtents.x, halfExtents.y}),
+         center + rot({-halfExtents.x, halfExtents.y}),
+         center + rot({-halfExtents.x, -halfExtents.y}),
+         center + rot({halfExtents.x, -halfExtents.y}),
+      });
+   };
+
+   auto const drawEmitterMarker = [](const glm::vec2& origin, EmitterKind kind, bool enabled,
+                                     bool selected) {
       const float r = selected ? 16.0f : 12.0f;
-      // Diamond core
+      if (kind == EmitterKind::Sound)
+      {
+         // Speaker trapezoid + concentric sound wave arcs
+         const glm::vec2 b0{origin.x - r, origin.y - (r * 0.45f)};
+         const glm::vec2 b1{origin.x - (r * 0.3f), origin.y - (r * 0.45f)};
+         const glm::vec2 b2{origin.x + (r * 0.35f), origin.y - r};
+         const glm::vec2 b3{origin.x + (r * 0.35f), origin.y + r};
+         const glm::vec2 b4{origin.x - (r * 0.3f), origin.y + (r * 0.45f)};
+         const glm::vec2 b5{origin.x - r, origin.y + (r * 0.45f)};
+         renderer::DrawDynamicLine(b0, b1);
+         renderer::DrawDynamicLine(b1, b2);
+         renderer::DrawDynamicLine(b2, b3);
+         renderer::DrawDynamicLine(b3, b4);
+         renderer::DrawDynamicLine(b4, b5);
+         renderer::DrawDynamicLine(b5, b0);
+
+         if (enabled)
+         {
+            for (const float waveScale : {0.85f, 1.35f})
+            {
+               const float wr = r * waveScale;
+               constexpr int kWaveSegs = 4;
+               constexpr float kStart = -0.75f;
+               constexpr float kEnd = 0.75f;
+               glm::vec2 prev =
+                  origin + glm::vec2{std::cos(kStart) * wr, std::sin(kStart) * wr};
+               for (int i = 1; i <= kWaveSegs; ++i)
+               {
+                  const float t = static_cast< float >(i) / static_cast< float >(kWaveSegs);
+                  const float a = kStart + ((kEnd - kStart) * t);
+                  const glm::vec2 next = origin + glm::vec2{std::cos(a) * wr, std::sin(a) * wr};
+                  renderer::DrawDynamicLine(prev, next);
+                  prev = next;
+               }
+            }
+         }
+         else
+         {
+            renderer::DrawDynamicLine(origin + glm::vec2{r * 0.5f, -r * 0.5f},
+                                      origin + glm::vec2{r * 1.3f, r * 0.5f});
+            renderer::DrawDynamicLine(origin + glm::vec2{r * 0.5f, r * 0.5f},
+                                      origin + glm::vec2{r * 1.3f, -r * 0.5f});
+         }
+         return;
+      }
+
+      // Diamond core for Light emitters
       const glm::vec2 top{origin.x, origin.y + r};
       const glm::vec2 bottom{origin.x, origin.y - r};
       const glm::vec2 left{origin.x - r, origin.y};
@@ -1582,6 +1664,38 @@ Editor::DrawBoundingBoxes()
       }
    };
 
+   auto const drawSoundZoneOverlay = [&drawCircle, &drawRotatedBox](const Emitter& emitter,
+                                                                    bool detailed) {
+      const auto& spec = emitter.GetSpec();
+      if (spec.kind != EmitterKind::Sound)
+      {
+         return;
+      }
+      const auto pos = emitter.GetPosition();
+      const float rot = emitter.GetRotation();
+      if (spec.region.shape == EmitterRegionShape::Circle)
+      {
+         drawCircle(pos, spec.region.radius, 24);
+         if (detailed && spec.region.falloff > 1.0f)
+         {
+            drawCircle(pos, spec.region.radius + spec.region.falloff, 24);
+         }
+      }
+      else if (spec.region.shape == EmitterRegionShape::Rectangle)
+      {
+         drawRotatedBox(pos, spec.region.halfExtents, rot);
+         if (detailed && spec.region.falloff > 1.0f)
+         {
+            drawRotatedBox(pos, spec.region.halfExtents + glm::vec2(spec.region.falloff), rot);
+         }
+      }
+      else if (detailed && spec.sound.spatial)
+      {
+         drawCircle(pos, spec.sound.minDistance, 20);
+         drawCircle(pos, spec.sound.maxDistance, 28);
+      }
+   };
+
    auto const drawLightConeOverlay = [&drawConeArc](const renderer::Sprite& sprite) {
       const auto material = renderer::SanitizeLighting(sprite.GetLightingMaterial());
       if (material.emissionStrength <= 0.0f || !renderer::HasCone(material))
@@ -1595,7 +1709,8 @@ Editor::DrawBoundingBoxes()
       drawConeArc(sprite.GetPosition(), baseAngle, material.coneAngle);
    };
 
-   auto const drawAttachedEmitters = [&drawEmitterMarker, &drawConeArc](const GameObject& obj) {
+   auto const drawAttachedEmitters = [&drawEmitterMarker, &drawConeArc,
+                                      &drawCircle](const GameObject& obj) {
       if (!obj.HasAttachedEmitters())
       {
          return;
@@ -1610,7 +1725,7 @@ Editor::DrawBoundingBoxes()
          {
             renderer::DrawDynamicLine(hostPos, world.position);
          }
-         drawEmitterMarker(world.position, spec.enabled, true);
+         drawEmitterMarker(world.position, spec.kind, spec.enabled, true);
          if (spec.enabled && spec.kind == EmitterKind::Light && spec.light.strength > 0.0f
              && spec.light.HasCone())
          {
@@ -1620,6 +1735,10 @@ Editor::DrawBoundingBoxes()
                + glm::radians(
                   renderer::EvaluateEmitterConeDirectionDeg(mat, attached.GetLightTime()));
             drawConeArc(world.position, coneAngleRad, spec.light.coneAngle);
+         }
+         else if (spec.enabled && spec.kind == EmitterKind::Sound && spec.sound.spatial)
+         {
+            drawCircle(world.position, spec.sound.minDistance, 16);
          }
       }
    };
@@ -1632,7 +1751,13 @@ Editor::DrawBoundingBoxes()
          const bool isSelected =
             (currentSelectedGameObject_ == emitter.GetID())
             || (stl::find(selectedObjects_, emitter.GetID()) != selectedObjects_.end());
-         drawEmitterMarker(emitter.GetPosition(), emitter.IsEnabled(), isSelected);
+         drawEmitterMarker(emitter.GetPosition(), emitter.GetKind(), emitter.IsEnabled(),
+                           isSelected);
+         if (!isSelected && emitter.GetKind() == EmitterKind::Sound
+             && emitter.GetRegion().IsRegional())
+         {
+            drawSoundZoneOverlay(emitter, false);
+         }
       }
    }
 
@@ -1640,7 +1765,7 @@ Editor::DrawBoundingBoxes()
       if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
       {
          const auto& emitter = currentLevel_->GetEmitterRef(id);
-         drawEmitterMarker(emitter.GetPosition(), emitter.IsEnabled(), true);
+         drawEmitterMarker(emitter.GetPosition(), emitter.GetKind(), emitter.IsEnabled(), true);
          drawRect(emitter.GetTransformedRectangle());
          if (includeCone && emitter.IsEnabled() && emitter.GetKind() == EmitterKind::Light
              && emitter.GetLightParams().strength > 0.0f && emitter.GetLightParams().HasCone())
@@ -1651,6 +1776,10 @@ Editor::DrawBoundingBoxes()
                + glm::radians(
                   renderer::EvaluateEmitterConeDirectionDeg(mat, emitter.GetLightTime()));
             drawConeArc(emitter.GetPosition(), baseAngle, emitter.GetLightParams().coneAngle);
+         }
+         else if (includeCone && emitter.GetKind() == EmitterKind::Sound)
+         {
+            drawSoundZoneOverlay(emitter, true);
          }
       }
       else
@@ -1765,6 +1894,10 @@ Editor::FreeLevelData()
 
       pathAnimationController_.Clear();
       gui_.LevelUnloaded();
+      if (currentLevel_)
+      {
+         currentLevel_->StopAudio();
+      }
       currentLevel_.reset();
       pathfinderNodes_.clear();
       animationPoints_.clear();
@@ -1907,6 +2040,19 @@ Editor::AddGameObject(ObjectType objectType, const glm::vec2& position)
       gui_.RecordCreatedObjects({&ID, 1},
                                 objectType == ObjectType::EMITTER ? "Add Emitter" : "Add Object");
    }
+}
+
+void
+Editor::AddStandaloneEmitter(const EmitterSpec& spec, const glm::vec2& position)
+{
+   const auto id = currentLevel_->AddEmitter(position, spec);
+   HandleGameObjectClicked(id, false, false);
+
+   shouldUpdateRenderer_ = true;
+   gui_.ObjectAdded(id);
+   gui_.RecordCreatedObjects({&id, 1},
+                             spec.kind == EmitterKind::Sound ? "Add Sound Emitter"
+                                                             : "Add Light Emitter");
 }
 
 void
@@ -2260,6 +2406,7 @@ Editor::PlayLevel()
    {
       return;
    }
+   currentLevel_->StopAudio();
    currentLevel_->ResetDynamicLights();
    // TODO: For future we'd want to check if anything got changed,
    //       so we don't always save (this can get costly later!)
@@ -2366,6 +2513,22 @@ Editor::GetShowEmitters() const
 }
 
 void
+Editor::SetPreviewAudio(bool preview)
+{
+   previewAudio_ = preview;
+   if (!preview && currentLevel_)
+   {
+      currentLevel_->StopAudio();
+   }
+}
+
+bool
+Editor::GetPreviewAudio() const
+{
+   return previewAudio_;
+}
+
+void
 Editor::SetRenderAnimationPoints(bool render)
 {
    auto& animatable =
@@ -2396,6 +2559,8 @@ Editor::Update()
    if (levelLoaded_ && currentLevel_)
    {
       currentLevel_->UpdateDynamicLights(clampedDelta);
+      currentLevel_->UpdateAudio(camera_.GetPosition(), clampedDelta.count() * 0.001f,
+                                 previewAudio_, false);
    }
 
    if (levelLoaded_ && currentLevel_ && pathAnimationController_.HasActiveAnimations())
