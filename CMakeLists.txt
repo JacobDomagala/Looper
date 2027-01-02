@@ -95,7 +95,7 @@ compile_shader(SOURCE_FILE "${SHADERS_PATH}/ui.frag"  OUTPUT_FILE_NAME "${SHADER
 compile_shader(SOURCE_FILE "${SHADERS_PATH}/line.vert"  OUTPUT_FILE_NAME "${SHADERS_OUTPUT_PATH}/line.vert.spv")
 compile_shader(SOURCE_FILE "${SHADERS_PATH}/line.frag"  OUTPUT_FILE_NAME "${SHADERS_OUTPUT_PATH}/line.frag.spv")
 
-foreach(shader radiance_scene.vert radiance_scene.frag radiance_distance.comp radiance_sdf.comp radiance_cascade.comp radiance_resolve.comp radiance_direct.comp)
+foreach(shader radiance_scene.vert radiance_scene.frag radiance_distance.comp radiance_sdf.comp radiance_cascade.comp radiance_resolve.comp radiance_direct.comp fog_occluder.vert fog_occluder.frag fog_polar.comp fog_of_war.comp fog_explore.comp)
     compile_shader(SOURCE_FILE "${SHADERS_PATH}/${shader}"
                    OUTPUT_FILE_NAME "${SHADERS_OUTPUT_PATH}/${shader}.spv"
                    DEPENDS "${SHADERS_PATH}/radiance_common.glsl")

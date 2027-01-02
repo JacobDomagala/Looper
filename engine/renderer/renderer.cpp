@@ -528,6 +528,8 @@ CreateCommandBuffers(Application* app, uint32_t imageIndex)
 
       renderData.radianceCascades.Record(cmdBuffer, renderData, Data::currentFrame_,
                                          &renderData.gpuProfiler);
+      renderData.fogOfWarPass.Record(cmdBuffer, renderData, Data::currentFrame_,
+                                     &renderData.gpuProfiler);
 
       {
          const GpuProfiler::ScopedPass mainRenderPass(&renderData.gpuProfiler, cmdBuffer,
@@ -885,6 +887,11 @@ UpdateUniformBuffer()
                       static_cast< float >(renderData.swapChainExtent.height), capture.uvOffset.x,
                       capture.uvOffset.y};
    tmpUBO.postFx = renderData.postFx;
+   const auto fogSettings = SanitizeFogOfWar(renderData.fogOfWar.settings);
+   const bool fogActive = renderData.fogOfWar.active && fogSettings.enabled;
+   tmpUBO.fogOfWar = {fogActive ? 1.0f : 0.0f, fogSettings.exploredBrightness,
+                      fogSettings.exploredDesaturation, fogSettings.exploreMemory ? 1.0f : 0.0f};
+   tmpUBO.fogWorldBounds = renderData.fogOfWar.worldBounds;
 
    auto& ubo = renderData.uniformBuffers.at(frame);
    if (!ubo.mapped_)
@@ -934,6 +941,7 @@ DestroyPipeline()
    auto& renderData = Data::renderData_.at(boundApplication_);
 
    renderData.radianceCascades.Destroy();
+   renderData.fogOfWarPass.Destroy();
    renderData.gpuProfiler.Destroy();
 
    for (size_t i = 0; i < renderData.swapChainImages.size(); ++i)
@@ -1602,6 +1610,7 @@ CreateRenderPipeline()
    CreateDepthResources();
    QuadShader::CreateDescriptorSetLayout();
    renderData.radianceCascades.Create(renderData);
+   renderData.fogOfWarPass.Create(renderData);
    const auto queueFamilies = FindQueueFamilies(Data::vk_physicalDevice, renderData.surface);
    renderData.gpuProfiler.Create(Data::vk_physicalDevice, Data::vk_device,
                                  queueFamilies.graphicsFamily);

@@ -77,6 +77,8 @@ struct UniformBufferObject
    glm::vec4 lighting = {}; // enabled, ambient, intensity, coverage scale
    glm::vec4 viewport = {}; // viewport size, lighting capture UV offset
    glm::vec4 postFx = {};   // rewind intensity, rewind time (s), smear dir X, smear dir Y
+   glm::vec4 fogOfWar = {};       // active, exploredBrightness, exploredDesaturation, exploreMemory
+   glm::vec4 fogWorldBounds = {}; // worldOrigin.xy, worldSize.xy
 };
 
 struct SpriteSheetFrame

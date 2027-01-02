@@ -1,0 +1,90 @@
+#version 460
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D occluderMap;
+layout(std430, set = 0, binding = 1) writeonly buffer PolarDepthBuffer
+{
+    float depths[];
+} polar;
+
+layout(push_constant) uniform FogPolarPush
+{
+    ivec2 extent;
+    vec2 viewerPos;
+    uint rayCount;
+    float maxRayDist;
+    float pad0;
+    float pad1;
+} params;
+
+const float PI = 3.14159265359;
+const float TWO_PI = 6.28318530718;
+
+void main()
+{
+    uint idx = gl_GlobalInvocationID.x;
+    if (idx >= params.rayCount)
+        return;
+
+    float angle = ((float(idx) + 0.5) / float(params.rayCount)) * TWO_PI - PI;
+    vec2 dir = vec2(cos(angle), sin(angle));
+    vec2 origin = params.viewerPos;
+    vec2 extentF = vec2(params.extent);
+
+    vec2 safeDir = mix(dir, vec2(1e-8), lessThan(abs(dir), vec2(1e-8)));
+    vec2 invDir = 1.0 / safeDir;
+
+    vec2 t0 = -origin * invDir;
+    vec2 t1 = (extentF - origin) * invDir;
+    vec2 tMin = min(t0, t1);
+    vec2 tMaxBox = max(t0, t1);
+    float boxEnter = max(tMin.x, tMin.y);
+    float boxExit = min(tMaxBox.x, tMaxBox.y);
+
+    float tEnd = min(boxExit, params.maxRayDist);
+    if (boxExit <= max(0.0, boxEnter) || tEnd <= max(0.0, boxEnter))
+    {
+        polar.depths[idx] = params.maxRayDist;
+        return;
+    }
+
+    float t = max(0.0, boxEnter);
+    ivec2 stepDir = ivec2(dir.x >= 0.0 ? 1 : -1, dir.y >= 0.0 ? 1 : -1);
+    vec2 boundaryOffset = vec2(stepDir.x > 0 ? 1.0 : 0.0, stepDir.y > 0 ? 1.0 : 0.0);
+    vec2 tDelta = abs(invDir);
+
+    vec2 startPos = origin + dir * min(t + 1e-3, tEnd);
+    ivec2 cell = clamp(ivec2(floor(startPos)), ivec2(0), params.extent - 1);
+    vec2 tMax = max((vec2(cell) + boundaryOffset - origin) * invDir, vec2(t));
+
+    // Exact 2D DDA through the 1x viewport wall occluder mask.
+    float hitDist = params.maxRayDist;
+    int maxSteps = params.extent.x + params.extent.y + 8;
+    for (int stepIdx = 0; stepIdx < maxSteps && t < tEnd; ++stepIdx)
+    {
+        if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, params.extent)))
+            break;
+
+        if (texelFetch(occluderMap, cell, 0).r > 0.5)
+        {
+            hitDist = t;
+            break;
+        }
+
+        if (tMax.x < tMax.y)
+        {
+            t = tMax.x;
+            tMax.x += tDelta.x;
+            cell.x += stepDir.x;
+        }
+        else
+        {
+            t = tMax.y;
+            tMax.y += tDelta.y;
+            cell.y += stepDir.y;
+        }
+    }
+
+    polar.depths[idx] = hitDist;
+}
