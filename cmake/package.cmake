@@ -5,7 +5,8 @@ endif()
 install(TARGETS Editor Looper RUNTIME DESTINATION .)
 install(DIRECTORY "${SHADERS_OUTPUT_PATH}/" DESTINATION shaders FILES_MATCHING PATTERN "*.spv")
 install(FILES "${ASSETS_PATH}/config.json" "${ASSETS_PATH}/manifest.json" DESTINATION assets)
-install(DIRECTORY "${ASSETS_PATH}/fonts" "${ASSETS_PATH}/images" "${ASSETS_PATH}/levels"
+install(DIRECTORY "${ASSETS_PATH}/audio" "${ASSETS_PATH}/fonts" "${ASSETS_PATH}/images"
+                  "${ASSETS_PATH}/levels"
         DESTINATION assets
         PATTERN "Relay/Animation/Frames" EXCLUDE
         PATTERN "Relay/Environment/Tiles" EXCLUDE)
