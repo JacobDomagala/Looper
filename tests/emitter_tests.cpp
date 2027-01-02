@@ -1,3 +1,5 @@
+#include "audio/audio_engine.hpp"
+#include "core/config.hpp"
 #include "game/emitter.hpp"
 #include "game/emitter_json.hpp"
 #include "game/level.hpp"
@@ -278,6 +280,130 @@ TestLevelEmitterManagement()
    Require(level.GetEmitters().empty(), "Level::Quit must clear standalone emitters");
 }
 
+void
+TestSoundAndRegionalEmitters()
+{
+   // 2D point spatial attenuation & stereo panning
+   const auto nearCenter =
+      looper::audio::ComputePointSpatialMix({100.0f, 0.0f}, {100.0f, 0.0f}, 100.0f, 900.0f, 1.0f,
+                                            true);
+   Require(Near(nearCenter.gain, 1.0f) && Near(nearCenter.pan, 0.0f),
+           "Listener at emitter position must receive full centered gain");
+
+   const auto midRight =
+      looper::audio::ComputePointSpatialMix({500.0f, 0.0f}, {0.0f, 0.0f}, 100.0f, 900.0f, 1.0f,
+                                            true);
+   Require(Near(midRight.gain, 0.5f) && midRight.pan > 0.4f,
+           "Emitter halfway between min/max distance on +X must attenuate to 0.5 and pan right");
+
+   const auto midLeft =
+      looper::audio::ComputePointSpatialMix({-500.0f, 0.0f}, {0.0f, 0.0f}, 100.0f, 900.0f, 1.0f,
+                                            true);
+   Require(Near(midLeft.gain, 0.5f) && midLeft.pan < -0.4f,
+           "Emitter on -X must pan left");
+
+   const auto farAway =
+      looper::audio::ComputePointSpatialMix({1200.0f, 0.0f}, {0.0f, 0.0f}, 100.0f, 900.0f, 1.0f,
+                                            true);
+   Require(Near(farAway.gain, 0.0f), "Emitter beyond maxDistance must attenuate to 0");
+
+   const auto nonSpatial =
+      looper::audio::ComputePointSpatialMix({5000.0f, 0.0f}, {0.0f, 0.0f}, 100.0f, 900.0f, 1.0f,
+                                            false);
+   Require(Near(nonSpatial.gain, 1.0f) && Near(nonSpatial.pan, 0.0f),
+           "Non-spatial sound must remain full volume and centered regardless of distance");
+
+   // Regional music zone evaluation (rectangle + falloff)
+   auto musicSpec = looper::MakeDefaultRegionalMusicSpec();
+   musicSpec.region.shape = looper::EmitterRegionShape::Rectangle;
+   musicSpec.region.halfExtents = {200.0f, 100.0f};
+   musicSpec.region.falloff = 100.0f;
+   musicSpec.sound.volume = 0.8f;
+
+   const auto insideRoom =
+      looper::EvaluateSoundEmitterMix({0.0f, 0.0f}, 0.0f, {50.0f, 20.0f}, musicSpec);
+   Require(Near(insideRoom.gain, 0.8f) && Near(insideRoom.pan, 0.0f),
+           "Inside regional non-spatial music zone must evaluate to full zone volume");
+
+   const auto doorway =
+      looper::EvaluateSoundEmitterMix({0.0f, 0.0f}, 0.0f, {250.0f, 0.0f}, musicSpec);
+   Require(Near(doorway.gain, 0.4f),
+           "Halfway through regional falloff must evaluate to half volume");
+
+   const auto outsideRoom =
+      looper::EvaluateSoundEmitterMix({0.0f, 0.0f}, 0.0f, {350.0f, 0.0f}, musicSpec);
+   Require(Near(outsideRoom.gain, 0.0f), "Outside region + falloff must be silent");
+
+   // SoundEmitterParams JSON round-trip (standalone regional + attached gunshot trigger)
+   const looper::Emitter musicZone({512.0f, 256.0f}, musicSpec);
+   const auto musicJson = looper::WriteStandaloneEmitter(musicZone);
+   const auto musicParsed = looper::ReadStandaloneEmitterData(musicJson);
+   Require(musicParsed.spec.kind == looper::EmitterKind::Sound
+              && musicParsed.spec.region.shape == looper::EmitterRegionShape::Rectangle
+              && looper::EmitterSpecsEqual(musicParsed.spec, musicZone.GetSpec()),
+           "Regional Sound Emitter must round-trip cleanly through JSON");
+
+   auto gunshotSpec = looper::MakeDefaultAttachedSoundSpec();
+   gunshotSpec.name = "Custom Rifle Shot";
+   gunshotSpec.localOffset = {24.0f, 0.0f};
+   gunshotSpec.sound.clipPath = "sfx/mastiff_shot.wav";
+   gunshotSpec.sound.trigger = looper::SoundTrigger::OnShot;
+   gunshotSpec.sound.pitchJitter = 0.08f;
+   const auto gunshotJson = looper::WriteEmitterSpec(gunshotSpec, true);
+   const auto gunshotRestored =
+      looper::ReadEmitterSpec(gunshotJson, looper::MakeDefaultAttachedSoundSpec());
+   Require(looper::EmitterSpecsEqual(gunshotSpec, gunshotRestored),
+           "Attached Sound EmitterSpec must round-trip cleanly through JSON");
+
+   // Starter audio assets & discovery
+   Require(!looper::audio::ResolveAudioClipPath("sfx/kestrel_shot.wav").empty()
+              && !looper::audio::ResolveAudioClipPath("music/relay_district_loop.wav").empty(),
+           "Starter audio clips must resolve under assets/audio/");
+   const auto& discovered = looper::audio::DiscoverAvailableAudioClips(true);
+   Require(discovered.size() >= 10U, "DiscoverAvailableAudioClips must find starter clips");
+
+   // Audio config parsing
+   const auto parsedCfg = looper::ParseConfig({
+      {"Audio",
+       {{"MasterVolume", 0.8f},
+        {"SfxVolume", 0.9f},
+        {"MusicVolume", 0.5f},
+        {"AmbientVolume", 0.6f},
+        {"Muted", true}}},
+   });
+   Require(parsedCfg.warnings.empty() && Near(parsedCfg.config.audio.masterVolume, 0.8f)
+              && Near(parsedCfg.config.audio.sfxVolume, 0.9f)
+              && Near(parsedCfg.config.audio.musicVolume, 0.5f)
+              && Near(parsedCfg.config.audio.ambientVolume, 0.6f) && parsedCfg.config.audio.muted,
+           "Audio section in config.json must parse cleanly without warnings");
+
+   // Voice slot fade ramp works cleanly even without AudioEngine initialized (headless-safe)
+   looper::audio::SoundVoiceSlot voice;
+   voice.Sync("music/relay_district_loop.wav", looper::audio::AudioBus::Music, 1.0f, 0.0f, 1.0f,
+              true, 1.0f, 0.5f, true);
+   Require(Near(voice.GetCurrentGain(), 0.5f),
+           "SoundVoiceSlot fade-in must ramp gain proportionally to dt/fadeTime");
+   voice.Sync("music/relay_district_loop.wav", looper::audio::AudioBus::Music, 1.0f, 0.0f, 1.0f,
+              true, 1.0f, 0.5f, true);
+   Require(Near(voice.GetCurrentGain(), 1.0f), "SoundVoiceSlot fade-in must reach target gain");
+   voice.Sync("music/relay_district_loop.wav", looper::audio::AudioBus::Music, 0.0f, 0.0f, 1.0f,
+              true, 1.0f, 0.5f, false);
+   Require(Near(voice.GetCurrentGain(), 0.5f), "SoundVoiceSlot fade-out must ramp smoothly down");
+   voice.Release();
+
+   // Headless Level audio update & combat event dispatch must not crash
+   looper::Level audioLevel;
+   (void)audioLevel.AddEmitter({0.0f, 0.0f}, musicSpec);
+   audioLevel.UpdateAudio({50.0f, 20.0f}, 0.016f, true, false);
+   audioLevel.UpdateAudio({50.0f, 20.0f}, 0.016f, true, true);
+   audioLevel.HandleCombatAudioEvent({
+      .type = looper::CombatEventType::SHOT_FIRED,
+      .position = {100.0f, 100.0f},
+      .weaponType = looper::WeaponType::KESTREL,
+   });
+   audioLevel.StopAudio();
+}
+
 } // namespace
 
 int
@@ -289,6 +415,7 @@ try
    TestAttachedWorldTransformAndRewind();
    TestStandaloneEmitterAndJson();
    TestLevelEmitterManagement();
+   TestSoundAndRegionalEmitters();
 
    std::cout << "All emitter tests passed\n";
    return EXIT_SUCCESS;
