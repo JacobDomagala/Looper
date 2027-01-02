@@ -69,13 +69,17 @@ ReadLightEmitterParams(const nlohmann::json& json, LightEmitterParams params = {
    const auto colorIt = json.find("color");
    if (colorIt != json.end() && colorIt->is_array() && colorIt->size() == 3)
    {
-      for (int i = 0; i < 3; ++i)
+      if (colorIt->at(0).is_number())
       {
-         const auto& comp = colorIt->at(static_cast< size_t >(i));
-         if (comp.is_number())
-         {
-            params.color[i] = comp.get< float >();
-         }
+         params.color.x = colorIt->at(0).get< float >();
+      }
+      if (colorIt->at(1).is_number())
+      {
+         params.color.y = colorIt->at(1).get< float >();
+      }
+      if (colorIt->at(2).is_number())
+      {
+         params.color.z = colorIt->at(2).get< float >();
       }
    }
 

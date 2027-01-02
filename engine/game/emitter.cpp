@@ -146,10 +146,9 @@ LightEmitterParams::FromLightingMaterial(const renderer::LightingMaterial& mater
 LightEmitterParams
 SanitizeLightEmitterParams(LightEmitterParams params)
 {
-   for (int component = 0; component < 3; ++component)
-   {
-      params.color[component] = renderer::FiniteClamp(params.color[component], 0.0f, 1.0f, 1.0f);
-   }
+   params.color.x = renderer::FiniteClamp(params.color.x, 0.0f, 1.0f, 1.0f);
+   params.color.y = renderer::FiniteClamp(params.color.y, 0.0f, 1.0f, 1.0f);
+   params.color.z = renderer::FiniteClamp(params.color.z, 0.0f, 1.0f, 1.0f);
    params.strength = renderer::FiniteClamp(params.strength, 0.0f, 100.0f, 6.0f);
    params.onDuration = renderer::FiniteClamp(params.onDuration, 0.0f, 3600.0f, 2.0f);
    params.offDuration = renderer::FiniteClamp(params.offDuration, 0.0f, 3600.0f, 1.0f);

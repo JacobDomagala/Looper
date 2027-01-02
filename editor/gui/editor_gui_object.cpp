@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <string>
 
@@ -53,6 +54,17 @@ GetDescriptor(renderer::TextureID id, VkDescriptorPool descriptorPool,
    }
 
    return descriptor;
+}
+
+std::vector< Object::ID >
+CollectNonEmitters(const std::vector< Object::ID >& ids)
+{
+   std::vector< Object::ID > result;
+   result.reserve(ids.size());
+   std::ranges::copy_if(ids, std::back_inserter(result), [](Object::ID id) {
+      return Object::GetTypeFromID(id) != ObjectType::EMITTER;
+   });
+   return result;
 }
 } // namespace
 
@@ -115,15 +127,7 @@ EditorGUI::RenderGroupSelectModifications()
    }
 
    const auto& allSelectedIDs = parent_.GetSelectedObjects();
-   std::vector< Object::ID > gameObjectIDs;
-   gameObjectIDs.reserve(allSelectedIDs.size());
-   for (const auto id : allSelectedIDs)
-   {
-      if (Object::GetTypeFromID(id) != ObjectType::EMITTER)
-      {
-         gameObjectIDs.push_back(id);
-      }
-   }
+   const auto gameObjectIDs = CollectNonEmitters(allSelectedIDs);
 
    ImGui::SetNextItemOpen(true);
    if (ImGui::CollapsingHeader("Group Action") && ImGui::BeginTable("ObjectsTable", 3))
@@ -192,14 +196,7 @@ EditorGUI::RenderGroupSelectModifications()
                      {
                         parent_.AddToWorkQueue([item, this] {
                            const auto newLayer = std::stoi(item);
-                           std::vector< Object::ID > targets;
-                           for (const auto object : parent_.GetSelectedObjects())
-                           {
-                              if (Object::GetTypeFromID(object) != ObjectType::EMITTER)
-                              {
-                                 targets.push_back(object);
-                              }
-                           }
+                           const auto targets = CollectNonEmitters(parent_.GetSelectedObjects());
                            auto before = CaptureObjects(targets);
                            for (auto const object : targets)
                            {
@@ -244,14 +241,7 @@ EditorGUI::RenderGroupSelectModifications()
                if (ImGui::Checkbox("##GroupHasCollision", &commonCollision_.second))
                {
                   parent_.AddToWorkQueue([this] {
-                     std::vector< Object::ID > targets;
-                     for (const auto object : parent_.GetSelectedObjects())
-                     {
-                        if (Object::GetTypeFromID(object) != ObjectType::EMITTER)
-                        {
-                           targets.push_back(object);
-                        }
-                     }
+                     const auto targets = CollectNonEmitters(parent_.GetSelectedObjects());
                      auto before = CaptureObjects(targets);
                      for (auto const object : targets)
                      {
@@ -1051,7 +1041,7 @@ EditorGUI::RenderStandaloneEmitterContent()
          });
 
          CreateRow("Type", emitter.GetTypeString());
-         CreateRow("Kind", std::string(EmitterKindToString(emitter.GetKind())));
+         CreateRow("Kind", EmitterKindToString(emitter.GetKind()));
          CreateRow("ID", fmt::format("{}", emitterID));
 
          CreateActionRowLabel("Enabled", [this, &emitter, emitterID] {
