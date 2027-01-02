@@ -1,4 +1,5 @@
 #include "level.hpp"
+#include "emitter_json.hpp"
 #include "enemy.hpp"
 #include "game.hpp"
 #include "player.hpp"
@@ -356,6 +357,20 @@ Level::Load(Application* context, const std::string& pathToLevel)
       {
          player_.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
       }
+      if (const auto emittersIt = player.find("emitters");
+          emittersIt != player.end() && emittersIt->is_array())
+      {
+         std::vector< EmitterSpec > specs;
+         specs.reserve(emittersIt->size());
+         for (const auto& entry : *emittersIt)
+         {
+            if (entry.is_object())
+            {
+               specs.push_back(ReadEmitterSpec(entry, MakeDefaultAttachedLightSpec()));
+            }
+         }
+         player_.SetEmitterSpecs(specs);
+      }
       if (isGameMode)
       {
          player_.EquipArmedAnimation();
@@ -419,6 +434,20 @@ Level::Load(Application* context, const std::string& pathToLevel)
          {
             object.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
          }
+         if (const auto emittersIt = enemy.find("emitters");
+             emittersIt != enemy.end() && emittersIt->is_array())
+         {
+            std::vector< EmitterSpec > specs;
+            specs.reserve(emittersIt->size());
+            for (const auto& entry : *emittersIt)
+            {
+               if (entry.is_object())
+               {
+                  specs.push_back(ReadEmitterSpec(entry, MakeDefaultAttachedLightSpec()));
+               }
+            }
+            object.SetEmitterSpecs(specs);
+         }
          if (const auto weaponIt = enemy.find("weapon");
              weaponIt != enemy.end() && weaponIt->is_string())
          {
@@ -471,6 +500,20 @@ Level::Load(Application* context, const std::string& pathToLevel)
          {
             gameObject.SetSpriteAnimation(ReadSpriteAnimationConfig(*animIt));
          }
+         if (const auto emittersIt = object.find("emitters");
+             emittersIt != object.end() && emittersIt->is_array())
+         {
+            std::vector< EmitterSpec > specs;
+            specs.reserve(emittersIt->size());
+            for (const auto& entry : *emittersIt)
+            {
+               if (entry.is_object())
+               {
+                  specs.push_back(ReadEmitterSpec(entry, MakeDefaultAttachedLightSpec()));
+               }
+            }
+            gameObject.SetEmitterSpecs(specs);
+         }
          if (const auto animTypeIt = object.find("animation type");
              animTypeIt != object.end() && animTypeIt->is_string())
          {
@@ -499,6 +542,28 @@ Level::Load(Application* context, const std::string& pathToLevel)
                                               + gameObject.GetForwardAngleOffset());
          gameObject.SetHasCollision(object.at("has collision"), false);
          gameObject.SyncCollision();
+      }
+   }
+
+   // STANDALONE EMITTERS (optional for backward compatibility with existing levels)
+   if (const auto emittersIt = json.find("EMITTERS");
+       emittersIt != json.end() && emittersIt->is_array())
+   {
+      SCOPED_TIMER(fmt::format("Loading Emitters ({})", emittersIt->size()));
+      emitters_.clear();
+      emitterToIdx_.clear();
+      emitters_.reserve(emittersIt->size());
+      for (const auto& entry : *emittersIt)
+      {
+         if (!entry.is_object())
+         {
+            continue;
+         }
+         const auto data = ReadStandaloneEmitterData(entry);
+         auto& emitter = emitters_.emplace_back(data.position, data.spec);
+         emitter.Rotate(data.rotationRad);
+         emitter.editorGroup_ = data.editorGroup;
+         emitterToIdx_[emitter.GetID()] = emitters_.size() - 1U;
       }
    }
 
@@ -546,6 +611,15 @@ Level::Save(const std::string& pathToLevel)
    {
       json.at("PLAYER").emplace("sprite_animation", WriteSpriteAnimationConfig(playerAnim));
    }
+   if (player_.HasAttachedEmitters())
+   {
+      nlohmann::json attachedJson = nlohmann::json::array();
+      std::ranges::transform(player_.GetAttachedEmitters(), std::back_inserter(attachedJson),
+                             [](const auto& emitter) {
+                                return WriteEmitterSpec(emitter.GetSpec(), true);
+                             });
+      json.at("PLAYER").emplace("emitters", std::move(attachedJson));
+   }
 
 
    // ENEMIES
@@ -578,6 +652,15 @@ Level::Save(const std::string& pathToLevel)
           enemyAnim.enabled || !enemyAnim.sheetPath.empty())
       {
          enemyJson.emplace("sprite_animation", WriteSpriteAnimationConfig(enemyAnim));
+      }
+      if (enemy.HasAttachedEmitters())
+      {
+         nlohmann::json attachedJson = nlohmann::json::array();
+         std::ranges::transform(enemy.GetAttachedEmitters(), std::back_inserter(attachedJson),
+                                [](const auto& emitter) {
+                                   return WriteEmitterSpec(emitter.GetSpec(), true);
+                                });
+         enemyJson.emplace("emitters", std::move(attachedJson));
       }
 
       enemyJson.emplace(
@@ -636,6 +719,15 @@ Level::Save(const std::string& pathToLevel)
       {
          objectJson.emplace("sprite_animation", WriteSpriteAnimationConfig(objectAnim));
       }
+      if (object.HasAttachedEmitters())
+      {
+         nlohmann::json attachedJson = nlohmann::json::array();
+         std::ranges::transform(object.GetAttachedEmitters(), std::back_inserter(attachedJson),
+                                [](const auto& emitter) {
+                                   return WriteEmitterSpec(emitter.GetSpec(), true);
+                                });
+         objectJson.emplace("emitters", std::move(attachedJson));
+      }
       if (object.HasAnimation())
       {
          objectJson.emplace(
@@ -658,6 +750,14 @@ Level::Save(const std::string& pathToLevel)
       }
 
       json.at("OBJECTS").emplace_back(objectJson);
+   }
+
+   // EMITTERS
+   if (!emitters_.empty())
+   {
+      nlohmann::json emittersJson = nlohmann::json::array();
+      std::ranges::transform(emitters_, std::back_inserter(emittersJson), WriteStandaloneEmitter);
+      json.emplace("EMITTERS", std::move(emittersJson));
    }
 
    FileManager::SaveJsonFile(pathToLevel, json);
@@ -692,7 +792,11 @@ void
 Level::Quit()
 {
    combatSystem_.Shutdown();
+   player_.ReleaseEmitterRenderResources();
+   emitters_.clear();
+   emitterToIdx_.clear();
    objects_.clear();
+   objectToIdx_.clear();
    enemies_.clear();
 }
 
@@ -736,7 +840,7 @@ Level::GetTileSize() const
 size_t
 Level::GetNumOfObjects() const
 {
-   return objects_.size() + enemies_.size() + 1 /* player */;
+   return objects_.size() + enemies_.size() + emitters_.size() + 1 /* player */;
 }
 
 PathFinder&
@@ -794,11 +898,39 @@ Level::AddGameObject(ObjectType objectType, const glm::vec2& position)
       }
       break;
 
+      case ObjectType::EMITTER: {
+         newObject = AddEmitter(position);
+      }
+      break;
+
       default: {
       }
    }
 
    return newObject;
+}
+
+Object::ID
+Level::AddEmitter(const glm::vec2& position, const EmitterSpec& spec)
+{
+   const auto& newEmitter = emitters_.emplace_back(position, spec);
+   const auto id = newEmitter.GetID();
+   emitterToIdx_[id] = emitters_.size() - 1U;
+   return id;
+}
+
+Object::ID
+Level::AddEmitterWithID(const glm::vec2& position, Object::ID forcedID, const EmitterSpec& spec)
+{
+   if (forcedID == Object::INVALID_ID)
+   {
+      return AddEmitter(position, spec);
+   }
+
+   auto& newEmitter = emitters_.emplace_back();
+   newEmitter.SetupWithID(forcedID, position, spec);
+   emitterToIdx_[forcedID] = emitters_.size() - 1U;
+   return forcedID;
 }
 
 Object::ID
@@ -847,6 +979,10 @@ Level::AddGameObjectWithID(ObjectType objectType, const glm::vec2& position, Obj
          return forcedID;
       }
 
+      case ObjectType::EMITTER: {
+         return AddEmitterWithID(position, forcedID);
+      }
+
       default: {
          return Object::INVALID_ID;
       }
@@ -867,6 +1003,9 @@ Level::HasObject(Object::ID id) const
       }
       case ObjectType::PLAYER: {
          return player_.GetID() == id;
+      }
+      case ObjectType::EMITTER: {
+         return emitterToIdx_.contains(id);
       }
       default: {
          return false;
@@ -1810,6 +1949,7 @@ Level::DeleteObject(Object::ID deletedObject)
                         deletedObject));
 
          enemyIter->GetSprite().ClearData();
+         enemyIter->ReleaseEmitterRenderResources();
          // Don't call erase
          std::iter_swap(enemyIter, enemies_.end() - 1);
          enemies_.pop_back();
@@ -1826,6 +1966,7 @@ Level::DeleteObject(Object::ID deletedObject)
          const size_t deletedIdx = idxIt->second;
          auto& deletedObj = objects_.at(deletedIdx);
          deletedObj.GetSprite().ClearData();
+         deletedObj.ReleaseEmitterRenderResources();
 
          objectToIdx_.erase(idxIt);
          if (deletedIdx + 1U < objects_.size())
@@ -1837,6 +1978,28 @@ Level::DeleteObject(Object::ID deletedObject)
          }
 
          objects_.pop_back();
+      }
+      break;
+      case ObjectType::EMITTER: {
+         const auto idxIt = emitterToIdx_.find(deletedObject);
+
+         utils::Assert(
+            idxIt != emitterToIdx_.end(),
+            fmt::format("Level: Trying to delete an Emitter that doesn't exist! Object ID: {}",
+                        deletedObject));
+
+         const size_t deletedIdx = idxIt->second;
+         auto& deletedEmitter = emitters_.at(deletedIdx);
+         deletedEmitter.ReleaseRenderResources();
+
+         emitterToIdx_.erase(idxIt);
+         if (deletedIdx + 1U < emitters_.size())
+         {
+            emitterToIdx_.at(emitters_.back().GetID()) = deletedIdx;
+            std::swap(deletedEmitter, emitters_.back());
+         }
+
+         emitters_.pop_back();
       }
       break;
       default: {
@@ -1871,6 +2034,12 @@ Level::GetObjectRef(Object::ID objectID)
 
       case ObjectType::PLAYER: {
          requestedObject = &player_;
+      }
+      break;
+
+      case ObjectType::EMITTER: {
+         const auto idx = emitterToIdx_.at(objectID);
+         requestedObject = &emitters_.at(idx);
       }
       break;
 
@@ -2026,6 +2195,17 @@ Level::Update(bool isReverse)
    }
 
    {
+      LOOPER_PROFILE_SCOPE_CAT("Emitters Update", ProfileCategory::Simulation);
+      const auto dt =
+         contextPointer_ != nullptr ? contextPointer_->GetDeltaTime() : time::milliseconds(0);
+      const float dtSeconds = dt.count() * 0.001f;
+      for (auto& emitter : emitters_)
+      {
+         emitter.Update(dtSeconds, isReverse);
+      }
+   }
+
+   {
       LOOPER_PROFILE_SCOPE_CAT("Combat System Update", ProfileCategory::Simulation);
       const auto dt =
          contextPointer_ != nullptr ? contextPointer_->GetDeltaTime() : time::milliseconds(0);
@@ -2082,6 +2262,15 @@ Level::UpdateDynamicLights(time::milliseconds deltaTime)
          obj.UpdateDynamicLightPreview(deltaTime);
       }
    }
+
+   const float dtSeconds = deltaTime.count() * 0.001f;
+   for (auto& emitter : emitters_)
+   {
+      if (emitter.HasDynamicLight())
+      {
+         emitter.UpdateDynamicLightPreview(dtSeconds);
+      }
+   }
 }
 
 void
@@ -2097,6 +2286,11 @@ Level::ResetDynamicLights()
    for (auto& obj : objects_)
    {
       obj.ResetDynamicLight();
+   }
+
+   for (auto& emitter : emitters_)
+   {
+      emitter.ResetDynamicLight();
    }
 }
 
@@ -2133,6 +2327,10 @@ Level::RenderGameObjects()
       {
          obj.Render();
       }
+      else if (obj.HasAttachedEmitters())
+      {
+         obj.ReleaseEmitterRenderResources();
+      }
    }
 
    for (auto& enemy : enemies_)
@@ -2141,9 +2339,19 @@ Level::RenderGameObjects()
       {
          enemy.Render();
       }
+      else if (enemy.HasAttachedEmitters())
+      {
+         enemy.ReleaseEmitterRenderResources();
+      }
    }
 
    player_.Render();
+
+   for (auto& emitter : emitters_)
+   {
+      emitter.Render();
+   }
+
    combatSystem_.Render();
 }
 
@@ -2158,6 +2366,11 @@ Level::MoveObjs(const glm::vec2& moveBy)
    for (auto& enemy : enemies_)
    {
       enemy.Move(moveBy);
+   }
+
+   for (auto& emitter : emitters_)
+   {
+      emitter.Move(moveBy);
    }
 
    player_.Move(moveBy);
@@ -2187,6 +2400,130 @@ Level::GetEnemies()
    return enemies_;
 }
 
+Emitter&
+Level::GetEmitterRef(Object::ID emitterID)
+{
+   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
+   return const_cast< Emitter& >(std::as_const(*this).GetEmitterRef(emitterID));
+}
+
+const Emitter&
+Level::GetEmitterRef(Object::ID emitterID) const
+{
+   const auto idxIt = emitterToIdx_.find(emitterID);
+   utils::Assert(idxIt != emitterToIdx_.end(),
+                 fmt::format("Emitter with ID={} not found!", emitterID));
+   return emitters_.at(idxIt->second);
+}
+
+const std::vector< Emitter >&
+Level::GetEmitters() const
+{
+   return emitters_;
+}
+
+std::vector< Emitter >&
+Level::GetEmitters()
+{
+   return emitters_;
+}
+
+glm::vec2
+Level::GetEntityPosition(Object::ID id) const
+{
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      return GetEmitterRef(id).GetPosition();
+   }
+   return GetGameObjectRef(id).GetCenteredPosition();
+}
+
+float
+Level::GetEntityRotation(Object::ID id) const
+{
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      return GetEmitterRef(id).GetRotation();
+   }
+   return GetGameObjectRef(id).GetSprite().GetRotation();
+}
+
+glm::vec2
+Level::GetEntitySize(Object::ID id) const
+{
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      return GetEmitterRef(id).GetSize();
+   }
+   return GetGameObjectRef(id).GetSprite().GetSize();
+}
+
+const std::string&
+Level::GetEntityName(Object::ID id) const
+{
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      return GetEmitterRef(id).GetName();
+   }
+   return GetGameObjectRef(id).GetName();
+}
+
+const std::string&
+Level::GetEntityEditorGroup(Object::ID id) const
+{
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      return GetEmitterRef(id).editorGroup_;
+   }
+   return GetGameObjectRef(id).editorGroup_;
+}
+
+void
+Level::SetEntityEditorGroup(Object::ID id, const std::string& group)
+{
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      GetEmitterRef(id).editorGroup_ = group;
+      return;
+   }
+   GetGameObjectRef(id).editorGroup_ = group;
+}
+
+void
+Level::MoveEntity(Object::ID id, const glm::vec2& delta)
+{
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      GetEmitterRef(id).Move(delta);
+      return;
+   }
+   auto& gameObject = GetGameObjectRef(id);
+   gameObject.Move(delta);
+   gameObject.GetSprite().SetInitialPosition(gameObject.GetSprite().GetPosition());
+}
+
+void
+Level::RotateEntity(Object::ID id, float angle, bool cumulative)
+{
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      GetEmitterRef(id).Rotate(angle, cumulative);
+      return;
+   }
+   GetGameObjectRef(id).Rotate(angle, cumulative);
+}
+
+void
+Level::ScaleEntity(Object::ID id, const glm::vec2& value, bool cumulative)
+{
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      GetEmitterRef(id).Scale(value, cumulative);
+      return;
+   }
+   GetGameObjectRef(id).Scale(value, cumulative);
+}
+
 void
 Level::SetPlayersPosition([[maybe_unused]] const glm::vec2& position)
 {
@@ -2208,11 +2545,28 @@ Level::GetGameObjectOnLocationAndLayer(const glm::vec2& screenPosition, int32_t 
 }
 
 std::vector< Object::ID >
-Level::GetGameObjectsOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer)
+Level::GetGameObjectsOnLocationAndLayer(const glm::vec2& screenPosition, int32_t renderLayer,
+                                        bool includeEmitters)
 {
    std::vector< PickCandidate > opaqueHits;
    std::vector< PickCandidate > fallbackHits;
    const auto globalPos = contextPointer_->ScreenToGlobal(screenPosition);
+
+   if (includeEmitters && (renderLayer == -1 || renderLayer == 0))
+   {
+      for (size_t i = 0; i < emitters_.size(); ++i)
+      {
+         const auto& emitter = emitters_.at(i);
+         if (emitter.ContainsPoint(globalPos))
+         {
+            opaqueHits.push_back(PickCandidate{
+               .id = emitter.GetID(),
+               .layer = 0,
+               .layerIdx = static_cast< int32_t >(i),
+            });
+         }
+      }
+   }
 
    if (IsInLevelBoundaries(globalPos) && pathFinder_.IsInitialized())
    {

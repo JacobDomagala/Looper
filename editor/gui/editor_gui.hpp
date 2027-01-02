@@ -173,6 +173,18 @@ class EditorGUI : public InputListener
    RenderGameObjectContent();
 
    void
+   RenderStandaloneEmitterContent();
+
+   void
+   RenderAttachedEmittersControls(GameObject& gameObject);
+
+   void
+   RenderLightEmitterParamsControls(const char* idPrefix,
+                                    std::span< const Object::ID > editTargets,
+                                    const LightEmitterParams& initialParams,
+                                    const std::function< void(const LightEmitterParams&) >& applyFn);
+
+   void
    RenderGroupSelectModifications();
 
    void
@@ -275,6 +287,7 @@ class EditorGUI : public InputListener
    struct SelectedObjectInfo
    {
       Object::ID ID = {};
+      bool isEmitter = false;
       bool collision = {};
       int32_t layer = {};
       std::string group = {};

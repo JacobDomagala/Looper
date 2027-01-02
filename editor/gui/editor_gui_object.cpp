@@ -1,6 +1,7 @@
 #include "animatable.hpp"
 #include "editor.hpp"
 #include "editor_gui.hpp"
+#include "emitter.hpp"
 #include "enemy.hpp"
 #include "game_object.hpp"
 #include "helpers.hpp"
@@ -21,6 +22,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iterator>
+#include <optional>
 #include <string>
 
 
@@ -52,6 +55,17 @@ GetDescriptor(renderer::TextureID id, VkDescriptorPool descriptorPool,
 
    return descriptor;
 }
+
+std::vector< Object::ID >
+CollectNonEmitters(const std::vector< Object::ID >& ids)
+{
+   std::vector< Object::ID > result;
+   result.reserve(ids.size());
+   std::ranges::copy_if(ids, std::back_inserter(result), [](Object::ID id) {
+      return Object::GetTypeFromID(id) != ObjectType::EMITTER;
+   });
+   return result;
+}
 } // namespace
 
 void
@@ -75,8 +89,7 @@ EditorGUI::RenderSelectedObjectsMenu()
                                ? currentlySelectedGameObject_ == object
                                : false))
       {
-         const auto& gameObject = currentLevel_->GetGameObjectRef(object);
-         parent_.GetCamera().SetCameraAtPosition(gameObject.GetPosition());
+         parent_.GetCamera().SetCameraAtPosition(currentLevel_->GetEntityPosition(object));
          parent_.HandleGameObjectClicked(object, false, true);
 
          // Don't make the UI jump
@@ -88,7 +101,14 @@ EditorGUI::RenderSelectedObjectsMenu()
 
    if (currentlySelectedGameObject_ != Object::INVALID_ID)
    {
-      RenderGameObjectContent();
+      if (Object::GetTypeFromID(currentlySelectedGameObject_) == ObjectType::EMITTER)
+      {
+         RenderStandaloneEmitterContent();
+      }
+      else
+      {
+         RenderGameObjectContent();
+      }
    }
    else
    {
@@ -105,6 +125,9 @@ EditorGUI::RenderGroupSelectModifications()
    {
       CreateNewGroup();
    }
+
+   const auto& allSelectedIDs = parent_.GetSelectedObjects();
+   const auto gameObjectIDs = CollectNonEmitters(allSelectedIDs);
 
    ImGui::SetNextItemOpen(true);
    if (ImGui::CollapsingHeader("Group Action") && ImGui::BeginTable("ObjectsTable", 3))
@@ -154,27 +177,28 @@ EditorGUI::RenderGroupSelectModifications()
             }
          });
 
-      CreateActionRowLabel(
-         "RenderLayer",
-         [this] {
-            const auto items =
-               std::to_array< std::string >({"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"});
-            FillWidth();
-            if (ImGui::BeginCombo(
-                   "##GroupSetLayer",
-                   (commonRenderLayer_.first ? fmt::format("{}", commonRenderLayer_.second) : "")
-                      .c_str()))
-            {
-               for (const auto& item : items)
+      if (!gameObjectIDs.empty())
+      {
+         CreateActionRowLabel(
+            "RenderLayer",
+            [this] {
+               const auto items = std::to_array< std::string >(
+                  {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"});
+               FillWidth();
+               if (ImGui::BeginCombo(
+                      "##GroupSetLayer",
+                      (commonRenderLayer_.first ? fmt::format("{}", commonRenderLayer_.second) : "")
+                         .c_str()))
                {
-                  if (ImGui::Selectable(item.c_str()))
+                  for (const auto& item : items)
                   {
-                     parent_.AddToWorkQueue(
-                        [item, this] {
+                     if (ImGui::Selectable(item.c_str()))
+                     {
+                        parent_.AddToWorkQueue([item, this] {
                            const auto newLayer = std::stoi(item);
-                           const auto& gameObjects = parent_.GetSelectedObjects();
-                           auto before = CaptureObjects(gameObjects);
-                           for (auto const object : gameObjects)
+                           const auto targets = CollectNonEmitters(parent_.GetSelectedObjects());
+                           auto before = CaptureObjects(targets);
+                           for (auto const object : targets)
                            {
                               parent_.GetLevel()
                                  .GetGameObjectRef(object)
@@ -184,67 +208,74 @@ EditorGUI::RenderGroupSelectModifications()
 
                            for (auto& obj : selectedObjects_)
                            {
-                              obj.layer = newLayer;
+                              if (!obj.isEmitter)
+                              {
+                                 obj.layer = newLayer;
+                              }
                            }
 
                            commonRenderLayer_ = {true, newLayer};
-                           RecordObjectEdit(std::move(before), gameObjects, "Change Render Layer");
+                           RecordObjectEdit(std::move(before), targets, "Change Render Layer");
                         });
+                     }
                   }
+                  ImGui::EndCombo();
                }
-               ImGui::EndCombo();
-            }
-         },
-         [this] {
-            if (not commonRenderLayer_.first)
-            {
-               ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.5f, 0.0f, 1.0f});
-               ImGui::Button(ICON_FA_CIRCLE_EXCLAMATION "##LayerNotCommon");
-               if (ImGui::IsItemHovered())
+            },
+            [this] {
+               if (not commonRenderLayer_.first)
                {
-                  ImGui::SetTooltip("Not all selcted Objects have the same layer set!");
+                  ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.5f, 0.0f, 1.0f});
+                  ImGui::Button(ICON_FA_CIRCLE_EXCLAMATION "##LayerNotCommon");
+                  if (ImGui::IsItemHovered())
+                  {
+                     ImGui::SetTooltip("Not all selcted Objects have the same layer set!");
+                  }
+                  ImGui::PopStyleColor(1);
                }
-               ImGui::PopStyleColor(1);
-            }
-         });
-      CreateActionRowLabel(
-         "Has Collision",
-         [this] {
-            FillWidth();
-            if (ImGui::Checkbox("##GroupHasCollision", &commonCollision_.second))
-            {
-               parent_.AddToWorkQueue([this] {
-                  const auto& gameObjects = parent_.GetSelectedObjects();
-                  auto before = CaptureObjects(gameObjects);
-                  for (auto const object : gameObjects)
-                  {
-                     parent_.GetLevel().GetGameObjectRef(object).SetHasCollision(
-                        commonCollision_.second);
-                  }
-
-                  for (auto& object : selectedObjects_)
-                  {
-                     object.collision = commonCollision_.second;
-                  }
-                  commonCollision_.first = true;
-
-                  parent_.GetLevel().UpdateCollisionTexture();
-                  RecordObjectEdit(std::move(before), gameObjects, "Toggle Collision");
-               });
-            }
-         },
-         [this] {
-            if (not commonCollision_.first)
-            {
-               ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.5f, 0.0f, 1.0f});
-               ImGui::Button(ICON_FA_CIRCLE_EXCLAMATION "##CollisionNotCommon");
-               if (ImGui::IsItemHovered())
+            });
+         CreateActionRowLabel(
+            "Has Collision",
+            [this] {
+               FillWidth();
+               if (ImGui::Checkbox("##GroupHasCollision", &commonCollision_.second))
                {
-                  ImGui::SetTooltip("Not all selected Objects have the same collision set!");
+                  parent_.AddToWorkQueue([this] {
+                     const auto targets = CollectNonEmitters(parent_.GetSelectedObjects());
+                     auto before = CaptureObjects(targets);
+                     for (auto const object : targets)
+                     {
+                        parent_.GetLevel().GetGameObjectRef(object).SetHasCollision(
+                           commonCollision_.second);
+                     }
+
+                     for (auto& object : selectedObjects_)
+                     {
+                        if (!object.isEmitter)
+                        {
+                           object.collision = commonCollision_.second;
+                        }
+                     }
+                     commonCollision_.first = true;
+
+                     parent_.GetLevel().UpdateCollisionTexture();
+                     RecordObjectEdit(std::move(before), targets, "Toggle Collision");
+                  });
                }
-               ImGui::PopStyleColor(1);
-            }
-         });
+            },
+            [this] {
+               if (not commonCollision_.first)
+               {
+                  ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.5f, 0.0f, 1.0f});
+                  ImGui::Button(ICON_FA_CIRCLE_EXCLAMATION "##CollisionNotCommon");
+                  if (ImGui::IsItemHovered())
+                  {
+                     ImGui::SetTooltip("Not all selected Objects have the same collision set!");
+                  }
+                  ImGui::PopStyleColor(1);
+               }
+            });
+      }
 
       const auto& selectedIDs = parent_.GetSelectedObjects();
       const bool allEnemies =
@@ -309,8 +340,10 @@ EditorGUI::RenderGroupSelectModifications()
       ImGui::EndTable();
    }
 
-
-   RenderLightingControls(parent_.GetSelectedObjects());
+   if (!gameObjectIDs.empty())
+   {
+      RenderLightingControls(gameObjectIDs);
+   }
 }
 
 void
@@ -577,6 +610,527 @@ EditorGUI::RenderLightingControls(std::span< const Object::ID > objectIDs)
                                                 ImGuiSliderFlags_AlwaysClamp);
                      });
    }
+
+   if (objectIDs.size() == 1U)
+   {
+      ImGui::Separator();
+      if (ImGui::Button("Convert to Attached Light Emitter##ConvertLegacyLight"))
+      {
+         const auto objID = objectIDs.front();
+         auto& gameObj = currentLevel_->GetGameObjectRef(objID);
+         const auto before = CaptureObjectSnapshot(objID);
+         auto mat = gameObj.GetSprite().GetLightingMaterial();
+
+         EmitterSpec spec = MakeDefaultAttachedLightSpec();
+         spec.name = gameObj.GetName() + " Light";
+         spec.size = gameObj.GetSprite().GetSize();
+         spec.localRotationDeg = mat.coneDirection;
+         spec.light = LightEmitterParams::FromLightingMaterial(mat);
+         gameObj.AddEmitter(spec);
+
+         mat.emissionStrength = 0.0f;
+         mat.hideSprite = false;
+         gameObj.GetSprite().SetLightingMaterial(mat);
+
+         RecordObjectEdit({before}, {&objID, 1}, "Convert to Attached Light Emitter");
+      }
+   }
+}
+
+void
+EditorGUI::RenderLightEmitterParamsControls(
+   const char* idPrefix, std::span< const Object::ID > editTargets,
+   const LightEmitterParams& initialParams,
+   const std::function< void(const LightEmitterParams&) >& applyFn)
+{
+   ImGui::PushID(idPrefix);
+
+   auto params = initialParams;
+   const auto editField = [&](const char* editLabel, auto widget) {
+      const bool changed = widget();
+      if (changed)
+      {
+         BeginWidgetEdit(editTargets, editLabel, ImGui::GetItemID());
+         applyFn(SanitizeLightEmitterParams(params));
+         FinishWidgetEditIfDiscrete();
+      }
+      if (ImGui::IsItemDeactivatedAfterEdit())
+      {
+         FlushPendingUIEdits();
+      }
+   };
+
+   editField("Edit Emitter Color",
+             [&] { return ImGui::ColorEdit3("Color", &params.color.x); });
+   editField("Edit Emitter Strength", [&] {
+      return ImGui::DragFloat("Strength", &params.strength, 0.1f, 0.0f, 100.0f, "%.2f",
+                              ImGuiSliderFlags_AlwaysClamp);
+   });
+
+   if (params.strength <= 0.0f)
+   {
+      ImGui::PopID();
+      return;
+   }
+
+   ImGui::Separator();
+
+   editField("Edit Emitter Mode", [&] {
+      constexpr std::array< renderer::LightEmitterMode, 4 > kModes = {
+         renderer::LightEmitterMode::Static,
+         renderer::LightEmitterMode::Blink,
+         renderer::LightEmitterMode::Pulse,
+         renderer::LightEmitterMode::Flicker,
+      };
+      bool changed = false;
+      const auto preview = std::string(renderer::LightEmitterModeToString(params.emitterMode));
+      if (ImGui::BeginCombo("Emitter mode", preview.c_str()))
+      {
+         for (const auto mode : kModes)
+         {
+            const bool isSelected = (params.emitterMode == mode);
+            const auto itemLabel = std::string(renderer::LightEmitterModeToString(mode));
+            if (ImGui::Selectable(itemLabel.c_str(), isSelected))
+            {
+               params.emitterMode = mode;
+               changed = true;
+            }
+            if (isSelected)
+            {
+               ImGui::SetItemDefaultFocus();
+            }
+         }
+         ImGui::EndCombo();
+      }
+      return changed;
+   });
+
+   const bool isBlink = params.emitterMode == renderer::LightEmitterMode::Blink;
+   const bool isWave = params.emitterMode == renderer::LightEmitterMode::Pulse
+                       || params.emitterMode == renderer::LightEmitterMode::Flicker;
+   const bool isDynamicMode = isBlink || isWave;
+
+   if (isBlink)
+   {
+      editField("Edit On Duration", [&] {
+         return ImGui::DragFloat("On duration (s)", &params.onDuration, 0.1f, 0.0f, 60.0f,
+                                 "%.2f s", ImGuiSliderFlags_AlwaysClamp);
+      });
+      editField("Edit Off Duration", [&] {
+         return ImGui::DragFloat("Off duration (s)", &params.offDuration, 0.1f, 0.0f, 60.0f,
+                                 "%.2f s", ImGuiSliderFlags_AlwaysClamp);
+      });
+      editField("Edit Fade Duration", [&] {
+         return ImGui::DragFloat("Fade duration (s)", &params.fadeDuration, 0.05f, 0.0f, 10.0f,
+                                 "%.2f s", ImGuiSliderFlags_AlwaysClamp);
+      });
+   }
+   if (isWave)
+   {
+      editField("Edit Pulse Speed", [&] {
+         return ImGui::DragFloat("Speed (Hz)", &params.pulseSpeed, 0.05f, 0.05f, 20.0f, "%.2f Hz",
+                                 ImGuiSliderFlags_AlwaysClamp);
+      });
+   }
+   if (isDynamicMode)
+   {
+      editField("Edit Min Intensity", [&] {
+         return ImGui::SliderFloat("Min intensity", &params.minIntensity, 0.0f, 1.0f, "%.2f");
+      });
+      editField("Edit Phase Offset", [&] {
+         return ImGui::DragFloat("Phase offset (s)", &params.phaseOffset, 0.1f, -60.0f, 60.0f,
+                                 "%.2f s", ImGuiSliderFlags_AlwaysClamp);
+      });
+   }
+
+   ImGui::Separator();
+
+   editField("Edit Cone Angle", [&] {
+      return ImGui::SliderFloat("Cone angle", &params.coneAngle, 1.0f, 360.0f, "%.0f deg");
+   });
+
+   if (params.HasCone())
+   {
+      editField("Edit Cone Softness", [&] {
+         return ImGui::SliderFloat("Cone softness", &params.coneSoftness, 0.0f, 1.0f, "%.2f");
+      });
+      editField("Edit Light Rotation", [&] {
+         constexpr std::array< renderer::LightRotationMode, 3 > kRotModes = {
+            renderer::LightRotationMode::None,
+            renderer::LightRotationMode::Spin,
+            renderer::LightRotationMode::Sweep,
+         };
+         bool changed = false;
+         const auto preview =
+            std::string(renderer::LightRotationModeToString(params.rotationMode));
+         if (ImGui::BeginCombo("Light rotation", preview.c_str()))
+         {
+            for (const auto mode : kRotModes)
+            {
+               const bool isSelected = (params.rotationMode == mode);
+               const auto itemLabel = std::string(renderer::LightRotationModeToString(mode));
+               if (ImGui::Selectable(itemLabel.c_str(), isSelected))
+               {
+                  params.rotationMode = mode;
+                  changed = true;
+               }
+               if (isSelected)
+               {
+                  ImGui::SetItemDefaultFocus();
+               }
+            }
+            ImGui::EndCombo();
+         }
+         return changed;
+      });
+
+      const bool isSpin = params.rotationMode == renderer::LightRotationMode::Spin;
+      const bool isSweep = params.rotationMode == renderer::LightRotationMode::Sweep;
+      if (isSpin || isSweep)
+      {
+         editField("Edit Rotation Speed", [&] {
+            return ImGui::DragFloat("Rotation speed", &params.rotationSpeed, 1.0f, -720.0f, 720.0f,
+                                    "%.1f deg/s", ImGuiSliderFlags_AlwaysClamp);
+         });
+      }
+      if (isSweep)
+      {
+         editField("Edit Sweep Angle", [&] {
+            return ImGui::SliderFloat("Sweep angle", &params.sweepAngle, 1.0f, 180.0f,
+                                      "+/- %.0f deg");
+         });
+      }
+      if ((isSpin || isSweep) && !isDynamicMode)
+      {
+         editField("Edit Phase Offset", [&] {
+            return ImGui::DragFloat("Phase offset (s)", &params.phaseOffset, 0.1f, -60.0f, 60.0f,
+                                    "%.2f s", ImGuiSliderFlags_AlwaysClamp);
+         });
+      }
+   }
+
+   ImGui::Separator();
+
+   editField("Toggle Mounted Light",
+             [&] { return ImGui::Checkbox("Mounted (ignore host)", &params.ignoreHostOccluder); });
+   editField("Edit Light Elevation", [&] {
+      return ImGui::SliderFloat("Light elevation", &params.lightElevation, 0.0f, 1.0f, "%.2f");
+   });
+
+   if (params.UsesDirectLightPass())
+   {
+      editField("Edit Light Radius", [&] {
+         return ImGui::DragFloat("Light radius", &params.lightRadius, 5.0f, 10.0f, 4000.0f,
+                                 "%.0f px", ImGuiSliderFlags_AlwaysClamp);
+      });
+   }
+
+   ImGui::PopID();
+}
+
+void
+EditorGUI::RenderAttachedEmittersControls(GameObject& gameObject)
+{
+   BlankLine();
+   if (gameObject.HasAttachedEmitters())
+   {
+      ImGui::SetNextItemOpen(true, ImGuiCond_FirstUseEver);
+   }
+
+   if (!ImGui::CollapsingHeader("Emitters"))
+   {
+      return;
+   }
+
+   const auto objID = gameObject.GetID();
+   if (ImGui::Button("+ Add Light Emitter##AddAttachedLight"))
+   {
+      const auto before = CaptureObjectSnapshot(objID);
+      auto spec = MakeDefaultAttachedLightSpec();
+      spec.name = fmt::format("Light {}", gameObject.GetAttachedEmitters().size() + 1U);
+      gameObject.AddEmitter(spec);
+      RecordObjectEdit({before}, {&objID, 1}, "Add Attached Light Emitter");
+   }
+
+   if (!gameObject.HasAttachedEmitters())
+   {
+      ImGui::TextDisabled("No emitters attached.");
+      return;
+   }
+
+   std::optional< size_t > removeIndex;
+   std::optional< size_t > duplicateIndex;
+
+   auto& emitters = gameObject.GetAttachedEmitters();
+   for (size_t i = 0; i < emitters.size(); ++i)
+   {
+      ImGui::PushID(static_cast< int >(i));
+      auto spec = emitters.at(i).GetSpec();
+
+      const auto headerLabel = fmt::format("{} [{}]{}###AttachedEmitter{}", spec.name,
+                                           EmitterKindToString(spec.kind),
+                                           spec.enabled ? "" : " (off)", i);
+      const bool open = ImGui::TreeNodeEx(headerLabel.c_str(), ImGuiTreeNodeFlags_Framed
+                                                                  | ImGuiTreeNodeFlags_DefaultOpen);
+      if (open)
+      {
+         bool enabled = spec.enabled;
+         if (ImGui::Checkbox("Enabled", &enabled))
+         {
+            const auto before = CaptureObjectSnapshot(objID);
+            spec.enabled = enabled;
+            emitters.at(i).SetSpec(spec);
+            RecordObjectEdit({before}, {&objID, 1}, "Toggle Attached Emitter");
+         }
+
+         ImGui::SameLine();
+         if (ImGui::Button("Duplicate"))
+         {
+            duplicateIndex = i;
+         }
+
+         ImGui::SameLine();
+         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.35f, 0.35f, 1.0f});
+         if (ImGui::Button(ICON_FA_XMARK " Remove"))
+         {
+            removeIndex = i;
+         }
+         ImGui::PopStyleColor();
+
+         std::string nameBuf = spec.name;
+         constexpr size_t kMaxNameLen = 64U;
+         nameBuf.resize(kMaxNameLen);
+         if (ImGui::InputText("Name", nameBuf.data(), nameBuf.size()))
+         {
+            nameBuf.resize(std::char_traits< char >::length(nameBuf.c_str()));
+            BeginWidgetEdit({&objID, 1}, "Rename Attached Emitter", ImGui::GetItemID());
+            spec.name = nameBuf;
+            emitters.at(i).SetSpec(spec);
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
+         }
+
+         auto localOffset = spec.localOffset;
+         if (ImGui::DragFloat2("Local offset", &localOffset.x, 1.0f, -2048.0f, 2048.0f, "%.1f"))
+         {
+            BeginWidgetEdit({&objID, 1}, "Move Attached Emitter", ImGui::GetItemID());
+            spec.localOffset = localOffset;
+            emitters.at(i).SetSpec(spec);
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
+         }
+
+         float localRot = spec.localRotationDeg;
+         if (ImGui::DragFloat("Local rotation", &localRot, 1.0f, -360.0f, 360.0f, "%.1f deg",
+                              ImGuiSliderFlags_AlwaysClamp))
+         {
+            BeginWidgetEdit({&objID, 1}, "Rotate Attached Emitter", ImGui::GetItemID());
+            spec.localRotationDeg = localRot;
+            emitters.at(i).SetSpec(spec);
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
+         }
+
+         auto size = spec.size;
+         if (ImGui::DragFloat2("Size", &size.x, 1.0f, EmitterSpec::MIN_SIZE.x,
+                               EmitterSpec::MAX_SIZE.x, "%.0f", ImGuiSliderFlags_AlwaysClamp))
+         {
+            BeginWidgetEdit({&objID, 1}, "Resize Attached Emitter", ImGui::GetItemID());
+            spec.size = size;
+            emitters.at(i).SetSpec(spec);
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
+         }
+
+         if (spec.kind == EmitterKind::Light)
+         {
+            ImGui::Separator();
+            RenderLightEmitterParamsControls("LightParams", {&objID, 1}, spec.light,
+                                             [&emitters, i](const LightEmitterParams& updated) {
+                                                auto nextSpec = emitters.at(i).GetSpec();
+                                                nextSpec.light = updated;
+                                                emitters.at(i).SetSpec(nextSpec);
+                                             });
+         }
+
+         ImGui::TreePop();
+      }
+
+      ImGui::PopID();
+   }
+
+   if (duplicateIndex.has_value())
+   {
+      const auto before = CaptureObjectSnapshot(objID);
+      auto copySpec = gameObject.GetAttachedEmitters().at(*duplicateIndex).GetSpec();
+      copySpec.name += " Copy";
+      copySpec.localOffset += glm::vec2{12.0f, 0.0f};
+      gameObject.AddEmitter(copySpec);
+      RecordObjectEdit({before}, {&objID, 1}, "Duplicate Attached Emitter");
+   }
+   else if (removeIndex.has_value())
+   {
+      const auto before = CaptureObjectSnapshot(objID);
+      gameObject.RemoveEmitter(*removeIndex);
+      RecordObjectEdit({before}, {&objID, 1}, "Remove Attached Emitter");
+   }
+}
+
+void
+EditorGUI::RenderStandaloneEmitterContent()
+{
+   if (newGroupPushed_)
+   {
+      CreateNewGroup();
+   }
+
+   const auto emitterID = currentlySelectedGameObject_;
+   auto& emitter = currentLevel_->GetEmitterRef(emitterID);
+
+   ImGui::SetNextItemOpen(true);
+   if (ImGui::CollapsingHeader("Selected"))
+   {
+      DrawWidget("Name", [this, &emitter, emitterID] {
+         auto name = emitter.GetName();
+         constexpr size_t kNameLength = 48U;
+         name.resize(kNameLength);
+         if (ImGui::InputText("##EmitterName", name.data(), name.size()))
+         {
+            name.resize(std::char_traits< char >::length(name.c_str()));
+            BeginWidgetEdit({&emitterID, 1}, "Rename Emitter", ImGui::GetItemID());
+            emitter.SetName(name);
+            ObjectUpdated(emitterID);
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
+         }
+      });
+
+      if (ImGui::BeginTable("EmitterTable", 2))
+      {
+         CreateActionRowLabel("Group", [this, &emitter] {
+            FillWidth();
+            if (ImGui::BeginCombo("##EmitterGroup", emitter.editorGroup_.c_str()))
+            {
+               const auto group = std::ranges::find_if(
+                  groupNames_, [](const auto& name) { return ImGui::Selectable(name.c_str()); });
+               if (group != groupNames_.end() && *group == "Create New")
+               {
+                  newGroupPushed_ = true;
+               }
+               else if (group != groupNames_.end())
+               {
+                  UpdateGroupForSelection(*group);
+               }
+               ImGui::EndCombo();
+            }
+         });
+
+         CreateRow("Type", emitter.GetTypeString());
+         CreateRow("Kind", EmitterKindToString(emitter.GetKind()));
+         CreateRow("ID", fmt::format("{}", emitterID));
+
+         CreateActionRowLabel("Enabled", [this, &emitter, emitterID] {
+            bool enabled = emitter.IsEnabled();
+            if (ImGui::Checkbox("##EmitterEnabled", &enabled))
+            {
+               const auto before = CaptureObjectSnapshot(emitterID);
+               emitter.SetEnabled(enabled);
+               RecordObjectEdit({before}, {&emitterID, 1}, "Toggle Emitter");
+            }
+         });
+
+         ImGui::EndTable();
+      }
+   }
+
+   BlankLine();
+
+   ImGui::SetNextItemOpen(true);
+   if (ImGui::CollapsingHeader("Transform"))
+   {
+      DrawWidget("Position", [this, &emitter, emitterID] {
+         auto pos = emitter.GetPosition();
+         if (ImGui::DragFloat2("##EmitterPosition", &pos.x, 1.0f))
+         {
+            BeginWidgetEdit({&emitterID, 1}, "Move Emitter", ImGui::GetItemID());
+            emitter.SetPosition(pos);
+            ObjectUpdated(emitterID);
+            if (onSyncGizmoAfterHistory_)
+            {
+               onSyncGizmoAfterHistory_();
+            }
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
+         }
+      });
+
+      DrawWidget("Size", [this, &emitter, emitterID] {
+         auto size = emitter.GetSize();
+         if (ImGui::DragFloat2("##EmitterSize", &size.x, 1.0f, EmitterSpec::MIN_SIZE.x,
+                               EmitterSpec::MAX_SIZE.x, "%.0f", ImGuiSliderFlags_AlwaysClamp))
+         {
+            BeginWidgetEdit({&emitterID, 1}, "Resize Emitter", ImGui::GetItemID());
+            emitter.SetSize(size);
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
+         }
+      });
+
+      DrawWidget("Rotate", [this, &emitter, emitterID] {
+         float rotationDeg = emitter.GetRotation(renderer::RotationType::degrees);
+         if (ImGui::DragFloat("##EmitterRotate", &rotationDeg, 1.0f, -360.0f, 360.0f, "%.1f deg",
+                              ImGuiSliderFlags_AlwaysClamp))
+         {
+            BeginWidgetEdit({&emitterID, 1}, "Rotate Emitter", ImGui::GetItemID());
+            emitter.Rotate(rotationDeg, false, renderer::RotationType::degrees);
+            if (onSyncGizmoAfterHistory_)
+            {
+               onSyncGizmoAfterHistory_();
+            }
+            FinishWidgetEditIfDiscrete();
+         }
+         if (ImGui::IsItemDeactivatedAfterEdit())
+         {
+            FlushPendingUIEdits();
+         }
+      });
+   }
+
+   BlankLine();
+
+   if (emitter.GetKind() == EmitterKind::Light)
+   {
+      ImGui::SetNextItemOpen(true);
+      if (ImGui::CollapsingHeader("Light Emitter"))
+      {
+         RenderLightEmitterParamsControls("StandaloneLight", {&emitterID, 1},
+                                          emitter.GetLightParams(),
+                                          [&emitter](const LightEmitterParams& updated) {
+                                             emitter.SetLightParams(updated);
+                                          });
+      }
+   }
 }
 
 void
@@ -816,6 +1370,7 @@ EditorGUI::RenderGameObjectContent()
 
    {
       auto& gameObject = currentLevel_->GetGameObjectRef(currentlySelectedGameObject_);
+      RenderAttachedEmittersControls(gameObject);
       RenderSpriteAnimationControls(gameObject);
       const auto objType = gameObject.GetType();
       if (objType == ObjectType::ENEMY || objType == ObjectType::PLAYER)
@@ -1517,7 +2072,14 @@ EditorGUI::RenderGameObjectMenu() // NOLINT
    ImGui::SetNextWindowSize(ImVec2(windowWidth_, gameObjectWindowHeight_));
    ImGui::Begin("Game Object");
 
-   RenderGameObjectContent();
+   if (Object::GetTypeFromID(currentlySelectedGameObject_) == ObjectType::EMITTER)
+   {
+      RenderStandaloneEmitterContent();
+   }
+   else
+   {
+      RenderGameObjectContent();
+   }
 
    ImGui::End();
 }

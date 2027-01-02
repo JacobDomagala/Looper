@@ -36,6 +36,11 @@ TypeToString(ObjectType type)
       }
       break;
 
+      case ObjectType::EMITTER: {
+         typeStr = "Emitter";
+      }
+      break;
+
       case ObjectType::PATHFINDER_NODE: {
          typeStr = "Pathfinder Node";
       }
@@ -56,6 +61,7 @@ std::unordered_map< std::string, ObjectType > typesMap = {
    {"Object", ObjectType::OBJECT},
    {"Animation Point", ObjectType::ANIMATION_POINT},
    {"Editor Object", ObjectType::EDITOR_OBJECT},
+   {"Emitter", ObjectType::EMITTER},
    {"Pathfinder Node", ObjectType::PATHFINDER_NODE},
 };
 
@@ -134,6 +140,10 @@ Object::GetTypeFromID(ID id)
    else if (type_part == static_cast< ID >(ObjectType::EDITOR_OBJECT))
    {
       type = ObjectType::EDITOR_OBJECT;
+   }
+   else if (type_part == static_cast< ID >(ObjectType::EMITTER))
+   {
+      type = ObjectType::EMITTER;
    }
    else if (type_part == static_cast< ID >(ObjectType::OBJECT))
    {

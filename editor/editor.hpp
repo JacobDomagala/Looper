@@ -167,6 +167,12 @@ class Editor : public Application
    GetPreviewPathAnimations() const;
 
    void
+   SetShowEmitters(bool show);
+
+   [[nodiscard]] bool
+   GetShowEmitters() const;
+
+   void
    DrawGrid() const;
 
    void
@@ -341,6 +347,7 @@ class Editor : public Application
 
    bool renderPathfinderNodes_ = false;
    bool previewSpriteAnimations_ = false;
+   bool showEmitters_ = true;
 
    uint32_t numPathfinderNodes_ = {};
 

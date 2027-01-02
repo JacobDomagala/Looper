@@ -2,6 +2,7 @@
 
 #include "animatable.hpp"
 #include "common.hpp"
+#include "emitter.hpp"
 #include "object.hpp"
 #include "sprite_animation.hpp"
 #include "state_list.hpp"
@@ -131,6 +132,36 @@ class GameObject : public Object, public Animatable
    [[nodiscard]] float
    GetForwardAngleOffset() const;
 
+   [[nodiscard]] float
+   GetWorldFacingAngle() const;
+
+   size_t
+   AddEmitter(const EmitterSpec& spec = MakeDefaultAttachedLightSpec());
+
+   void
+   RemoveEmitter(size_t index);
+
+   void
+   ClearEmitters();
+
+   void
+   SetEmitterSpecs(const std::vector< EmitterSpec >& specs);
+
+   [[nodiscard]] std::vector< EmitterSpec >
+   GetEmitterSpecs() const;
+
+   [[nodiscard]] const std::vector< AttachedEmitter >&
+   GetAttachedEmitters() const;
+
+   [[nodiscard]] std::vector< AttachedEmitter >&
+   GetAttachedEmitters();
+
+   [[nodiscard]] bool
+   HasAttachedEmitters() const;
+
+   void
+   ReleaseEmitterRenderResources();
+
    void
    ApplySpriteAnimationFrame();
 
@@ -221,6 +252,7 @@ class GameObject : public Object, public Animatable
    std::string baseTextureName_;
    renderer::SpriteSheetFrame atlasFrame_;
    SpriteAnimator spriteAnimator_;
+   std::vector< AttachedEmitter > attachedEmitters_;
 
    std::string name_ = "DummyName";
    };

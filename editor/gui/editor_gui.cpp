@@ -43,27 +43,37 @@ EditorGUI::RecalculateCommonProperties()
       return;
    }
 
-   const auto& [idFirst, collisionFirst, layerFirst, groupFirst] = selectedObjects_.front();
-   commonRenderLayer_ = {true, layerFirst};
-   commonCollision_ = {true, collisionFirst};
-   commonGroup_ = {true, groupFirst};
+   commonGroup_ = {true, selectedObjects_.front().group};
+   commonRenderLayer_ = {false, 0};
+   commonCollision_ = {false, false};
+   bool foundGameObject = false;
 
-   for (uint32_t idx = 1; idx < selectedObjects_.size(); idx++)
+   for (const auto& [id, isEmitter, collision, layer, group] : selectedObjects_)
    {
-      const auto& [id, collision, layer, group] = selectedObjects_.at(idx);
-      if (commonRenderLayer_.first and (layer != commonRenderLayer_.second))
-      {
-         commonRenderLayer_.first = false;
-      }
-
-      if (commonCollision_.first and (collision != commonCollision_.second))
-      {
-         commonCollision_.first = false;
-      }
-
-      if (commonGroup_.first and (group != commonGroup_.second))
+      if (commonGroup_.first && group != commonGroup_.second)
       {
          commonGroup_.first = false;
+      }
+
+      if (!isEmitter)
+      {
+         if (!foundGameObject)
+         {
+            commonRenderLayer_ = {true, layer};
+            commonCollision_ = {true, collision};
+            foundGameObject = true;
+         }
+         else
+         {
+            if (commonRenderLayer_.first && layer != commonRenderLayer_.second)
+            {
+               commonRenderLayer_.first = false;
+            }
+            if (commonCollision_.first && collision != commonCollision_.second)
+            {
+               commonCollision_.first = false;
+            }
+         }
       }
    }
 }
@@ -74,11 +84,11 @@ EditorGUI::ApplyGroups(const GroupSnapshot& snapshot)
    snapshot.ApplyTo(groupNames_, groups_);
    for (const auto& [id, group] : snapshot.memberships)
    {
-      currentLevel_->GetGameObjectRef(id).editorGroup_ = group;
+      currentLevel_->SetEntityEditorGroup(id, group);
    }
    for (auto& selected : selectedObjects_)
    {
-      selected.group = currentLevel_->GetGameObjectRef(selected.ID).editorGroup_;
+      selected.group = currentLevel_->GetEntityEditorGroup(selected.ID);
    }
    if (std::ranges::find(groupNames_, filterGroup_) == groupNames_.end())
    {
@@ -101,7 +111,7 @@ EditorGUI::ChangeGroups(std::vector< std::string > names, std::span< const Objec
    action.afterGroups.names = std::move(names);
    for (const auto id : ids)
    {
-      const auto& group = currentLevel_->GetGameObjectRef(id).editorGroup_;
+      const auto& group = currentLevel_->GetEntityEditorGroup(id);
       if (group != destination)
       {
          action.beforeGroups.memberships.emplace_back(id, group);
@@ -539,6 +549,19 @@ EditorGUI::LevelLoaded(const std::shared_ptr< Level >& loadedLevel)
       groups_[player.editorGroup_].emplace_back(player.GetID());
    }
 
+   for (const auto& emitter : currentLevel_->GetEmitters())
+   {
+      objectsInfo_[emitter.GetID()] = {
+         .description =
+            fmt::format("[{}] {} ({:.2f}, {:.2f})", emitter.GetTypeString().c_str(),
+                        emitter.GetName().c_str(), emitter.GetPosition().x,
+                        emitter.GetPosition().y),
+         .selected = false,
+      };
+
+      groups_[emitter.editorGroup_].emplace_back(emitter.GetID());
+   }
+
    LoadConfigFile();
 }
 
@@ -595,23 +618,31 @@ EditorGUI::ObjectSelected(Object::ID ID, bool groupSelect)
    objectsInfo_[ID].selected = true;
    setScrollTo_ = ID;
 
-   const auto& gameObject = parent_.GetLevel().GetGameObjectRef(ID);
+   const bool isEmitter = Object::GetTypeFromID(ID) == ObjectType::EMITTER;
+   const bool hasCollision =
+      isEmitter ? false : parent_.GetLevel().GetGameObjectRef(ID).GetHasCollision();
+   const int32_t layer =
+      isEmitter ? 0 : parent_.GetLevel().GetGameObjectRef(ID).GetSprite().GetRenderInfo().layer;
+   const auto& group = parent_.GetLevel().GetEntityEditorGroup(ID);
+
    if (const auto selIt =
           stl::find_if(selectedObjects_, [ID](const auto& obj) { return obj.ID == ID; });
        selIt == selectedObjects_.end())
    {
       selectedObjects_.emplace_back(SelectedObjectInfo{
          .ID = ID,
-         .collision = gameObject.GetHasCollision(),
-         .layer = gameObject.GetSprite().GetRenderInfo().layer,
-         .group = gameObject.editorGroup_,
+         .isEmitter = isEmitter,
+         .collision = hasCollision,
+         .layer = layer,
+         .group = group,
       });
    }
    else
    {
-      selIt->collision = gameObject.GetHasCollision();
-      selIt->layer = gameObject.GetSprite().GetRenderInfo().layer;
-      selIt->group = gameObject.editorGroup_;
+      selIt->isEmitter = isEmitter;
+      selIt->collision = hasCollision;
+      selIt->layer = layer;
+      selIt->group = group;
    }
 
    RecalculateCommonProperties();
@@ -674,6 +705,15 @@ EditorGUI::ObjectUpdated(Object::ID ID)
       }
       break;
 
+      case ObjectType::EMITTER: {
+         const auto& emitter = static_cast< const Emitter& >(object);
+
+         objectsInfo_[ID].description = fmt::format(
+            "[{}] {} ({:.2f}, {:.2f})", emitter.GetTypeString().c_str(), emitter.GetName().c_str(),
+            emitter.GetPosition().x, emitter.GetPosition().y);
+      }
+      break;
+
       case ObjectType::EDITOR_OBJECT:
       case ObjectType::ANIMATION_POINT:
       case ObjectType::NONE:
@@ -716,20 +756,22 @@ EditorGUI::ObjectDeleted(Object::ID ID)
 void
 EditorGUI::ObjectAdded(Object::ID ID)
 {
-   const auto& object = parent_.GetLevel().GetGameObjectRef(ID);
    const bool isSelected =
       (currentlySelectedGameObject_ == ID)
       || std::ranges::any_of(selectedObjects_, [ID](const auto& sel) { return sel.ID == ID; });
 
+   const auto pos = parent_.GetLevel().GetEntityPosition(ID);
+   const auto& name = parent_.GetLevel().GetEntityName(ID);
+   const auto typeStr = Object::GetTypeString(ID);
+
    objectsInfo_[ID] = {
-      .description =
-         fmt::format("[{}] {} ({:.2f}, {:.2f})", object.GetTypeString().c_str(),
-                     object.GetName().c_str(), object.GetPosition().x, object.GetPosition().y),
+      .description = fmt::format("[{}] {} ({:.2f}, {:.2f})", typeStr.c_str(), name.c_str(), pos.x,
+                                 pos.y),
       .selected = isSelected,
    };
 
-   const auto& groupName =
-      object.editorGroup_.empty() ? std::string("Default") : object.editorGroup_;
+   const auto& rawGroup = parent_.GetLevel().GetEntityEditorGroup(ID);
+   const auto& groupName = rawGroup.empty() ? std::string("Default") : rawGroup;
    if (stl::find(groupNames_, groupName) == groupNames_.end())
    {
       groupNames_.push_back(groupName);
@@ -760,6 +802,20 @@ EditorGUI::CaptureObjectSnapshot(Object::ID id) const
       return snap;
    }
 
+   if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+   {
+      const auto& emitter = currentLevel_->GetEmitterRef(id);
+      snap.id = emitter.GetID();
+      snap.type = ObjectType::EMITTER;
+      snap.name = emitter.GetName();
+      snap.position = emitter.GetPosition();
+      snap.size = emitter.GetSize();
+      snap.rotation = emitter.GetRotation();
+      snap.editorGroup = emitter.editorGroup_;
+      snap.emitterSpec = emitter.GetSpec();
+      return snap;
+   }
+
    const auto& gameObject = currentLevel_->GetGameObjectRef(id);
    snap.id = gameObject.GetID();
    snap.type = gameObject.GetType();
@@ -771,6 +827,7 @@ EditorGUI::CaptureObjectSnapshot(Object::ID id) const
    snap.atlasFrame = gameObject.GetAtlasFrame();
    snap.spriteAnimation = gameObject.GetSpriteAnimationConfig();
    snap.lighting = gameObject.GetSprite().GetLightingMaterial();
+   snap.attachedEmitters = gameObject.GetEmitterSpecs();
    snap.renderLayer = gameObject.GetSprite().GetRenderInfo().layer;
    snap.hasCollision = gameObject.GetHasCollision();
    snap.editorGroup = gameObject.editorGroup_;
@@ -790,6 +847,49 @@ EditorGUI::ApplyObjectSnapshot(const ObjectSnapshot& snapshot)
 {
    if (!currentLevel_ || !currentLevel_->HasObject(snapshot.id))
    {
+      return;
+   }
+
+   if (snapshot.type == ObjectType::EMITTER)
+   {
+      auto& emitter = currentLevel_->GetEmitterRef(snapshot.id);
+      emitter.SetSpec(snapshot.emitterSpec);
+      emitter.SetName(snapshot.name);
+      emitter.SetPosition(snapshot.position);
+      emitter.SetSize(snapshot.size);
+      emitter.Rotate(snapshot.rotation);
+
+      if (emitter.editorGroup_ != snapshot.editorGroup)
+      {
+         if (const auto oldGroupIt = groups_.find(emitter.editorGroup_);
+             oldGroupIt != groups_.end())
+         {
+            std::erase(oldGroupIt->second, snapshot.id);
+         }
+
+         const auto& newGroup =
+            snapshot.editorGroup.empty() ? std::string("Default") : snapshot.editorGroup;
+         if (stl::find(groupNames_, newGroup) == groupNames_.end())
+         {
+            groupNames_.push_back(newGroup);
+         }
+         auto& newGroupVec = groups_[newGroup];
+         if (stl::find(newGroupVec, snapshot.id) == newGroupVec.end())
+         {
+            newGroupVec.push_back(snapshot.id);
+         }
+         emitter.editorGroup_ = newGroup;
+      }
+
+      ObjectUpdated(snapshot.id);
+
+      if (const auto selIt = stl::find_if(
+             selectedObjects_, [id = snapshot.id](const auto& sel) { return sel.ID == id; });
+          selIt != selectedObjects_.end())
+      {
+         selIt->isEmitter = true;
+         selIt->group = emitter.editorGroup_;
+      }
       return;
    }
 
@@ -863,6 +963,22 @@ EditorGUI::ApplyObjectSnapshot(const ObjectSnapshot& snapshot)
    if (!LightingMaterialsEqual(gameObject.GetSprite().GetLightingMaterial(), snapshot.lighting))
    {
       gameObject.GetSprite().SetLightingMaterial(snapshot.lighting);
+   }
+
+   {
+      const auto currentEmitters = gameObject.GetEmitterSpecs();
+      bool emittersChanged = currentEmitters.size() != snapshot.attachedEmitters.size();
+      for (size_t i = 0; !emittersChanged && i < currentEmitters.size(); ++i)
+      {
+         if (!EmitterSpecsEqual(currentEmitters.at(i), snapshot.attachedEmitters.at(i)))
+         {
+            emittersChanged = true;
+         }
+      }
+      if (emittersChanged)
+      {
+         gameObject.SetEmitterSpecs(snapshot.attachedEmitters);
+      }
    }
 
    if (gameObject.GetHasCollision() != snapshot.hasCollision)

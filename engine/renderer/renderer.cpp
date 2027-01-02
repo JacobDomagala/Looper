@@ -770,6 +770,20 @@ CreatePipelineCache()
 }
 } // namespace
 
+[[nodiscard]] bool
+IsInitialized()
+{
+   return initialized_ && Data::renderData_.contains(boundApplication_)
+          && !Data::renderData_.at(boundApplication_).perInstance.empty();
+}
+
+[[nodiscard]] bool
+IsAppActive(ApplicationType type)
+{
+   return initialized_ && Data::renderData_.contains(type)
+          && !Data::renderData_.at(type).perInstance.empty();
+}
+
 void
 SetAppMarker(ApplicationType type)
 {
@@ -1022,30 +1036,57 @@ SetupVertexBuffer(const int32_t layer)
 void
 MeshDeleted(const RenderInfo& renderInfo)
 {
-   auto* renderData = &Data::renderData_[boundApplication_];
+   MeshDeletedForApp(boundApplication_, renderInfo);
+}
 
-   const auto layerIdx = static_cast< size_t >(renderInfo.layer);
-   renderData->verticesAvail.at(layerIdx).reset(static_cast< size_t >(renderInfo.layerIdx));
-   renderData->deletedObjs_.at(layerIdx).push_back(static_cast< uint32_t >(renderInfo.layerIdx));
-   renderData->directLights.erase(static_cast< uint32_t >(renderInfo.idx));
-
-
-   for (uint32_t vertexIdx = 0; vertexIdx < VERTICES_PER_SPRITE; ++vertexIdx)
+void
+MeshDeletedForApp(ApplicationType type, const RenderInfo& renderInfo)
+{
+   if (!IsAppActive(type))
    {
-      const auto offset = static_cast< uint32_t >(renderInfo.layerIdx) * VERTICES_PER_SPRITE;
-
-      auto& vertex =
-         renderData->vertices.at(static_cast< uint32_t >(renderInfo.layer)).at(offset + vertexIdx);
-      vertex = Vertex{};
+      return;
    }
 
-   for (auto& dirty : renderData->dirtyInstances)
+   auto& renderData = Data::renderData_.at(type);
+   if (renderInfo.layer < 0 || std::cmp_greater_equal(renderInfo.layer, NUM_LAYERS)
+       || renderInfo.layerIdx < 0
+       || std::cmp_greater_equal(renderInfo.layerIdx, MAX_SPRITES_PER_LAYER) || renderInfo.idx < 0
+       || std::cmp_greater_equal(renderInfo.idx, renderData.perInstance.size()))
+   {
+      return;
+   }
+
+   const auto layerIdx = static_cast< size_t >(renderInfo.layer);
+   if (!renderData.verticesAvail.at(layerIdx).test(static_cast< size_t >(renderInfo.layerIdx)))
+   {
+      return;
+   }
+
+   renderData.perInstance.at(static_cast< size_t >(renderInfo.idx)) = {};
+   renderData.verticesAvail.at(layerIdx).reset(static_cast< size_t >(renderInfo.layerIdx));
+   renderData.deletedObjs_.at(layerIdx).push_back(static_cast< uint32_t >(renderInfo.layerIdx));
+   renderData.directLights.erase(static_cast< uint32_t >(renderInfo.idx));
+
+   if (renderData.vertices.at(layerIdx).size()
+       >= (static_cast< size_t >(renderInfo.layerIdx) + 1U) * VERTICES_PER_SPRITE)
+   {
+      const auto offset = static_cast< size_t >(renderInfo.layerIdx) * VERTICES_PER_SPRITE;
+      for (size_t vertexIdx = 0; vertexIdx < VERTICES_PER_SPRITE; ++vertexIdx)
+      {
+         renderData.vertices.at(layerIdx).at(offset + vertexIdx) = Vertex{};
+      }
+   }
+
+   for (auto& dirty : renderData.dirtyInstances)
    {
       dirty.push_back(static_cast< uint32_t >(renderInfo.idx));
    }
 
-   updateVertexBuffer_ = true;
-   renderLayersChanged_.set(static_cast< size_t >(renderInfo.layer));
+   if (type == boundApplication_)
+   {
+      updateVertexBuffer_ = true;
+      renderLayersChanged_.set(layerIdx);
+   }
 }
 
 RenderInfo

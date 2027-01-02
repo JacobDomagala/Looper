@@ -22,6 +22,12 @@ struct Vertex;
 void
 Initialize(GLFWwindow* windowHandle, ApplicationType type);
 
+[[nodiscard]] bool
+IsInitialized();
+
+[[nodiscard]] bool
+IsAppActive(ApplicationType type);
+
 void
 CreateRenderPipeline();
 
@@ -36,6 +42,9 @@ DrawDynamicLine(const glm::vec2& start, const glm::vec2& end);
 
 void
 MeshDeleted(const RenderInfo& renderInfo);
+
+void
+MeshDeletedForApp(ApplicationType type, const RenderInfo& renderInfo);
 
 [[nodiscard]] RenderInfo
 MeshLoaded(const std::array< Vertex, VERTICES_PER_SPRITE >& vertices_in,

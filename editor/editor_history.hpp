@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game/animatable.hpp"
+#include "game/emitter.hpp"
 #include "game/object.hpp"
 #include "game/sprite_animation.hpp"
 #include "game/weapon.hpp"
@@ -61,23 +62,25 @@ PastePosition(const glm::vec2& position, const glm::vec2& cursor, std::optional<
 struct ObjectSnapshot
 {
    Object::ID id = Object::INVALID_ID;
-   ObjectType type = ObjectType::OBJECT;
+   std::vector< EmitterSpec > attachedEmitters;
+   std::vector< std::string > playerWeapons;
+   std::vector< AnimationPoint > animationPoints;
    std::string name;
+   std::string baseTexture;
+   std::string editorGroup = "Default";
+   AnimationPoint startAnimationPoint{Object::INVALID_ID};
+   SpriteAnimationConfig spriteAnimation = {};
+   EmitterSpec emitterSpec = MakeDefaultStandaloneLightSpec();
+   ObjectType type = ObjectType::OBJECT;
+   float rotation = 0.0f;
+   int32_t renderLayer = 2;
    glm::vec2 position = {};
    glm::vec2 size = {};
-   float rotation = 0.0f;
-   std::string baseTexture;
    renderer::SpriteSheetFrame atlasFrame = {};
-   SpriteAnimationConfig spriteAnimation = {};
    renderer::LightingMaterial lighting = {};
-   int32_t renderLayer = 2;
    bool hasCollision = false;
-   std::string editorGroup = "Default";
    WeaponType enemyWeapon = WeaponType::NONE;
-   std::vector< std::string > playerWeapons;
    Animatable::ANIMATION_TYPE animationType = Animatable::ANIMATION_TYPE::REVERSABLE;
-   AnimationPoint startAnimationPoint{Object::INVALID_ID};
-   std::vector< AnimationPoint > animationPoints;
 
    void
    CapturePath(const Animatable& path, const glm::vec2& currentPosition, float currentRotation,
@@ -175,9 +178,23 @@ ObjectSnapshotsEqual(const ObjectSnapshot& a, const ObjectSnapshot& b)
        || a.enemyWeapon != b.enemyWeapon || a.playerWeapons != b.playerWeapons
        || a.animationType != b.animationType
        || !AnimationPointsEqual(a.startAnimationPoint, b.startAnimationPoint)
-       || a.animationPoints.size() != b.animationPoints.size())
+       || a.animationPoints.size() != b.animationPoints.size()
+       || a.attachedEmitters.size() != b.attachedEmitters.size())
    {
       return false;
+   }
+
+   if (a.type == ObjectType::EMITTER && !EmitterSpecsEqual(a.emitterSpec, b.emitterSpec))
+   {
+      return false;
+   }
+
+   for (size_t i = 0; i < a.attachedEmitters.size(); ++i)
+   {
+      if (!EmitterSpecsEqual(a.attachedEmitters.at(i), b.attachedEmitters.at(i)))
+      {
+         return false;
+      }
    }
 
    for (size_t i = 0; i < a.animationPoints.size(); ++i)

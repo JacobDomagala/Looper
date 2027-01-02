@@ -47,7 +47,8 @@ Editor::Editor(const DisplayConfig& display) : gui_(*this)
    gui_.Init();
 
    gui_.onRemoveAnimationPointEditorObjects_ = [this](Object::ID parentID) {
-      if (!currentLevel_ || !currentLevel_->HasObject(parentID))
+      if (!currentLevel_ || !currentLevel_->HasObject(parentID)
+          || Object::GetTypeFromID(parentID) == ObjectType::EMITTER)
       {
          return;
       }
@@ -82,7 +83,8 @@ Editor::Editor(const DisplayConfig& display) : gui_(*this)
    };
 
    gui_.onAddAnimationPointEditorObjects_ = [this](Object::ID parentID) {
-      if (!currentLevel_ || !currentLevel_->HasObject(parentID))
+      if (!currentLevel_ || !currentLevel_->HasObject(parentID)
+          || Object::GetTypeFromID(parentID) == ObjectType::EMITTER)
       {
          return;
       }
@@ -436,16 +438,14 @@ Editor::MouseButtonCallback(MouseButtonEvent& event)
 
 
             selectedObjects_ = selectedObjects;
-            auto& firstObject = currentLevel_->GetGameObjectRef(selectedObjects_.front());
-            auto const gizmoPos = firstObject.GetCenteredPosition();
+            auto const gizmoPos = currentLevel_->GetEntityPosition(selectedObjects_.front());
             glm::vec2 min = gizmoPos;
             glm::vec2 max = gizmoPos;
 
             for (const auto object : selectedObjects_)
             {
                gui_.ObjectSelected(object, true);
-               const auto& objectPos =
-                  currentLevel_->GetGameObjectRef(object).GetCenteredPosition();
+               const auto objectPos = currentLevel_->GetEntityPosition(object);
 
                min = glm::vec2{
                   glm::min(min.x, objectPos.x),
@@ -461,9 +461,10 @@ Editor::MouseButtonCallback(MouseButtonEvent& event)
 
             gizmoActive_ = true;
             gizmo_.Show();
-            gizmo_.Update((min + max) / 2.0f, selectedObjects_.size() == 1
-                                                 ? firstObject.GetSprite().GetRotation()
-                                                 : 0.0f);
+            gizmo_.Update((min + max) / 2.0f,
+                          selectedObjects_.size() == 1
+                             ? currentLevel_->GetEntityRotation(selectedObjects_.front())
+                             : 0.0f);
 
             // If we only selected single object, make it as main selected one
             if (selectedObjects_.size() == 1)
@@ -545,8 +546,7 @@ Editor::RotateLogic(const glm::vec2& currentCursorPos)
    {
       for (const auto id : TransformTargets(currentSelectedGameObject_, selectedObjects_, false))
       {
-         auto& object = currentLevel_->GetGameObjectRef(id);
-         object.Rotate(-angle, true);
+         currentLevel_->RotateEntity(id, -angle, true);
          OnObjectRotated(id);
          gui_.ObjectUpdated(id);
       }
@@ -582,14 +582,14 @@ Editor::MoveLogic(const glm::vec2& axis)
    {
       for (const auto object : TransformTargets(currentSelectedGameObject_, selectedObjects_, false))
       {
-         auto& gameObject = currentLevel_->GetGameObjectRef(object);
-
-         gameObject.Move(camera_.ConvertToCameraVector(moveBy));
-         gameObject.GetSprite().SetInitialPosition(gameObject.GetSprite().GetPosition());
+         currentLevel_->MoveEntity(object, camera_.ConvertToCameraVector(moveBy));
 
          gui_.ObjectUpdated(object);
 
-         UpdateAnimationData(object, true);
+         if (Object::GetTypeFromID(object) != ObjectType::EMITTER)
+         {
+            UpdateAnimationData(object, true);
+         }
       }
    }
 
@@ -639,8 +639,7 @@ Editor::ScaleLogic(const glm::vec2& currentCursorPos)
    {
       for (const auto object : TransformTargets(currentSelectedGameObject_, selectedObjects_, true))
       {
-         auto& gameObject = currentLevel_->GetGameObjectRef(object);
-         gameObject.Scale(scaleBy, true);
+         currentLevel_->ScaleEntity(object, scaleBy, true);
       }
    }
 }
@@ -753,7 +752,7 @@ Editor::SetMouseOnObject()
       else if (movementOnGameObject_ and currentSelectedGameObject_ != Object::INVALID_ID)
       {
          InputManager::SetMousePos(
-            currentLevel_->GetGameObjectRef(currentSelectedGameObject_).GetScreenPositionPixels());
+            GlobalToScreen(currentLevel_->GetEntityPosition(currentSelectedGameObject_)));
       }
    }
 }
@@ -826,7 +825,9 @@ Editor::HandleObjectSelected(Object::ID objectID, bool fromGUI)
       break;
 
       case ObjectType::ENEMY:
-      case ObjectType::OBJECT: {
+      case ObjectType::OBJECT:
+      case ObjectType::PLAYER:
+      case ObjectType::EMITTER: {
          HandleGameObjectClicked(objectID, false, fromGUI);
       }
       break;
@@ -882,7 +883,8 @@ Editor::ChangeSelectedObjects(const std::vector< Object::ID >& newObjects)
 void
 Editor::SelectGameObject(Object::ID newSelectedGameObject)
 {
-   if (currentSelectedGameObject_ != Object::INVALID_ID)
+   if (currentSelectedGameObject_ != Object::INVALID_ID
+       && Object::GetTypeFromID(currentSelectedGameObject_) != ObjectType::EMITTER)
    {
       currentLevel_->GetGameObjectRef(currentSelectedGameObject_)
          .SetColor({1.0f, 1.0f, 1.0f, 1.0f});
@@ -891,17 +893,21 @@ Editor::SelectGameObject(Object::ID newSelectedGameObject)
    currentSelectedGameObject_ = newSelectedGameObject;
    gui_.ObjectSelected(currentSelectedGameObject_, false);
 
-   // Make sure to render animation points if needed
-   auto& gameObject = currentLevel_->GetGameObjectRef(newSelectedGameObject);
-   gameObject.SetColor({0.6f, 0.0f, 0.0f, 0.8f});
-   const auto* animatable = dynamic_cast< Animatable* >(&gameObject);
-
-   if (animatable and animatable->GetRenderAnimationSteps())
+   if (Object::GetTypeFromID(newSelectedGameObject) != ObjectType::EMITTER)
    {
-      SetRenderAnimationPoints(true);
+      // Make sure to render animation points if needed
+      auto& gameObject = currentLevel_->GetGameObjectRef(newSelectedGameObject);
+      gameObject.SetColor({0.6f, 0.0f, 0.0f, 0.8f});
+      const auto* animatable = dynamic_cast< Animatable* >(&gameObject);
+
+      if (animatable and animatable->GetRenderAnimationSteps())
+      {
+         SetRenderAnimationPoints(true);
+      }
    }
 
-   gizmo_.Update(gameObject.GetCenteredPosition(), gameObject.GetSprite().GetRotation());
+   gizmo_.Update(currentLevel_->GetEntityPosition(newSelectedGameObject),
+                 currentLevel_->GetEntityRotation(newSelectedGameObject));
    gizmo_.Show();
    gizmoActive_ = true;
 }
@@ -932,16 +938,13 @@ Editor::RecalculateGizmoPos()
       return;
    }
 
-   auto& firstObject = currentLevel_->GetGameObjectRef(selectedObjects_.front());
-
-   auto const gizmoPos = firstObject.GetCenteredPosition();
+   auto const gizmoPos = currentLevel_->GetEntityPosition(selectedObjects_.front());
    glm::vec2 min = gizmoPos;
    glm::vec2 max = gizmoPos;
 
    for (uint32_t idx = 1; idx < selectedObjects_.size(); ++idx)
    {
-      const auto& objectPos =
-         currentLevel_->GetGameObjectRef(selectedObjects_.at(idx)).GetCenteredPosition();
+      const auto objectPos = currentLevel_->GetEntityPosition(selectedObjects_.at(idx));
       min = glm::vec2{
          glm::min(min.x, objectPos.x),
          glm::min(min.y, objectPos.y),
@@ -954,7 +957,9 @@ Editor::RecalculateGizmoPos()
    }
 
    gizmo_.Update((min + max) / 2.0f,
-                 selectedObjects_.size() == 1 ? firstObject.GetSprite().GetRotation() : 0.0f);
+                 selectedObjects_.size() == 1
+                    ? currentLevel_->GetEntityRotation(selectedObjects_.front())
+                    : 0.0f);
 }
 
 void
@@ -964,16 +969,19 @@ Editor::UnselectGameObject(Object::ID object)
 
    gui_.ObjectUnselected(object);
 
-   const auto* animatable = dynamic_cast< Animatable* >(&currentLevel_->GetObjectRef(object));
-
-   if (animatable and animatable->GetRenderAnimationSteps())
+   if (Object::GetTypeFromID(object) != ObjectType::EMITTER)
    {
-      SetVisibleAnimationPoints(*animatable, false);
-   }
+      const auto* animatable = dynamic_cast< Animatable* >(&currentLevel_->GetObjectRef(object));
 
-   if (currentSelectedGameObject_ == object)
-   {
-      currentLevel_->GetGameObjectRef(object).SetColor({1.0f, 1.0f, 1.0f, 1.0f});
+      if (animatable and animatable->GetRenderAnimationSteps())
+      {
+         SetVisibleAnimationPoints(*animatable, false);
+      }
+
+      if (currentSelectedGameObject_ == object)
+      {
+         currentLevel_->GetGameObjectRef(object).SetColor({1.0f, 1.0f, 1.0f, 1.0f});
+      }
    }
    RemoveFromSelection(object, currentSelectedGameObject_, selectedObjects_);
 
@@ -1091,8 +1099,8 @@ Editor::CheckIfObjectGotSelected(const glm::vec2& cursorPosition, bool groupSele
    }
    else
    {
-      const auto hits =
-         currentLevel_->GetGameObjectsOnLocationAndLayer(cursorPosition, renderLayerToDraw_);
+      const auto hits = currentLevel_->GetGameObjectsOnLocationAndLayer(
+         cursorPosition, renderLayerToDraw_, showEmitters_);
       const auto activeSelection =
          (selectedObjects_.size() == 1U) ? currentSelectedGameObject_ : Object::INVALID_ID;
       const auto newSelectedObject =
@@ -1140,9 +1148,24 @@ Editor::GetObjectsInArea(const std::array< glm::vec2, 4 >& area) const
       }
    }
 
-   // Select animation points if we have selected game object
-   if (currentSelectedGameObject_ != Object::INVALID_ID)
+   // Include standalone emitters whose center falls within the selection marquee.
+   if (showEmitters_ && (renderLayerToDraw_ == -1 || renderLayerToDraw_ == 0))
    {
+      glm::vec2 rectMin = area.at(0);
+      glm::vec2 rectMax = area.at(0);
+      for (size_t i = 1; i < area.size(); ++i)
+      {
+         rectMin = glm::min(rectMin, area.at(i));
+         rectMax = glm::max(rectMax, area.at(i));
+      }
+      for (const auto& emitter : currentLevel_->GetEmitters())
+      {
+         const auto pos = emitter.GetPosition();
+         if (pos.x >= rectMin.x && pos.x <= rectMax.x && pos.y >= rectMin.y && pos.y <= rectMax.y)
+         {
+            objectsList.insert(emitter.GetID());
+         }
+      }
    }
 
    return {objectsList.begin(), objectsList.end()};
@@ -1481,34 +1504,27 @@ Editor::DrawAnimationPoints()
 void
 Editor::DrawBoundingBoxes()
 {
-   auto const drawBoundingBox = [](const renderer::Sprite& sprite) {
-      const auto rect = sprite.GetTransformedRectangle();
+   auto const drawRect = [](const std::array< glm::vec2, 4 >& rect) {
       renderer::DrawDynamicLine(rect.at(0), rect.at(1));
       renderer::DrawDynamicLine(rect.at(1), rect.at(2));
       renderer::DrawDynamicLine(rect.at(2), rect.at(3));
       renderer::DrawDynamicLine(rect.at(3), rect.at(0));
    };
 
-   auto const drawLightConeOverlay = [](const renderer::Sprite& sprite) {
-      const auto material = renderer::SanitizeLighting(sprite.GetLightingMaterial());
-      if (material.emissionStrength <= 0.0f || !renderer::HasCone(material))
-      {
-         return;
-      }
+   auto const drawBoundingBox = [&drawRect](const renderer::Sprite& sprite) {
+      drawRect(sprite.GetTransformedRectangle());
+   };
 
-      const glm::vec2 origin = sprite.GetPosition();
-      const float baseAngle =
-         sprite.GetRotation()
-         + glm::radians(renderer::EvaluateEmitterConeDirectionDeg(material, sprite.GetLightTime()));
-      const float halfAngle = glm::radians(material.coneAngle * 0.5f);
+   auto const drawConeArc = [](const glm::vec2& origin, float baseAngleRad, float coneAngleDeg) {
+      const float halfAngle = glm::radians(coneAngleDeg * 0.5f);
       constexpr float kEdgeLength = 160.0f;
       constexpr float kCenterLength = 190.0f;
       constexpr int kArcSegments = 8;
 
       const glm::vec2 centerTip =
-         origin + (glm::vec2(std::cos(baseAngle), std::sin(baseAngle)) * kCenterLength);
-      const float leftAngle = baseAngle + halfAngle;
-      const float rightAngle = baseAngle - halfAngle;
+         origin + (glm::vec2(std::cos(baseAngleRad), std::sin(baseAngleRad)) * kCenterLength);
+      const float leftAngle = baseAngleRad + halfAngle;
+      const float rightAngle = baseAngleRad - halfAngle;
       const glm::vec2 leftTip =
          origin + (glm::vec2(std::cos(leftAngle), std::sin(leftAngle)) * kEdgeLength);
       const glm::vec2 rightTip =
@@ -1530,21 +1546,136 @@ Editor::DrawBoundingBoxes()
       }
    };
 
+   auto const drawEmitterMarker = [](const glm::vec2& origin, bool enabled, bool selected) {
+      const float r = selected ? 16.0f : 12.0f;
+      // Diamond core
+      const glm::vec2 top{origin.x, origin.y + r};
+      const glm::vec2 bottom{origin.x, origin.y - r};
+      const glm::vec2 left{origin.x - r, origin.y};
+      const glm::vec2 right{origin.x + r, origin.y};
+      renderer::DrawDynamicLine(top, right);
+      renderer::DrawDynamicLine(right, bottom);
+      renderer::DrawDynamicLine(bottom, left);
+      renderer::DrawDynamicLine(left, top);
+
+      if (enabled)
+      {
+         // Four diagonal light rays around the marker
+         const float inner = r * 0.75f;
+         const float outer = r * 1.45f;
+         constexpr float kInvSqrt2 = 0.70710678f;
+         for (const auto& dir : std::to_array< glm::vec2 >({
+                 {kInvSqrt2, kInvSqrt2},
+                 {-kInvSqrt2, kInvSqrt2},
+                 {-kInvSqrt2, -kInvSqrt2},
+                 {kInvSqrt2, -kInvSqrt2},
+              }))
+         {
+            renderer::DrawDynamicLine(origin + (dir * inner), origin + (dir * outer));
+         }
+      }
+      else
+      {
+         // Cross inside diamond when disabled
+         renderer::DrawDynamicLine(left, right);
+         renderer::DrawDynamicLine(top, bottom);
+      }
+   };
+
+   auto const drawLightConeOverlay = [&drawConeArc](const renderer::Sprite& sprite) {
+      const auto material = renderer::SanitizeLighting(sprite.GetLightingMaterial());
+      if (material.emissionStrength <= 0.0f || !renderer::HasCone(material))
+      {
+         return;
+      }
+
+      const float baseAngle =
+         sprite.GetRotation()
+         + glm::radians(renderer::EvaluateEmitterConeDirectionDeg(material, sprite.GetLightTime()));
+      drawConeArc(sprite.GetPosition(), baseAngle, material.coneAngle);
+   };
+
+   auto const drawAttachedEmitters = [&drawEmitterMarker, &drawConeArc](const GameObject& obj) {
+      if (!obj.HasAttachedEmitters())
+      {
+         return;
+      }
+      const auto hostPos = obj.GetPosition();
+      const float hostFacing = obj.GetWorldFacingAngle();
+      for (const auto& attached : obj.GetAttachedEmitters())
+      {
+         const auto& spec = attached.GetSpec();
+         const auto world = attached.ComputeWorldTransform(hostPos, hostFacing);
+         if (glm::length(world.position - hostPos) > 1.0f)
+         {
+            renderer::DrawDynamicLine(hostPos, world.position);
+         }
+         drawEmitterMarker(world.position, spec.enabled, true);
+         if (spec.enabled && spec.kind == EmitterKind::Light && spec.light.strength > 0.0f
+             && spec.light.HasCone())
+         {
+            const auto mat = spec.light.ToLightingMaterial(true);
+            const float coneAngleRad =
+               world.rotationRad
+               + glm::radians(
+                  renderer::EvaluateEmitterConeDirectionDeg(mat, attached.GetLightTime()));
+            drawConeArc(world.position, coneAngleRad, spec.light.coneAngle);
+         }
+      }
+   };
+
+   // Render markers for all standalone emitters when enabled
+   if (showEmitters_ && currentLevel_)
+   {
+      for (const auto& emitter : currentLevel_->GetEmitters())
+      {
+         const bool isSelected =
+            (currentSelectedGameObject_ == emitter.GetID())
+            || (stl::find(selectedObjects_, emitter.GetID()) != selectedObjects_.end());
+         drawEmitterMarker(emitter.GetPosition(), emitter.IsEnabled(), isSelected);
+      }
+   }
+
+   auto const drawSelectedEntity = [&](Object::ID id, bool includeCone) {
+      if (Object::GetTypeFromID(id) == ObjectType::EMITTER)
+      {
+         const auto& emitter = currentLevel_->GetEmitterRef(id);
+         drawEmitterMarker(emitter.GetPosition(), emitter.IsEnabled(), true);
+         drawRect(emitter.GetTransformedRectangle());
+         if (includeCone && emitter.IsEnabled() && emitter.GetKind() == EmitterKind::Light
+             && emitter.GetLightParams().strength > 0.0f && emitter.GetLightParams().HasCone())
+         {
+            const auto mat = emitter.GetLightParams().ToLightingMaterial(true);
+            const float baseAngle =
+               emitter.GetRotation()
+               + glm::radians(
+                  renderer::EvaluateEmitterConeDirectionDeg(mat, emitter.GetLightTime()));
+            drawConeArc(emitter.GetPosition(), baseAngle, emitter.GetLightParams().coneAngle);
+         }
+      }
+      else
+      {
+         const auto& gameObj = currentLevel_->GetGameObjectRef(id);
+         const auto& sprite = gameObj.GetSprite();
+         drawBoundingBox(sprite);
+         if (includeCone)
+         {
+            drawLightConeOverlay(sprite);
+            drawAttachedEmitters(gameObj);
+         }
+      }
+   };
+
    for (const auto object : selectedObjects_)
    {
-      const auto& sprite = currentLevel_->GetGameObjectRef(object).GetSprite();
-      drawBoundingBox(sprite);
-      drawLightConeOverlay(sprite);
+      drawSelectedEntity(object, true);
    }
 
    if (currentSelectedGameObject_ != Object::INVALID_ID)
    {
-      const auto& sprite = currentLevel_->GetGameObjectRef(currentSelectedGameObject_).GetSprite();
-      drawBoundingBox(sprite);
-      if (stl::find(selectedObjects_, currentSelectedGameObject_) == selectedObjects_.end())
-      {
-         drawLightConeOverlay(sprite);
-      }
+      const bool alreadyDrawn =
+         stl::find(selectedObjects_, currentSelectedGameObject_) != selectedObjects_.end();
+      drawSelectedEntity(currentSelectedGameObject_, !alreadyDrawn);
    }
 
    if (currentSelectedEditorObject_ != Object::INVALID_ID)
@@ -1773,7 +1904,8 @@ Editor::AddGameObject(ObjectType objectType, const glm::vec2& position)
    gui_.ObjectAdded(ID);
    if (objectType != ObjectType::PLAYER)
    {
-      gui_.RecordCreatedObjects({&ID, 1}, "Add Object");
+      gui_.RecordCreatedObjects({&ID, 1},
+                                objectType == ObjectType::EMITTER ? "Add Emitter" : "Add Object");
    }
 }
 
@@ -1792,6 +1924,22 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
          continue;
       }
 
+      if (Object::GetTypeFromID(objectToCopy) == ObjectType::EMITTER)
+      {
+         const auto& srcEmitter = currentLevel_->GetEmitterRef(objectToCopy);
+         const auto pastedPosition = PastePosition(srcEmitter.GetPosition(), mousePos, offset);
+         const auto newEmitterID =
+            currentLevel_->AddEmitter(pastedPosition, srcEmitter.GetSpec());
+         auto& newEmitter = currentLevel_->GetEmitterRef(newEmitterID);
+         newEmitter.Rotate(srcEmitter.GetRotation());
+         newEmitter.editorGroup_ = srcEmitter.editorGroup_;
+
+         gui_.ObjectAdded(newEmitterID);
+         newObjects.push_back(newEmitterID);
+         shouldUpdateRenderer_ = true;
+         continue;
+      }
+
       const auto& object = currentLevel_->GetGameObjectRef(objectToCopy);
       const auto position = object.GetPosition();
       const auto size = object.GetSprite().GetSize();
@@ -1801,6 +1949,7 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
       const auto rotation = object.GetSprite().GetRotation();
       const auto lighting = object.GetSprite().GetLightingMaterial();
       const auto spriteAnimation = object.GetSpriteAnimationConfig();
+      const auto attachedEmitters = object.GetEmitterSpecs();
 
       const auto pastedPosition = PastePosition(position, mousePos, offset);
       const auto newObjectID =
@@ -1815,6 +1964,10 @@ Editor::CopyGameObjects(const std::vector< Object::ID >& objectsToCopy)
          newObject.SetAtlasFrame(atlasFrame);
       }
       newObject.GetSprite().SetLightingMaterial(lighting);
+      if (!attachedEmitters.empty())
+      {
+         newObject.SetEmitterSpecs(attachedEmitters);
+      }
       if (spriteAnimation.enabled || !spriteAnimation.sheetPath.empty())
       {
          newObject.SetSpriteAnimation(spriteAnimation);
@@ -2066,7 +2219,8 @@ Editor::SetObjectAnimationTime(Object::ID objectID, time::milliseconds time)
 void
 Editor::OnObjectRotated(Object::ID objectID)
 {
-   if (!levelLoaded_ || !currentLevel_ || objectID == Object::INVALID_ID)
+   if (!levelLoaded_ || !currentLevel_ || objectID == Object::INVALID_ID
+       || Object::GetTypeFromID(objectID) == ObjectType::EMITTER)
    {
       return;
    }
@@ -2197,6 +2351,18 @@ bool
 Editor::GetPreviewPathAnimations() const
 {
    return pathAnimationController_.IsGlobalPreviewEnabled();
+}
+
+void
+Editor::SetShowEmitters(bool show)
+{
+   showEmitters_ = show;
+}
+
+bool
+Editor::GetShowEmitters() const
+{
+   return showEmitters_;
 }
 
 void
@@ -2343,6 +2509,10 @@ Editor::Update()
 void
 Editor::UpdateAnimationData(Object::ID object, bool updateStartLocation)
 {
+   if (Object::GetTypeFromID(object) == ObjectType::EMITTER)
+   {
+      return;
+   }
    auto& baseObject = currentLevel_->GetObjectRef(object);
    auto& gameObject = dynamic_cast< GameObject& >(baseObject);
 
